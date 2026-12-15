@@ -12,7 +12,11 @@
 .agrid.split .cluster{--gw:clamp(78px,17%,128px)}
 .agrid.split .detbadge{left:8px;right:8px;bottom:8px;padding:.55rem .7rem;gap:.6rem}
 .agrid.split .detbadge b{font-size:1rem}
-.agrid.split .cluster:not([hidden])~.detbadge,.agrid.split .stage:has(.cluster:not([hidden])) .detbadge{bottom:auto;top:52px}
+/* split view: the robot camera is narrow, so its AI badge is one small line at the top (never stretched over the picture) */
+#vApp .agrid.split .stage:has(#cluster:not([hidden])) .detbadge,#vApp .agrid.split #stage .detbadge{top:48px;bottom:auto;left:8px;right:8px;max-width:none;height:auto;margin:0;padding:.3rem .55rem;gap:.45rem}
+#vApp .agrid.split #stage .detbadge small{display:none}
+#vApp .agrid.split #stage .detbadge b{font-size:.85rem}
+#vApp .agrid.split #stage .detbadge .sw{height:20px;width:6px}
 
 .gstage{background:#0B1022}
 .gstage[hidden]{display:none}
