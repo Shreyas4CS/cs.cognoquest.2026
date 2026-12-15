@@ -24,6 +24,7 @@ window.CQ_ONLY_LISTED = true;
 
 window.CQ_ADMINS = [
   'shreyas.proddutoori@cognospace.in',
+  'bharathkumar.siripireddy@cognospace.in',
 ];
 
 /* TEAMS: tteam name + the Gmail the team signs in with. They show in Admin → Teams / Live

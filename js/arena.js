@@ -488,6 +488,7 @@ const Gate = {
     Cloud.onUser(async u => {                                    // a saved sign-in is checked again (the team may have been removed)
       if (u && !(await this.allowed(u.email))){ this.denied(u.email); await Cloud.signOut(); return; }
       this.check();
+      if (View.cur === 'admin') Admin.enter();                    // admin pages open / close with the Google sign-in
     });
     $('#gateIn').onclick = () => { $('#gateErr').hidden = true; Cloud.signIn(); };
     $('#gateHome').onclick = () => go('home');

@@ -82,33 +82,24 @@ const SAMPLE = {id:'M01', title:'City tour', show:20, limit:300, peek:true, cap:
 const Admin = {
   missions:LS.get('adm.missions', null) || [], ed:null, edIdx:-1, tab:'arena',
   save(){ LS.set('adm.missions', this.missions); },
-  enter(){
-    const has = !!LS.get('adm.hash', null), ok = sessionStorage.getItem('cq.adm') === '1';
-    const g = !!(window.CQ_ADMINS || []).length; $('#admOr').hidden = $('#admGoogle').hidden = !g;
+  /* admin = signed in with Google as one of CQ_ADMINS (js/firebase-config.js); no password */
+  isAdmin(u = Cloud.user){ return !!u && (window.CQ_ADMINS || []).some(x => String(x).trim().toLowerCase() === u.email); },
+  async enter(){
+    await Cloud.init();
+    const ok = this.isAdmin();
+    if (View.cur !== 'admin') return;
     $('#admLogin').hidden = ok; $('#admApp').hidden = !ok;
-    if (!ok){
-      $('#admTitle').textContent = has ? 'Admin sign in' : 'Create admin password';
-      $('#admSub').textContent = has ? 'Organisers only: create missions, print QR cards, see results.' : 'First time here. Choose a password for the organiser pages on this device.';
-      $('#admPw2').hidden = has; $('#admGo').textContent = has ? 'Sign in' : 'Create & sign in'; $('#admPw').value = ''; $('#admPw2').value = '';
-      setTimeout(() => $('#admPw').focus(), 50);
-    } else this.show(this.tab);
+    if (ok){ this.show(this.tab); return; }
+    const u = Cloud.user, e = $('#admErr');
+    e.hidden = !u; if (u) e.textContent = `You are signed in as ${u.email}, which is not an admin Gmail. Sign in with an admin Gmail.`;
+    if (!(window.CQ_ADMINS || []).length){ e.hidden = false; e.textContent = 'No admin Gmail yet: add yours to CQ_ADMINS in js/firebase-config.js.'; }
   },
   async googleLogin(){
     const u = await Cloud.signIn(); if (!u) return;
-    const admins = (window.CQ_ADMINS || []).map(x => String(x).trim().toLowerCase());
-    if (!admins.includes(u.email)){ toast(`${u.email} is not an admin Gmail (see CQ_ADMINS in js/firebase-config.js)`, 'bad'); return; }
-    sessionStorage.setItem('cq.adm', '1'); this.enter(); toast(`Signed in as admin: ${u.email}`, 'ok');
+    if (!this.isAdmin(u)){ toast(`${u.email} is not an admin Gmail (see CQ_ADMINS in js/firebase-config.js)`, 'bad'); this.enter(); return; }
+    this.enter(); toast(`Signed in as admin: ${u.email}`, 'ok');
   },
-  async login(){
-    const has = LS.get('adm.hash', null), pw = $('#admPw').value;
-    if (!has){
-      if (pw.length < 4){ toast('Use at least 4 characters', 'warn'); return; }
-      if (pw !== $('#admPw2').value){ toast('The two passwords do not match', 'warn'); return; }
-      LS.set('adm.hash', await hashPw(pw));
-    } else if (await hashPw(pw) !== has){ const c = $('#admCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); toast('Wrong password', 'bad'); return; }
-    sessionStorage.setItem('cq.adm', '1'); this.enter(); toast('Signed in as admin', 'ok');
-  },
-  logout(){ sessionStorage.removeItem('cq.adm'); go('home'); toast('Signed out'); },
+  async logout(){ await Cloud.signOut(); go('home'); toast('Signed out'); },
   show(t){
     this.tab = t;
     $$('.aside [data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === t));
@@ -357,10 +348,7 @@ document.addEventListener('keyup', e => {
 addEventListener('blur', () => { if (Drive.keys.size) Drive.stopAll(); if (Shoot.key){ Shoot.key = false; Shoot.stop(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && Drive.moving()) Drive.stopAll(); });
 // admin
-$('#admGo').onclick = () => Admin.login();
 $('#admGoogle').onclick = () => Admin.googleLogin();
-$('#admPw').addEventListener('keydown', e => { if (e.key === 'Enter') ($('#admPw2').hidden ? Admin.login() : $('#admPw2').focus()); });
-$('#admPw2').addEventListener('keydown', e => { if (e.key === 'Enter') Admin.login(); });
 $('#admBack').onclick = $('#admHome').onclick = () => go('home');
 $('#admOut').onclick = () => Admin.logout();
 $$('.aside [data-a]').forEach(b => b.onclick = () => Admin.show(b.dataset.a));
@@ -397,7 +385,6 @@ $('#eRand').onclick = () => Admin.random();
 $('#offSave').onclick = () => { const l = [...new Set($('#offTxt').value.split(/\n|,/).map(clean).filter(Boolean))]; LS.set('adm.objects', l); $('#offTxt').value = l.join('\n'); $('#offCount').textContent = `${l.length} objects`; toast(`Saved ${l.length} official objects`, 'ok'); };
 $('#offCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#offTxt').value); toast('Copied', 'ok'); } catch {} };
 $('#sUrl').addEventListener('input', e => LS.set('adm.url', e.target.value.trim()));
-$('#sPwBtn').onclick = async () => { const a = $('#sPw1').value, b = $('#sPw2').value; if (a.length < 4){ toast('Use at least 4 characters', 'warn'); return; } if (a !== b){ toast('Passwords do not match', 'warn'); return; } LS.set('adm.hash', await hashPw(a)); $('#sPw1').value = $('#sPw2').value = ''; toast('Password updated', 'ok'); };
 $('#rCsv').onclick = () => { const r = Admin.runs || []; if (!r.length) return toast('No results yet', 'warn'); const rows = [['rank', 'team', 'mission', 'score', 'search_s', 'mission_s', 'end_qr', 'captures', 'date'], ...r.map((x, i) => [i + 1, x.team, x.missionId, x.score, x.searchSec || 0, x.duration, x.endQR ? 'yes' : 'no', x.captures.map(c => c.label).join(' > '), new Date(x.at).toISOString()])]; download('cogno-aivision-results.csv', rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv'); };
 $('#rJson').onclick = () => { const r = Admin.runs || []; if (!r.length) return toast('No results yet', 'warn'); download('cogno-aivision-results.json', JSON.stringify(r)); };
 $('#rClear').onclick = async () => { if (await modal({title:'Clear all results on this device?', text:'Saved mission results and captured photos are deleted.', ok:'Clear', danger:true})){ await DB.clear('runs'); Admin.renderResults(); toast('Results cleared', 'ok'); } };
