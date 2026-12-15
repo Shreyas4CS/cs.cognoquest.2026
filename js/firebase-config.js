@@ -31,7 +31,7 @@ window.CQ_ADMINS = [
 window.CQ_TEAMS = [
   // { name: 'Robo Rangers', email: 'roborangers@gmail.com' },
   // { name: 'Tech Titans',  email: 'techtitans@gmail.com' },
-   'rnd@cognospace.in',                                   ← no name yet: just the Gmail (the team sets its name itself)
+  'rnd@cognospace.in',          // no name yet: just the Gmail (the team sets its name itself)
 ];
 window.CQ_FIREBASE = {
   apiKey: "AIzaSyCVf_kvPjRrATqLxSbDhWUZN1-w9pJZNK4",
