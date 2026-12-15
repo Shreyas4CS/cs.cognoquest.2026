@@ -110,7 +110,10 @@ const Upload = {
    ===================================================================== */
 function renderTrain(){
   const ready = Data.ready(), objs = ready.filter(c => !c.bg), M = Brain.model;
-  $('#dsObj').textContent = objs.length; $('#dsImg').textContent = ready.reduce((a, c) => a + Data.count(c.id), 0);
+  const gs = typeof Gest !== 'undefined' ? Gest.ready() : [], gN = gs.reduce((a, g) => a + g.samples.length, 0);
+  $('#dsObj').textContent = objs.length + gs.length; $('#dsImg').textContent = ready.reduce((a, c) => a + Data.count(c.id), 0) + gN;
+  $('#dsObj').nextElementSibling.textContent = gs.length ? `${objs.length} object${objs.length === 1 ? '' : 's'} + ${gs.length} gesture${gs.length === 1 ? '' : 's'} ready` : 'objects + gestures ready';
+  $('#dsImg').nextElementSibling.textContent = gN ? 'photos + gesture samples' : 'photos';
   $('#dsAcc').textContent = M ? Math.round(M.acc*100) + '%' : '—';
   const few = Data.real().filter(c => Data.count(c.id) < MIN_PICS), weak = Data.real().filter(c => Data.count(c.id) >= MIN_PICS && Data.count(c.id) < 15);
   $('#dsWarn').innerHTML = [

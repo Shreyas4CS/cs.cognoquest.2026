@@ -565,8 +565,8 @@ const ArenaTeam = {
   async open(code, quiet){
     code = String(code || '').replace(/\D/g, '').slice(0, 4);
     if (code.length !== 4){ if (!quiet) toast('The mission code has 4 digits', 'warn'); return; }
-    if (!quiet && !Data.real().length){
-      if (await modal({title:'Create an object first', text:'Before you open a mission, add at least <b>one object</b> in <b>1 · Collect data</b> (name it and take its photos).', ok:'Go to Collect data', cancel:'Close'})) Page.set('collect');
+    if (!quiet && !Data.real().length && !(typeof Gest !== 'undefined' && Gest.list.length)){
+      if (await modal({title:'Create an object first', text:'Before you open a mission, add at least <b>one object</b> in <b>1 · Collect data</b> (name it and take its photos) or one gesture.', ok:'Go to Collect data', cancel:'Close'})) Page.set('collect');
       return;
     }
     const a = await Cloud.get('assignments', code).catch(() => null);
