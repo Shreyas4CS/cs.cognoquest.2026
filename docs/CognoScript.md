@@ -60,6 +60,15 @@ There are **no** `while` loops, no `def` functions and no `import`. Your rules a
 - **The `:` is optional**, and `then` works too: `if see(cone) then`.
 - `else if` and `elseif` mean `elif`. `is` / `equals` / `=` mean `==`, and `is not` means `!=`. `&&` `||` `!` mean `and` `or` `not`.
 - **Indents:** any number of spaces or a tab works. If a line is a little off, it joins the block it is closest to.
+- **One line is enough** for one action: `if see(cone): stop()`, `else: go`, `when see(cone) do stop(2)`.
+- **`when:` and `do:` need no indent** at all:
+  ```
+  when:
+  see("red light")
+  do:
+  stop(2)
+  honk(1)
+  ```
 
 ## Built-in functions
 

@@ -239,3 +239,12 @@ test('gestures from the laptop camera: gesture(), gesture_new(), top_gesture(), 
   assert.deepEqual(prints.filter(p => p.startsWith('fist')), ['fist 1', 'fist 2']);
   assert.ok(prints.includes('unknown hand'));
 });
+
+test('less indenting: one-line rules and when/do without indents', () => {
+  const o = { labels: ['cone', 'red light'], noVars: true };
+  assert.ok(CS.compile('if see(cone): stop()\nelse: go\n', 'rule', o).ok);
+  assert.ok(CS.compile('if see(cone) then stop\nelse go\n', 'rule', o).ok);
+  assert.ok(CS.compile('when see(cone) do stop(2)\n', 'rule', o).ok);
+  assert.ok(CS.compile('when:\nsee("red light")\ndo:\nstop(2)\nhonk(1)\n', 'rule', o).ok);
+  assert.ok(CS.compile('when: see(cone)\ndo:\n    beep(1)\n    forward(40, 2)\n', 'rule', o).ok);
+});

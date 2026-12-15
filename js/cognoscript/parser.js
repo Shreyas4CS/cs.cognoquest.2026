@@ -30,7 +30,7 @@
     const fail = (msg, tk = peek()) => { throw new CSError(msg, tk.line, tk.col, tk.end); };
     const what = tk => tk.t === 'NEWLINE' ? 'the end of the line' : tk.t === 'EOF' ? 'the end of the code' : tk.t === 'INDENT' ? 'an indent' : tk.t === 'DEDENT' ? 'a smaller indent' : `"${tk.v}"`;
     /* the ':' at the end of if / elif / else / repeat / when / do / loop is optional: a line end is fine too */
-    const expectColon = kw => { if (is('OP', ':')) { next(); return; } if (is('NEWLINE')) return; fail(`expected ':' after ${kw}`); };
+    const expectColon = kw => { if (is('OP', ':')) next(); };          // also optional before an action on the same line: if see(cone) stop()
     const expectEnd = () => {
       if (is('NEWLINE')) { next(); return; }
       if (is('OP', '=')) fail('use == to compare (= is for setting a variable)');
@@ -38,7 +38,7 @@
     };
 
     function block(kw) {
-      if (!is('NEWLINE')) fail(`after ${kw}: start a new line and indent the code under it`);
+      if (!is('NEWLINE')) return [stmt()];                              // one line is fine: if see(cone): stop()
       const nl = next();
       if (!is('INDENT')) throw new CSError(is('EOF')
         ? `${kw} needs something to do. Press Enter at the end of this line and write an action (the editor adds 4 spaces), e.g.  auto_zone(40)  or  stop()`
@@ -166,12 +166,20 @@
       if (is('OP', ':') || is('NEWLINE')) {
         if (is('OP', ':')) next();
         if (!is('NEWLINE')) prog.when = expr();
-        else { next(); if (!is('INDENT')) fail('put the condition on the next line, indented, e.g.\n    see("cone")'); next(); prog.when = expr(); expectEnd(); while (is('NEWLINE')) next(); if (!is('DEDENT')) fail('when: holds one condition. Join several with and / or.'); next(); }
+        else { next(); const ind = is('INDENT'); if (ind) next();          // the condition may be indented or not
+          prog.when = expr(); expectEnd(); while (is('NEWLINE')) next();
+          if (ind){ if (!is('DEDENT')) fail('when: holds one condition. Join several with and / or.'); next(); } }
         if (prog.when && !prog.doBody && is('NEWLINE')) next();
       } else { prog.when = expr(); expectColon('when'); if (is('NEWLINE')) next(); }
       if (!is('KW', 'do')) fail('a when: block needs a do: block after it (at the left edge)');
       const d = next(); expectColon('do');
-      prog.doBody = block('do'); prog.doLine = d.line;
+      let body = [];
+      if (!is('NEWLINE')) body.push(stmt());                            // when see(cone) do stop()
+      else { next(); const ind = is('INDENT'); if (ind) next();          // the lines under do: may be indented or not
+        while (!is('EOF') && !(ind && is('DEDENT'))) body.push(stmt());
+        if (is('DEDENT')) next(); }
+      if (!body.length) throw new CSError('do needs something to do, e.g.  stop()  or  forward(50)', d.line, d.col, d.end);
+      prog.doBody = body; prog.doLine = d.line;
       if (!is('EOF')) fail('nothing can come after the do: block. Put more lines inside it (indented).');
       return prog;
     }
