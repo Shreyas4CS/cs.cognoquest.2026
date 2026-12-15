@@ -62,16 +62,14 @@ const CodeStore = {
   d:Object.assign({v:1, mode:'rules', setup:'', def:'stop()\n', rules:[], order:[]}, LS.get('cs', null) || {}),
   save(){ LS.set('cs', this.d); },
   rule(id){ return this.d.rules.find(r => r.id === id); },
-  /* every card in priority order: code cards and Rule Builder cards */
+  /* every code card in priority order (Rule Builder conditions stay Rule Builder: they are never turned into code) */
   items(){
     const d = this.d, out = [], seen = new Set();
     for (const id of d.order){
-      if (seen.has(id)) continue;
-      if (id.startsWith('rb:')){ const r = Rules.list.find(x => x.id === id.slice(3)); if (r){ out.push({type:'rule', id, r}); seen.add(id); } }
-      else { const r = this.rule(id); if (r){ out.push({type:'code', id, r}); seen.add(id); } }
+      if (seen.has(id) || id.startsWith('rb:')) continue;
+      const r = this.rule(id); if (r){ out.push({type:'code', id, r}); seen.add(id); }
     }
     for (const r of d.rules) if (!seen.has(r.id)) out.push({type:'code', id:r.id, r});
-    for (const r of Rules.list) if (!seen.has('rb:' + r.id)) out.push({type:'rule', id:'rb:' + r.id, r});
     d.order = out.map(x => x.id);
     return out;
   }
@@ -269,7 +267,9 @@ const CSEditor = {
    ===================================================================== */
 const CodeMode = {
   sel:'default', cap:100, holdStop:false, lastCap:100, drafts:{}, rt:null, testing:false, armed:false, t0:0, last:null, log:[], tab:'console', event:null, zoneLock:null, sent:'', rtErr:null, renderT:0, timer:0, manual:false,
-  on(){ return CodeStore.d.mode === 'code' && csCfg().enabled; },
+  on(){ return (CodeStore.d.mode === 'code' || CodeStore.d.mode === 'mix') && csCfg().enabled; },   // the code runs (Code, or All together)
+  mix(){ return CodeStore.d.mode === 'mix' && csCfg().enabled; },                                     // All together: Rule Builder conditions + code cards
+  stopped:false,
   labels(){ return Data.real().map(c => c.name); },
   gestures(){ return typeof Gest !== 'undefined' ? Gest.names() : []; },
   vars(){ return []; },                                   // CognoScript is used without variables
@@ -293,7 +293,7 @@ const CodeMode = {
   running(){ return !!this.rt; },
   boot(){
     this.rt = this.makeRt(); this.t0 = performance.now(); this.sent = ''; this.rtErr = null;
-    if (!this.rt.ok){ const e = this.rt.firstError(); this.halt(); this.armed = false; this.testing = false; this.rtErr = e; this.say('error', `${this.cardName(e.cardId)} · Line ${e.line}: ${e.msg}`, e.cardId); toast(`Fix the code first: ${this.cardName(e.cardId)}, line ${e.line}`, 'bad'); this.renderAll(); return false; }
+    if (!this.rt.ok){ const e = this.rt.firstError(); this.halt(); this.armed = false; this.stopped = true; this.testing = false; this.rtErr = e; this.say('error', `${this.cardName(e.cardId)} · Line ${e.line}: ${e.msg}`, e.cardId); toast(`Fix the code first: ${this.cardName(e.cardId)}, line ${e.line}`, 'bad'); this.renderAll(); return false; }
     const r = this.rt.start(this.frame(0)); this.events(r);
     this.say('info', this.testing ? 'Test started · motors are OFF, watch what the robot WOULD do' : 'Script started');
     return true;
@@ -301,7 +301,7 @@ const CodeMode = {
   reboot(){ if (this.rt){ this.rt = null; this.boot(); } },
   halt(){ this.cap = 100; if (this.holdStop){ this.holdStop = false; setTimeout(() => Drive.update()); } if (this.zoneLock?.src === 'code') this.zone(false, true); if (!this.rt && !this.sent) return; this.rt = null; this.last = null; if (!this.testing) this.sendStop(); this.sent = ''; this.renderLive(); },
   kill(why = 'Stopped'){
-    const was = this.rt || this.armed || this.testing; this.armed = false; this.testing = false; this.zone(false, true); this.rt = null; this.last = null;
+    const was = this.rt || this.armed || this.testing; this.armed = false; this.stopped = true; this.testing = false; this.zone(false, true); this.rt = null; this.last = null;
     this.sendStop(); this.sent = '';
     if (was){ this.say('info', `${why} · script and motors stopped`); toast(`${why}: script and motors stopped`, 'warn'); }
     this.renderAll();
@@ -326,6 +326,7 @@ const CodeMode = {
     try { this.tick(); } catch (e){ console.error(e); }
   },
   tick(){
+    if (this.on() && !this.testing && !this.armed && !this.stopped && this.missionActive()) this.armed = true;   // no Run button on the Mission page: the code arms itself
     const want = this.on() && (this.testing ? View.cur === 'app' && Page.cur === 'rules' : this.armed && this.missionActive());
     if (!want){ if (this.rt) this.halt(); if (this.testing && !(View.cur === 'app' && Page.cur === 'rules')){ this.testing = false; this.renderAll(); } return; }
     if (!this.rt && !this.boot()) return;
@@ -355,7 +356,7 @@ const CodeMode = {
       else if (e.type === 'checkpoint'){ if (this.testing || Mission.state !== 'run') this.say('info', 'would mark a checkpoint (only during a mission)', e.card, e.line); else { Rules.quick({k:'checkpoint'}, {label:this.cardName(e.card)}); this.say('info', `checkpoint ${Rules.cpN}`, e.card, e.line); } }
       else if (e.type === 'parked'){ const t = e.secs !== null ? ` in ${e.secs} s` : ''; this.say('info', `Parked!${t}`, e.card, e.line); if (!this.testing){ stageBanner(`Parked!${t}`, '#08946A'); playSound('win'); if (Rules.stats) (Rules.stats.parked = Rules.stats.parked || []).push({t:e.secs, label:this.cardName(e.card)}); } }
       else if (e.type === 'zone'){
-        const nm = {auto:'Auto drive zone', park:'Parking mode', limit:'Speed limit zone'}[e.kind] || 'Zone';
+        const nm = {auto:'Auto drive zone', park:'Parking mode', limit:'Speed limit zone', gesture:'Gesture zone'}[e.kind] || 'Zone';
         this.say('info', e.on ? `${nm} ON${e.kind === 'limit' ? ` · max ${e.speed}%` : e.kind === 'park' ? ` · ${e.dir} at ${e.speed}%` : ` · drives at ${e.speed}%`}${e.kind !== 'limit' ? ' · keyboard OFF' : ''}` : `${nm} OFF (${e.why})${e.kind !== 'limit' ? ' · keyboard ON' : ''}`, e.card, e.line);
         if (e.kind === 'limit' && !this.testing){ toast(e.on ? `Speed limit zone: max ${e.speed}%` : 'Speed limit zone ended', 'ok'); beep(e.on ? 740 : 990, .08); }
       }
@@ -372,6 +373,7 @@ const CodeMode = {
     return c.kind === 'left' ? [-c.speed, c.speed] : [c.speed, -c.speed];
   },
   drive(r){
+    if (this.mix() && Rules.rbLock()){ this.manual = false; this.sent = ''; return; }   // All together: a running Rule Builder action wins over the code
     /* a stop from a rule card (stop(), stop_until…, parked()) beats your keys: it is a safety rule. Any other move: your keys win */
     const hold = r.cmd?.kind === 'stop' && !!r.controller && r.controller !== 'default';
     if (hold !== this.holdStop){ this.holdStop = hold; if (hold && Drive.keys.size) toast(`${this.cardName(r.controller)}: STOP (your keys are paused)`, 'warn'); Drive.update(); }
@@ -501,14 +503,14 @@ const CodeMode = {
   async run(){
     if (this.dirty() && await modal({title:'Save before running?', text:'The robot runs your <b>saved</b> cards. Save your changes first?', ok:'Save all & run', cancel:'Run saved version'})) this.saveAll();
     const rt = this.makeRt(); if (!rt.ok){ const e = rt.firstError(); toast(`Fix the code first: ${this.cardName(e.cardId)}, line ${e.line}`, 'bad'); this.open(e.cardId, e.line); return; }
-    this.testing = false; this.rt = null; this.armed = true;
+    this.testing = false; this.rt = null; this.armed = true; this.stopped = false;
     toast(Mission.state === 'idle' ? 'Code is armed: it drives when the mission starts (or switch on Practise)' : 'Code is armed', 'ok');
     Page.set('mission');
   },
   setMode(m){
-    if (m === 'code' && !csCfg().enabled){ toast('The organisers switched Code mode off for this event', 'warn'); return; }
+    if ((m === 'code' || m === 'mix') && !csCfg().enabled){ toast('The organisers switched Code mode off for this event', 'warn'); return; }
     if (['search', 'reveal', 'run'].includes(Mission.state)){ toast('Finish the mission before switching mode', 'warn'); return; }
-    CodeStore.d.mode = m; CodeStore.save(); if (m !== 'code') this.kill('Switched to Rule Builder');
+    CodeStore.d.mode = m; CodeStore.save(); if (m === 'rules') this.kill('Switched to Rule Builder'); this.stopped = false;
     Rules.form = null; renderRules(); this.renderAll(); renderStepper();
   },
   exportJSON(){
@@ -536,13 +538,14 @@ const CodeMode = {
 
   /* ---------- rendering ---------- */
   renderAll(){
-    const on = this.on(), p = $('#pRules'); if (!p) return;
-    p.classList.toggle('code', on);
-    $$('#csMode [data-m]').forEach(b => { b.classList.toggle('on', b.dataset.m === (on ? 'code' : 'rules')); if (b.dataset.m === 'code') b.disabled = !csCfg().enabled; });
+    const on = this.on(), mix = this.mix(), p = $('#pRules'); if (!p) return;
+    p.classList.toggle('code', on && !mix); p.classList.toggle('mix', mix);
+    $$('#csMode [data-m]').forEach(b => { b.classList.toggle('on', b.dataset.m === (mix ? 'mix' : on ? 'code' : 'rules')); if (b.dataset.m !== 'rules') b.disabled = !csCfg().enabled; });
     $('#csMode').title = csCfg().enabled ? '' : 'The organisers switched Code mode off';
-    const ph = $('#pRules .phead p'); if (ph){ ph.dataset.rb = ph.dataset.rb || ph.innerHTML; ph.innerHTML = on ? 'Write your rules as <b>CognoScript</b> code. Each card is one rule; the <b>top</b> rule that drives wins. Test them live with the camera before you run them on the robot.' : ph.dataset.rb; }
+    const ph = $('#pRules .phead p'); if (ph){ ph.dataset.rb = ph.dataset.rb || ph.innerHTML; ph.innerHTML = mix ? 'All your conditions together: <b>Rule Builder</b> conditions and <b>code</b> cards run at the same time. A Rule Builder action that is running (a stop, a move, an auto zone) wins; otherwise the top code card drives.' : on ? 'Write your rules as <b>CognoScript</b> code. Each card is one rule; the <b>top</b> rule that drives wins. Test them live with the camera before you run them on the robot.' : ph.dataset.rb; }
     if (!on) return;
-    $('#rTag').textContent = `${CodeStore.items().filter(x => x.r.on !== false).length} code rules on`;
+    const nc = CodeStore.items().filter(x => x.r.on !== false).length;
+    $('#rTag').textContent = mix ? `${Rules.on().length} rule${Rules.on().length === 1 ? '' : 's'} + ${nc} code on` : `${nc} code rules on`;
     CSEditor.mount($('#csCM')).then(() => this.renderEditor());
     this.renderList(); this.renderTools(); this.renderStat();
   },
@@ -584,7 +587,7 @@ const CodeMode = {
   },
   renderList(){
     const items = CodeStore.items(), on = items.filter(x => x.r.on !== false).length;
-    $('#rCount').textContent = `${on} on`;
+    $('#rCount').textContent = `${on + (this.mix() ? Rules.on().length : 0)} on`;
     $('#csList').innerHTML = `<div class="csprio">${icon('i-arrowdown')}<span><b>Top rule wins.</b> Each tick every rule runs top to bottom; the first one that calls a motor action drives the robot.</span></div>`
       + (items.length ? items.map((it, i) => this.item(it, i)).join('') : '<div class="gempty">No rules yet. Tap <b>New code rule</b>, or load a template above the editor.</div>')
       + `<div class="csdrop" data-drop="end"></div>` + this.pin('default');
@@ -664,7 +667,7 @@ elif gesture("Open hand"):
     const r = this.last, live = this.rt && r, z = this.zoneLock;
     const stop = `<button class="btn btn--sm btn--danger" id="csKill">${icon('i-stop')}STOP <kbd>Space</kbd></button>`;
     let cls = 'idle', head, right = '', sub = '';
-    if (!this.armed){ head = `${icon('i-code')}<b>CODE MODE · not running</b><span>press Run on the Conditions page to arm your code</span>`; right = `<button class="btn btn--sm" id="csArm">${icon('i-play')}Run code</button>`; }
+    if (!this.armed){ head = `${icon('i-code')}<b>CODE · stopped</b><span>${this.rtErr ? 'fix the error on the Conditions page' : 'it starts again with the next mission'}</span>`; }
     else if (!live){ head = `${icon('i-code')}<b>CODE ARMED</b><span>${Mission.state === 'idle' ? 'it drives when the mission starts (or switch on Practise)' : Mission.state === 'reveal' ? 'memorise the mission' : 'starting…'}</span>`; right = (Mission.state === 'idle' ? `<label class="tgl">Practise now<span class="toggle ${S.practice ? 'on' : ''}" id="practT" role="switch"></span></label>` : '') + stop; }
     else {
       const who = r.controller ? this.cardName(r.controller) : '';

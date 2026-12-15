@@ -45,8 +45,8 @@ const Mission = {
     Rules.startRun(m); this.rstats = Rules.stats;
     CodeMode.event = m.cs || null; CodeMode.zone(false, true);                  // this event's Code mode settings
     if (CodeStore.d.mode === 'code' && !csCfg().enabled) toast('Code mode is off for this event: your Rule Builder conditions are used', 'warn');
-    this.runMode = CodeMode.on() ? 'code' : 'rules'; this.codeMult = this.runMode === 'code' ? csCfg().mult : 1;
-    if (this.runMode === 'code' && !CodeMode.armed) toast('Code mode: your code is not armed. Press Run code in the bar.', 'warn');
+    this.runMode = CodeMode.mix() ? 'mix' : CodeMode.on() ? 'code' : 'rules'; this.codeMult = this.runMode === 'code' ? csCfg().mult : 1;
+    CodeMode.stopped = false;                                                   // the code arms itself for the mission
     this.state = 'reveal'; this.revealEnd = performance.now() + m.show*1000; Drive.stopAll();
     this.render(); renderMode(); beep(880, .12);
   },

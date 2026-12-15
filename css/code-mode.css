@@ -184,3 +184,22 @@
   #csConvAll{margin-left:0}
 }
 
+
+/* ---------- All together: Rule Builder conditions + code cards on one page ---------- */
+#pRules.mix .csedit,#pRules.mix .cstools{display:flex;flex-direction:column}
+#pRules.mix .cslbody,#pRules.mix .csfoot{display:block}
+#pRules.mix.editing .csedit,#pRules.mix.editing .cstools,#pRules.mix.obs .csedit,#pRules.mix.obs .cstools,#pRules.mix #rLivePanel{display:none!important}
+#pRules.mix .rlbody::before,#pRules.mix .cslbody::before{display:block;margin:0 0 .5rem;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#pRules.mix .rlbody::before{content:'Rule Builder conditions'}
+#pRules.mix .cslbody::before{content:'Code cards'}
+#pRules.mix .rlistp .rlbody,#pRules.mix .rlistp .cslbody{flex:none;max-height:none}
+#pRules.mix .rlistp{overflow-y:auto}
+#csConv1,#csConvAll{display:none!important}
+@media (min-width:1000px) and (min-height:560px){
+  .agrid.nocam #pRules.mix>.rmain{display:flex;flex-direction:column;gap:.8rem;overflow-y:auto}
+  .agrid.nocam #pRules.mix .csedit{flex:1 0 auto;min-height:360px}
+  .agrid.nocam #pRules.mix .cscm{flex:1 1 auto;min-height:150px;display:flex;flex-direction:column}
+  .agrid.nocam #pRules.mix .cscm .cm-editor,.agrid.nocam #pRules.mix .cscm .csta{flex:1 1 auto;height:auto;min-height:150px}
+  .agrid.nocam #pRules.mix .cstools{flex:0 0 auto;height:clamp(190px,30vh,340px)}
+  .agrid.nocam #pRules.mix .cstoolsb{flex:1 1 auto;max-height:none;min-height:0;overflow-y:auto}
+}

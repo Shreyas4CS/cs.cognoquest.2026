@@ -31,7 +31,7 @@ const Page = {
 };
 function renderStepper(){
   const objs = Data.ready().filter(c => !c.bg).length, c1 = objs >= 2, c2 = !!Brain.model && !Brain.stale();
-  const c15 = CodeMode.on() ? CodeStore.items().length > 0 : Rules.list.length > 0;
+  const c15 = CodeMode.mix() ? CodeStore.items().length + Rules.list.length > 0 : CodeMode.on() ? CodeStore.items().length > 0 : Rules.list.length > 0;
   const set = (p, done) => { const b = $(`.stp[data-p="${p}"]`); b.classList.toggle('on', Page.cur === p); b.classList.toggle('done', done && Page.cur !== p); b.querySelector('.sn').innerHTML = done && Page.cur !== p ? icon('i-check') : {collect:1, code:2, calib:3, rules:4, train:5, mission:6}[p]; };
   const c17 = Prog.synced();
   const c25 = Calib.done(), cc = Calib.checks();
@@ -39,7 +39,7 @@ function renderStepper(){
   $('#l1').classList.toggle('done', c1); $('#l15').classList.toggle('done', c15); $('#l17').classList.toggle('done', c17); $('#l25').classList.toggle('done', c25);
   $('#s25sub').textContent = c25 ? 'All working' : cc.ok ? `${cc.ok}/${cc.ids.length} checked` : 'Motors & sensors'; $('#l2').classList.toggle('done', c2);
   $('#s17sub').textContent = c17 ? 'On robot' : `${Prog.d.sensors.length} sensor${Prog.d.sensors.length === 1 ? '' : 's'} · ${Prog.d.keys.length} keys`;
-  $('#s15sub').textContent = CodeMode.on() ? `Code · ${CodeStore.items().filter(x => x.r.on !== false).length} on` : c15 ? `${Rules.on().length} on` : 'None yet';
+  $('#s15sub').textContent = CodeMode.mix() ? `Rules ${Rules.on().length} · Code ${CodeStore.items().filter(x => x.r.on !== false).length}` : CodeMode.on() ? `Code · ${CodeStore.items().filter(x => x.r.on !== false).length} on` : c15 ? `${Rules.on().length} on` : 'None yet';
   const ng = typeof Gest !== 'undefined' ? Gest.list.length : 0;
   $('#s1sub').textContent = `${Data.real().length} objects · ${Data.total()} photos${ng ? ` · ${ng} gesture${ng > 1 ? 's' : ''}` : ''}`;
   $('#s2sub').textContent = !Brain.model ? 'Not trained' : Brain.stale() ? 'Retrain needed' : `${Math.round(Brain.model.acc*100)}% accurate`;
