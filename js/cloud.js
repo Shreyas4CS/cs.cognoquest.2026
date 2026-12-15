@@ -63,13 +63,16 @@ const Cloud = {
         const tok = this.tok = await this.googleToken();
         const u = await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {headers:{Authorization:'Bearer ' + tok}})).json();
         if (!u.email) throw new Error('Google did not share the email address');
-        this.user = {uid:'g-' + u.sub, email:u.email.toLowerCase(), name:u.name || '', photo:u.picture || ''}; LS.set('cq.localUser', this.user);
+        const em = u.email.toLowerCase();
+        if (this.check && !(await this.check(em))){ try { google.accounts.oauth2.revoke(tok); } catch {} this.tok = null; this.denied?.(em); return null; }
+        this.user = {uid:'g-' + u.sub, email:em, name:u.name || '', photo:u.picture || ''}; LS.set('cq.localUser', this.user);
         this.userSubs.forEach(f => f(this.user)); toast(`Signed in as ${this.user.email}`, 'ok'); return this.user;
       } catch (e){ if (e.message !== 'closed') toast('Google sign-in failed: ' + (e.code || e.message), 'bad'); return null; }
     }
     /* no Google Client ID yet (testing): type the Gmail the admin registered */
     const em = (prompt('Demo mode (no Firebase yet): type the Gmail address of your team') || '').trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ if (em) toast('That is not an email address', 'warn'); return null; }
+    if (this.check && !(await this.check(em))){ this.denied?.(em); return null; }
     this.user = {uid:'local-' + em, email:em, name:em.split('@')[0], photo:''}; LS.set('cq.localUser', this.user);
     this.userSubs.forEach(f => f(this.user)); return this.user;
   },

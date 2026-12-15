@@ -447,11 +447,26 @@ const Gate = {
   chip(){
     const u = Cloud.user, c = $('#userChip'); c.hidden = !u; if (!u) return;
     const t = ArenaTeam.team;
-    c.innerHTML = `${t ? teamAv(t, 0, 'xs') : `<span class="tav xs" style="--c:var(--violet)">${u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc(u.email.slice(0, 1).toUpperCase())}</span>`}<span class="hide-sm">${esc(t?.name || u.name || u.email)}</span>`;
+    c.innerHTML = `${t ? teamAv(t, 0, 'xs') : `<span class="tav xs" style="--c:var(--violet)">${u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc(u.email.slice(0, 1).toUpperCase())}</span>`}<span class="unm">${esc(t?.name || String(u.name || u.email).split(/[\s@]/)[0])}</span>`;
+    c.title = `${t?.name ? t.name + ' · ' : ''}${u.name ? u.name + ' · ' : ''}${u.email}`;
+  },
+  /* only the Gmails written in js/firebase-config.js may sign in: CQ_ADMINS + CQ_TEAMS */
+  async allowed(em){
+    em = String(em || '').trim().toLowerCase();
+    if (window.CQ_ONLY_LISTED === false) return true;
+    return (window.CQ_ADMINS || []).some(x => String(x).trim().toLowerCase() === em) || cfgTeams().some(t => t.id === em);
+  },
+  denied(em){
+    const msg = `${em} does not have access. Only the Gmails your organiser listed can sign in.`;
+    toast(msg, 'bad'); const e = $('#gateErr'); if (e){ e.textContent = msg; e.hidden = false; }
   },
   init(){
-    Cloud.onUser(() => this.check());
-    $('#gateIn').onclick = () => Cloud.signIn();
+    Cloud.check = em => this.allowed(em); Cloud.denied = em => this.denied(em);
+    Cloud.onUser(async u => {                                    // a saved sign-in is checked again (the team may have been removed)
+      if (u && !(await this.allowed(u.email))){ this.denied(u.email); await Cloud.signOut(); return; }
+      this.check();
+    });
+    $('#gateIn').onclick = () => { $('#gateErr').hidden = true; Cloud.signIn(); };
     $('#gateHome').onclick = () => go('home');
     $('#userChip').onclick = async () => {
       const u = Cloud.user, t = ArenaTeam.team;

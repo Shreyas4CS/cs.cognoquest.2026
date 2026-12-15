@@ -19,6 +19,8 @@ window.CQ_GOOGLE_CLIENT_ID = '473595039000-ps081t8icugi6gkkdgmvr0fbbo1crg08.apps
    */
 /* true: "Launch app" asks for Google sign-in first. false: teams sign in only on the Mission page. */
 window.CQ_LOGIN_REQUIRED = true;
+/* true: ONLY the Gmails written below (CQ_ADMINS + CQ_TEAMS) can sign in. false: any Google account. */
+window.CQ_ONLY_LISTED = true;
 
 window.CQ_ADMINS = [
   'shreyas.proddutoori@cognospace.in',
