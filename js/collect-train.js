@@ -7,6 +7,7 @@ let selId = LS.get('sel', null);
 const Shoot = {
   on:false, t:0, n:0, btn:null,
   start(btn){
+    if (S.gCollect) return;                                            // the Gesture switch is on: Record is for gestures (gesture.js)
     const c = Data.byId(selId); if (!c){ toast('Add or pick an object first', 'warn'); return; }
     if (Source.kind === 'none'){ toast('Turn on a camera first: laptop or robot camera', 'warn'); return; }
     if (Data.count(c.id) >= MAX_PICS){ toast(`${c.name} already has ${MAX_PICS} photos`, 'warn'); return; }
@@ -29,13 +30,17 @@ const Shoot = {
     renderObjects(); renderStepper(); renderMode();
   }
 };
-function renderCollect(){ renderOffList(); renderSel(); renderObjects(); }
+/* with the Gesture switch on, the list and the card show gestures instead (GestUI in gesture.js) */
+const gOn = () => !!S.gCollect && typeof GestUI !== 'undefined';
+function renderCollect(){ if (typeof GestUI !== 'undefined') GestUI.renderCollect(); if (gOn()){ renderNext(); return; } renderOffList(); renderSel(); renderObjects(); }
 function renderOffList(){
+  if (gOn()){ $('#offWrap').hidden = true; return; }
   const off = LS.get('adm.objects', []).filter(n => !Data.byName(n));
   $('#offWrap').hidden = !off.length;
   $('#offList').innerHTML = off.slice(0, 80).map(n => `<button data-off="${esc(n)}">+ ${esc(n)}</button>`).join('') + (off.length > 1 ? `<button data-offall style="background:var(--ink);color:#fff;border-style:solid">Add all ${off.length}</button>` : '');
 }
 function renderObjects(){
+  if (gOn()){ GestUI.renderList(); renderNext(); return; }
   const real = Data.real(), all = [Data.bg(), ...real];
   $('#oCount').textContent = `${real.length} object${real.length === 1 ? '' : 's'}`;
   $('#cTotal').textContent = `${Data.total()} photos`;
@@ -46,6 +51,7 @@ function renderObjects(){
   renderNext();
 }
 function renderSel(){
+  if (gOn()){ GestUI.renderSel(); return; }
   const c = Data.byId(selId), box = $('#selCard');
   if (!c){ box.innerHTML = `<div class="pb" style="padding:1.6rem;text-align:center"><b style="font-family:var(--f-d);font-size:1.2rem">No object selected</b><p class="hint" style="margin-top:.3rem">Add an object above, or pick one from the list below.</p></div>`; return; }
   box.style.setProperty('--c', c.color);
@@ -73,6 +79,7 @@ function addGalleryItem(r, fresh){
   fresh ? g.prepend(d) : g.appendChild(d);
 }
 function renderSelCount(){
+  if (gOn()) return;
   const c = Data.byId(selId); if (!c || !$('#selCount')) return;
   const n = Data.count(c.id); $('#selCount').textContent = n;
   $('#selHint').textContent = n < MIN_PICS ? `photos · ${MIN_PICS - n} more to train` : n < GOOD_PICS ? `photos · aim for ${GOOD_PICS}+ from many angles` : 'photos · great!';

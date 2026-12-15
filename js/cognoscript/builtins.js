@@ -55,6 +55,20 @@
     top: { min: 0, max: 0, group: 'Perception', sig: 'top()', doc: 'the name of what the AI sees most right now ("" if nothing)',
       fn: rt => rt.frame.topName || '' },
 
+    /* ---- gestures (the laptop camera, Gesture control) ---- */
+    gesture: { min: 1, max: 1, group: 'Gestures', gesture: true, sig: 'gesture("name")', doc: 'true while the laptop camera sees this hand gesture (one you recorded in Step 1 with the Gesture switch on)',
+      fn: (rt, [g], line) => rt.gVisible(str(g, 'gesture', line)) },
+    gesture_new: { min: 1, max: 1, group: 'Gestures', gesture: true, sig: 'gesture_new("name")', doc: 'true only on the first tick the gesture appears (the hand must leave it for 0.5 s before it is new again)',
+      fn: (rt, [g], line) => !!rt.gtrack.get(normLabel(str(g, 'gesture_new', line)))?.edge },
+    gesture_count: { min: 1, max: 1, group: 'Gestures', gesture: true, sig: 'gesture_count("name")', doc: 'how many separate times this gesture was shown',
+      fn: (rt, [g], line) => rt.gtrack.get(normLabel(str(g, 'gesture_count', line)))?.count || 0 },
+    gesture_conf: { min: 1, max: 1, group: 'Gestures', gesture: true, sig: 'gesture_conf("name")', doc: 'how sure the gesture AI is about this gesture right now, from 0 to 1',
+      fn: (rt, [g], line) => rt.frame.gconf.get(normLabel(str(g, 'gesture_conf', line))) || 0 },
+    top_gesture: { min: 0, max: 0, group: 'Gestures', sig: 'top_gesture()', doc: 'the name of the gesture shown now ("" if no hand, or a gesture it was not taught)',
+      fn: rt => rt.gVisible(rt.frame.gtopName) ? rt.frame.gtopName : '' },
+    hand_seen: { min: 0, max: 0, group: 'Gestures', sig: 'hand_seen()', doc: 'true while a hand is in front of the laptop camera (taught gesture or not)',
+      fn: rt => !!rt.frame.hand },
+
     /* ---- inputs ---- */
     key: { min: 1, max: 1, group: 'Inputs', sig: 'key("w")', doc: 'true while that key is held (keyboard or on-screen button). Also by what it does: key("forward"), key("back"), key("left"), key("right")',
       fn: (rt, [k], line) => rt.frame.keys.has(String(str(k, 'key', line)).toLowerCase()) },

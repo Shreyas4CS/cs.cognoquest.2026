@@ -53,6 +53,7 @@ const RULE_DEF = {src:'ai', label:'', s:'F', cm:20, far:false, at:30, every:fals
 const isUS = o => o?.src === 'us';
 const isAI = o => !o?.src || o.src === 'ai';
 const isTime = o => o?.src === 'start' || o?.src === 'timer';
+const isG = o => o?.src === 'gesture';                              /* a hand gesture seen by the laptop camera (Gesture control) */
 const usName = o => `${SENS[o.s] || o.s} sensor ${o.far ? '>' : '<'} ${o.cm} cm`;
 const timeName = o => o.src === 'start' ? 'Mission start' : `${o.every ? 'Every' : 'After'} ${o.at} s`;
 const trigShort = o => isUS(o) ? usName(o) : isTime(o) ? timeName(o) : o.label;
@@ -70,7 +71,7 @@ const canWait = s => WAIT_K.includes(s.k);
 const newTarget = () => ({src:'ai', label:'', s:'F', cm:20});
 const normStep = s => s.k === 'stopw' ? {k:'stop', secs:3, w:'gone', wmax:30} : s;
 const allSteps = r => (r.acts || []).flatMap(s => [s, ...(s.subs || []).flatMap(x => x.acts || [])]);
-const trigOf = r => isUS(r) ? {src:'us', s:r.s, cm:r.cm, far:!!r.far, label:usName(r)} : {src:'ai', label:r.label};
+const trigOf = r => isUS(r) ? {src:'us', s:r.s, cm:r.cm, far:!!r.far, label:usName(r)} : isG(r) ? {src:'gesture', label:r.label} : {src:'ai', label:r.label};
 
 /* old saved conditions (one action each) become the new shape (a list of actions) */
 function migrateRule(r){
@@ -85,8 +86,8 @@ function migrateRule(r){
 /* a zone ends: when it sees a board ('label'), when a sensor is less / greater than N cm ('sensor'), or after a time */
 const endSensor = s => s.until === 'sensor' && s.endUS?.s ? s.endUS : null;
 function zoneEndText(s, b){ const e = endSensor(s); return e ? `until the ${b((SENS[e.s] || '…') + ' sensor')} is ${e.far ? 'greater' : 'less'} than ${b(e.cm + ' cm')}` : s.until === 'label' && s.endLabel ? `until it sees ${b(s.endLabel)}` : `for ${fmtS(s.secs)}`; }
-function goneText(trig, b){ return isUS(trig) ? (trig.far ? 'until something is close again' : 'until the way is clear') : `until ${trig?.label ? b(trig.label) : 'it'} is gone`; }
-function seeText(t, b){ return !t ? 'until …' : isUS(t) ? `until the ${b((SENS[t.s] || '…') + ' sensor')} is ${t.far ? 'greater' : 'less'} than ${b(t.cm + ' cm')}` : `until it sees ${b(t.label || '…')}`; }
+function goneText(trig, b){ return isUS(trig) ? (trig.far ? 'until something is close again' : 'until the way is clear') : isG(trig) ? `while you show ${trig?.label ? b(trig.label) : 'the gesture'}` : `until ${trig?.label ? b(trig.label) : 'it'} is gone`; }
+function seeText(t, b){ return !t ? 'until …' : isUS(t) ? `until the ${b((SENS[t.s] || '…') + ' sensor')} is ${t.far ? 'greater' : 'less'} than ${b(t.cm + ' cm')}` : isG(t) ? `until you show ${b(t.label || '…')}` : `until it sees ${b(t.label || '…')}`; }
 function waitText(s, b, trig){ return !canWait(s) ? '' : s.w === 'gone' ? goneText(trig, b) : s.w === 'see' ? seeText(s.wt, b) : ''; }
 function stepText(s, b, trig){
   const A = ACT[s.k]; if (!A) return '';
@@ -106,7 +107,7 @@ function stepText(s, b, trig){
 function actsText(acts, b, trig){ return acts.length ? acts.map(s => stepText(s, b, trig)).join(', then ') : '<i>nothing yet</i>'; }
 function ruleText(r, html = true){
   const b = s => html ? `<b>${esc(s)}</b>` : s;
-  let t = `${isUS(r) ? `When the ${b((SENS[r.s] || '…') + ' sensor')} is ${r.far ? 'greater' : 'less'} than ${b(r.cm + ' cm')}` : r.src === 'start' ? `When the ${b('mission starts')}` : r.src === 'timer' ? (r.every ? `${b('Every ' + r.at + ' s')} of the mission` : `When ${b(r.at + ' s')} of the mission have passed`) : `When the AI sees ${b(r.label || '…')}`}${r.delay > 0 ? `, wait ${fmtS(r.delay)}, then` : ' →'} ${actsText(r.acts || [], b, r)}${r.once ? ' (only once)' : ''}`;
+  let t = `${isUS(r) ? `When the ${b((SENS[r.s] || '…') + ' sensor')} is ${r.far ? 'greater' : 'less'} than ${b(r.cm + ' cm')}` : r.src === 'start' ? `When the ${b('mission starts')}` : r.src === 'timer' ? (r.every ? `${b('Every ' + r.at + ' s')} of the mission` : `When ${b(r.at + ' s')} of the mission have passed`) : isG(r) ? `When you show the gesture ${b(r.label || '…')}` : `When the AI sees ${b(r.label || '…')}`}${r.delay > 0 ? `, wait ${fmtS(r.delay)}, then` : ' →'} ${actsText(r.acts || [], b, r)}${r.once ? ' (only once)' : ''}`;
   for (const s of r.acts || []) if (s.subs?.length) t += `. Inside this zone: ${s.subs.map(x => `${b(trigShort(x) || '…')} → ${actsText(x.acts, b, x)}`).join('; ')}`;
   return html ? t : t.replace(/<[^>]+>/g, '');
 }
@@ -127,8 +128,10 @@ function stepShort(s){
 }
 /* sensors a condition uses */
 function ruleSensors(r){ const out = isUS(r) ? [r.s] : []; for (const s of r.acts || []){ const e = endSensor(s); if (e) out.push(e.s); } for (const s of r.acts || []) for (const x of s.subs || []) if (isUS(x)) out.push(x.s); for (const s of allSteps(r)) if (canWait(s) && s.w === 'see' && isUS(s.wt)) out.push(s.wt.s); return out; }
+/* gestures a condition uses (the trigger, rules inside zones, "until you show…") */
+function ruleGestures(r){ const out = isG(r) ? [r.label] : []; for (const s of r.acts || []) for (const x of s.subs || []) if (isG(x)) out.push(x.label); for (const s of allSteps(r)) if (canWait(s) && s.w === 'see' && isG(s.wt)) out.push(s.wt.label); return out.filter(Boolean); }
 /* every label a condition reacts to (the trigger, zone-end boards, rules inside zones) */
-function ruleLabels(r){ const out = isAI(r) ? [r.label] : []; for (const s of r.acts || []){ if (ACT[s.k]?.zone && s.until === 'label' && s.endLabel) out.push(s.endLabel); for (const x of s.subs || []) if (!isUS(x)) out.push(x.label); } for (const s of allSteps(r)) if (canWait(s) && s.w === 'see' && s.wt && !isUS(s.wt)) out.push(s.wt.label); return out.filter(Boolean).map(norm); }
+function ruleLabels(r){ const out = isAI(r) ? [r.label] : []; for (const s of r.acts || []){ if (ACT[s.k]?.zone && s.until === 'label' && s.endLabel) out.push(s.endLabel); for (const x of s.subs || []) if (isAI(x)) out.push(x.label); } for (const s of allSteps(r)) if (canWait(s) && s.w === 'see' && s.wt && isAI(s.wt)) out.push(s.wt.label); return out.filter(Boolean).map(norm); }
 
 /* =====================================================================
    ENGINE · runs while the mission (or practice) is on
@@ -142,7 +145,7 @@ const Rules = {
   form:null, pick:null, zone:null, seq:null, slow:null, boost:null, armed:{}, gone:{}, done:{}, cool:{}, due:{}, started:false, cpN:0, pending:[], counts:{}, hb:0, stats:null, lastBlock:0,
   save(){ LS.set('rules', this.list); },
   on(){ return this.list.filter(r => r.on); },
-  active(){ return !(typeof CodeMode !== 'undefined' && CodeMode.on()) && View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || (Mission.state === 'idle' && (S.practice || this.testing))); },
+  active(){ return !(typeof CodeMode !== 'undefined' && CodeMode.on()) && View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || (Mission.state === 'idle' && (S.practice || this.testing || S.gestureMode))); },
   inRun(){ return Mission.state === 'run' && !!this.stats; },
   lock(){
     if (typeof CodeMode !== 'undefined' && CodeMode.on() && CodeMode.rt && CodeMode.holdStop) return {kind:'stop'};   // a code stop() beats the keys
@@ -171,7 +174,7 @@ const Rules = {
       if (seen) this.gone[r.id] = 0; else if (!this.gone[r.id]) this.gone[r.id] = now;
       if (!seen && this.armed[r.id] === false && now - this.gone[r.id] > 1500) this.armed[r.id] = true;   // re-arm once it is out of view
     }
-    for (const w of this.waits()) if (!isUS(w.t) && cur && n === norm(w.t.label)){ if (w.mode === 'gone') w.seen = now; else if (conf >= w.min*.9) w.hit = true; }
+    for (const w of this.waits()) if (isAI(w.t) && cur && n === norm(w.t.label)){ if (w.mode === 'gone') w.seen = now; else if (conf >= w.min*.9) w.hit = true; }
     if (!cur) return;
     const z = this.zone;
     if (z && z.st.until === 'label' && z.st.endLabel && n === norm(z.st.endLabel) && conf >= z.min*.9){ this.handled(cur.name); this.endZone(`${cur.name} seen`); }
@@ -205,11 +208,32 @@ const Rules = {
     if (z){ this.fire(z, true); return; }
     for (const r of this.on()) if (isUS(r) && ready(r)){ this.fire(r); if (this.seq) return; }
   },
+  /* hand gestures from the laptop camera (Gesture control on, 10x a second) */
+  gestureTick(now){
+    if (!S.gestureMode || typeof Gest === 'undefined') return;
+    const subs = this.zone?.subs || [], gs = [...this.on(), ...subs].filter(isG), ws = this.waits().filter(w => isG(w.t));
+    if (!gs.length && !ws.length) return;
+    const cur = GCam.on ? Gest.cur : null, n = cur ? norm(cur.name) : '';
+    for (const w of ws) if (cur && n === norm(w.t.label)){ if (w.mode === 'gone') w.seen = now; else w.hit = true; }
+    for (const r of gs){
+      const seen = !!cur && n === norm(r.label);
+      if (seen) this.gone[r.id] = 0; else if (!this.gone[r.id]) this.gone[r.id] = now;
+      if (!seen && this.armed[r.id] === false && now - this.gone[r.id] > 350) this.armed[r.id] = true;   // re-arm once the hand changes
+    }
+    if (!cur) return;
+    const ready = r => isG(r) && n === norm(r.label) && r.acts?.length && this.armed[r.id] !== false && !(r.once && this.done[r.id]) && !(this.cool[r.id] > now);
+    /* a new gesture takes over from the actions of the last one (stop → forward right away) */
+    if (this.seq?.r && isG(this.seq.r) && norm(this.seq.r.label) !== n && ([...subs, ...this.on()].some(ready))){ const c = this.seq.cur; this.seq = null; if (c?.kind === 'move' && BLE.connected){ BLE.latest = null; BLE.send('S'); } }
+    if (this.seq) return;
+    const z = subs.find(ready);
+    if (z){ this.fire(z, true); return; }
+    for (const r of this.on()) if (ready(r)){ this.fire(r); if (this.seq) return; }
+  },
   /* the "until" checks that are running now */
   waits(){ return [this.seq?.cur?.w, this.slow?.w, this.boost?.w].filter(Boolean); },
   endBoost(){ if (!this.boost) return; S.speed = this.boost.prev; saveS(); this.log(this.boost.label, `Boost over · back to ${S.speed}%`); this.boost = null; },
   newWait(s, r, now){ return canWait(s) && s.w && r && (s.w === 'gone' || s.wt) ? {mode:s.w, t:s.w === 'gone' ? trigOf(r) : s.wt, min:r.min ?? .7, seen:now, hit:false, max:safeOn(s.wsafe) ? s.wmax || 30 : Infinity} : null; },
-  met(w, now){ return w.mode === 'gone' ? (now - w.seen > 1000 ? `${w.t.label || 'It'} is gone, carrying on` : '') : w.hit ? `${w.t.label || 'Seen'} · carrying on` : ''; },
+  met(w, now){ return w.mode === 'gone' ? (now - w.seen > (isG(w.t) ? 350 : 1000) ? `${w.t.label || 'It'} is gone, carrying on` : '') : w.hit ? `${w.t.label || 'Seen'} · carrying on` : ''; },
   /* "the mission starts" and "after / every N s" (only in a real mission run) */
   timeTick(now){
     if (Mission.state !== 'run') return;
@@ -336,6 +360,7 @@ const Rules = {
     this.timeTick(now);
     let p; while (!this.seq && (p = this.pending.find(x => now >= x.at))){ this.pending = this.pending.filter(x => x !== p); this.exec(p.r); }
     this.sensorTick(now);
+    this.gestureTick(now);
     const c = this.seq?.cur;
     if (c){
       if (c.w){
@@ -423,11 +448,11 @@ const Rules = {
       right = !n ? `<button class="btn btn--sm" data-rgo="1">Add conditions</button>` : Mission.state === 'idle' ? `<label class="tgl">Practise now<span class="toggle ${S.practice ? 'on' : ''}" id="practT" role="switch"></span></label>` : '';
     } else if (L?.kind === 'stop'){
       const c = q.cur;
-      cls = 'stop'; head = `${icon('i-stop')}<b>STOP · ${esc(q.label)}</b><span>${c.w ? (c.w.mode === 'gone' ? 'waiting until it is gone' : `waiting for ${esc(c.w.t.label || '…')}`) : `wait ${Math.ceil(Math.max(0, (c.until - now)/1000))} s`}${steps}</span>`;
+      cls = 'stop'; head = `${icon('i-stop')}<b>STOP · ${esc(q.label)}</b><span>${c.w ? (c.w.mode === 'gone' ? (isG(c.w.t) ? 'while you show it' : 'waiting until it is gone') : `waiting for ${esc(c.w.t.label || '…')}`) : `wait ${Math.ceil(Math.max(0, (c.until - now)/1000))} s`}${steps}</span>`;
       right = take();
     } else if (L?.kind === 'move'){
       const c = q.cur;
-      cls = 'turn'; head = `${icon('i-rot')}<b>MOVING · ${esc(q.label)}</b><span>${esc(c.name)} · ${c.w ? (c.w.mode === 'gone' ? 'until it is gone' : `until ${esc(c.w.t.label || '…')}`) : fmtS(Math.max(0, (c.until - now)/1000)) + ' left'}${steps}</span>`;
+      cls = 'turn'; head = `${icon('i-rot')}<b>MOVING · ${esc(q.label)}</b><span>${esc(c.name)} · ${c.w ? (c.w.mode === 'gone' ? (isG(c.w.t) ? 'while you show it' : 'until it is gone') : `until ${esc(c.w.t.label || '…')}`) : fmtS(Math.max(0, (c.until - now)/1000)) + ' left'}${steps}</span>`;
       right = take();
     } else if (L?.kind === 'auto'){
       cls = 'auto'; head = L.park ? `${icon('i-target')}<b>PARKING · ${esc(z.label)}</b><span>${z.dir === 's' ? 'standing still' : `creeping ${PARK_DIR[z.dir]} at ${z.speed}%`} · your sensor rules are in charge</span>` : `${icon('i-robot')}<b>AUTO · ${esc(z.label)}</b><span>robot drives at ${z.speed}% · hands off</span>`;
@@ -435,6 +460,10 @@ const Rules = {
     } else {
       const caps = []; if (z?.k === 'zone') caps.push(`${esc(z.label)} · max ${z.speed}%`); if (this.boost) caps.push(`${esc(this.boost.label)} · boost ${this.boost.speed}%`); if (this.slow) caps.push(`${esc(this.slow.label)} · ${this.slow.speed}% ${this.slow.w ? (this.slow.w.mode === 'gone' ? 'until it is gone' : `until ${esc(this.slow.w.t.label || '…')}`) : `for ${Math.ceil(Math.max(0, (this.slow.until - now)/1000))} s`}`);
       if (caps.length){ cls = 'cap'; head = `${icon('i-gauge')}<b>MANUAL · ${this.boost && !this.slow && z?.k !== 'zone' ? 'BOOST' : 'LIMITED'}</b><span>${caps.join(' · ')}</span>`; if (z) sub = zEnd() + zIn(); }
+      else if (S.gestureMode){ const g = typeof Gest !== 'undefined' && GCam.on ? Gest.cur : null, ng = this.on().filter(isG).length;
+        cls = 'gest'; head = `${icon('i-hand')}<b>GESTURE CONTROL</b><span>your hand drives · keyboard off</span>`;
+        right = g ? `<span class="gnow" style="--c:${g.color}">${icon('i-hand')}${esc(g.name)}</span>` : `<span class="gnow">${typeof GCam !== 'undefined' && GCam.on ? 'no gesture' : 'laptop camera off'}</span>`;
+        sub = ng ? `${ng} gesture condition${ng > 1 ? 's' : ''} · show a gesture to the laptop camera · <kbd>Space</kbd> stops` : 'No gesture conditions yet: add them in <b>Step 3 · Conditions</b> (WHEN → a gesture)'; }
       else sub = n ? `${n} condition${n > 1 ? 's' : ''} watching · <kbd>Q</kbd>/<kbd>E</kbd> timed turns` : 'No conditions · <kbd>Q</kbd>/<kbd>E</kbd> timed turns';
     }
     if (q?.cur?.kind === 'wait' || q?.cur?.kind === 'rep') sub = (sub ? sub + ' · ' : '') + `${esc(q.label)}: ${q.cur.kind === 'wait' ? (q.cur.w ? 'waiting' : `waiting ${Math.ceil(Math.max(0, (q.cur.until - now)/1000))} s`) : 'repeating'}`;
@@ -540,10 +569,13 @@ function usPick(o, path){
 }
 /* WHEN picker inside a zone: objects and sensors in one list */
 function subSel(x, path, ph = 'Pick an object or sensor'){
-  const names = Data.real().map(c => c.name), sens = Prog.d.sensors, val = isUS(x) ? '__us:' + x.s : x.label;
-  const extra = !isUS(x) && x.label && !names.some(n => norm(n) === norm(x.label)) ? `<option selected>${esc(x.label)}</option>` : '';
+  const names = Data.real().map(c => c.name), sens = Prog.d.sensors, val = isUS(x) ? '__us:' + x.s : isG(x) ? '__g:' + x.label : x.label;
+  const gn = typeof Gest !== 'undefined' ? Gest.names() : [];
+  if (isG(x) && x.label && !gn.some(n => norm(n) === norm(x.label))) gn.push(x.label);
+  const extra = isAI(x) && x.label && !names.some(n => norm(n) === norm(x.label)) ? `<option selected>${esc(x.label)}</option>` : '';
   return `<select class="inp cobj" data-path="${path}" data-f="trig"><option value="">${ph}</option>
-    ${names.length ? `<optgroup label="The AI sees">${names.map(n => `<option ${!isUS(x) && norm(n) === norm(val) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>` : ''}
+    ${names.length ? `<optgroup label="The AI sees">${names.map(n => `<option ${isAI(x) && norm(n) === norm(val) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>` : ''}
+    ${gn.length ? `<optgroup label="Hand gesture (laptop camera)">${gn.map(n => `<option value="__g:${esc(n)}" ${isG(x) && norm(n) === norm(x.label) ? 'selected' : ''}>✋ ${esc(n)}</option>`).join('')}</optgroup>` : ''}
     ${sensIds(isUS(x) ? x.s : null).length ? `<optgroup label="Ultrasonic sensor">${sensIds(isUS(x) ? x.s : null).map(id => `<option value="__us:${id}" ${val === '__us:' + id ? 'selected' : ''}>${sensLbl(id)}</option>`).join('')}</optgroup>` : ''}${extra}</select>`
     + (isUS(x) ? `<div class="seg3"><button data-far="0" data-path="${path}" class="${x.far ? '' : 'on'}">less than</button><button data-far="1" data-path="${path}" class="${x.far ? 'on' : ''}">greater than</button></div>${numIn(path, 'cm', x.cm || 20, LIMITS.cm, 'cm')}` : '');
 }
@@ -573,9 +605,10 @@ function renderRuleEdit(){
     <div class="ph"><h2>${icon(F.id ? 'i-edit' : 'i-plus')}${F.id ? 'Edit condition' : 'New condition'}</h2><div class="r"><button class="ibtn" id="rfClose" title="Close" aria-label="Close">${icon('i-x')}</button></div></div>
     <div class="pb">
       <div class="cblk"><div class="clab"><span class="kw when">WHEN</span>
-          <div class="seg3 csrc"><button data-src="ai" class="${isAI(F) ? 'on' : ''}">${icon('i-eye')}the AI sees…</button><button data-src="us" class="${isUS(F) ? 'on' : ''}">${icon('i-sonar')}ultrasonic sensor</button><button data-src="start" class="${F.src === 'start' ? 'on' : ''}">${icon('i-flag')}mission starts</button><button data-src="timer" class="${F.src === 'timer' ? 'on' : ''}">${icon('i-clock')}time passes</button></div></div>
+          <div class="seg3 csrc"><button data-src="ai" class="${isAI(F) ? 'on' : ''}">${icon('i-eye')}the AI sees…</button><button data-src="us" class="${isUS(F) ? 'on' : ''}">${icon('i-sonar')}ultrasonic sensor</button><button data-src="start" class="${F.src === 'start' ? 'on' : ''}">${icon('i-flag')}mission starts</button><button data-src="timer" class="${F.src === 'timer' ? 'on' : ''}">${icon('i-clock')}time passes</button><button data-src="gesture" class="${isG(F) ? 'on' : ''}">${icon('i-hand')}a hand gesture</button></div></div>
         ${isUS(F) ? usPick(F, '') : F.src === 'start' ? `<p class="hint">Runs once, the moment the mission clock starts. E.g. say “Go team!”, then boost for 3 s.</p>`
           : F.src === 'timer' ? `<div class="cusrow"><div class="seg3"><button data-every="0" class="${F.every ? '' : 'on'}">once, after</button><button data-every="1" class="${F.every ? 'on' : ''}">every</button></div>${numIn('', 'at', F.at, LIMITS.at, 's')}<small class="hint">of the mission clock. E.g. every 30 s, honk. After 90 s, speed up.</small></div>`
+          : isG(F) ? gestPick(F)
           : labels.length ? `<div class="lchips">${labels.map(c => `<button class="lchip ${norm(c.name) === norm(F.label) ? 'on' : ''}" data-lab="${esc(c.name)}" style="--c:${c.color}"><i></i>${esc(c.name)}</button>`).join('')}</div>`
           : `<div class="gempty">No objects yet. Add some in <b>Step 1 · Collect</b> first, e.g. <b>Red signal</b>, <b>School zone</b>, <b>School zone end</b>.</div>`}
       </div>
@@ -590,12 +623,20 @@ function renderRuleEdit(){
           <div class="field" ${isTime(F) ? 'hidden' : ''}>Repeat<div class="seg3" style="margin-top:.3rem"><button data-once="0" class="${F.once ? '' : 'on'}">every time</button><button data-once="1" class="${F.once ? 'on' : ''}">only once</button></div></div>
         </div>
       </details>
-      <div class="rfsum" style="--c:${F.acts[0] ? ACT[F.acts[0].k].c : 'var(--violet)'}">${icon(isUS(F) ? 'i-sonar' : F.src === 'start' ? 'i-flag' : F.src === 'timer' ? 'i-clock' : 'i-eye')}<p>${ruleText(F)}</p></div>
+      <div class="rfsum" style="--c:${F.acts[0] ? ACT[F.acts[0].k].c : 'var(--violet)'}">${icon(isUS(F) ? 'i-sonar' : F.src === 'start' ? 'i-flag' : F.src === 'timer' ? 'i-clock' : isG(F) ? 'i-hand' : 'i-eye')}<p>${ruleText(F)}</p></div>
       <div class="row wrap" style="margin-top:.8rem"><button class="btn btn--grad" id="rfSave">${icon('i-check')}${F.id ? 'Save changes' : 'Save condition'}</button><button class="btn btn--ghost" id="rfCancel">Cancel</button></div>
     </div>`;
   $$('#rEdit input[type=range]').forEach(setRange);
 }
-function pwhen(o){ return isUS(o) ? `<span class="pwhen us">${icon('i-sonar')}${esc(usName(o))}</span>` : isTime(o) ? `<span class="pwhen tm">${icon(o.src === 'start' ? 'i-flag' : 'i-clock')}${esc(timeName(o))}</span>` : `<span class="pwhen">${esc(o.label || '…')}</span>`; }
+/* WHEN a hand gesture: the gestures recorded in Step 1 (Gesture switch) */
+function gestPick(F){
+  const list = typeof Gest !== 'undefined' ? Gest.list : [];
+  if (!list.length) return `<div class="gempty">No gestures yet. In <b>Step 1 · Collect</b> switch on <b>Gesture</b>, add a name (e.g. <b>Forward</b>, <b>Stop</b>) and hold <b>Record</b> while you show it to the laptop camera.<div style="margin-top:.6rem"><button class="btn btn--sm" data-gocollect="1">${icon('i-hand')}Record gestures</button></div></div>`;
+  const miss = F.label && !list.some(g => norm(g.name) === norm(F.label));
+  return `<div class="lchips">${list.map(g => `<button class="lchip gs ${norm(g.name) === norm(F.label) ? 'on' : ''} ${g.samples.length < G_MIN ? 'dim' : ''}" data-glab="${esc(g.name)}" style="--c:${g.color}"><i></i>${esc(g.name)}${g.samples.length < G_MIN ? ' (record more)' : ''}</button>`).join('')}${miss ? `<button class="lchip gs on dim" data-glab="${esc(F.label)}"><i></i>${esc(F.label)} (not recorded)</button>` : ''}</div>
+    <p class="hint">${icon('i-hand')}Shown to the <b>laptop camera</b>. These work when <b>Gesture control</b> is on (switch at the top of this page): keyboard driving goes off and your hand drives. Tip: for moves pick <b>${esc(goneText(F, x => x))}</b>, so the robot stops when you change the gesture.${S.gestureMode ? '' : ' <b>Gesture control is off now.</b>'}</p>`;
+}
+function pwhen(o){ return isG(o) ? `<span class="pwhen gs">${icon('i-hand')}${esc(o.label || '…')}</span>` : isUS(o) ? `<span class="pwhen us">${icon('i-sonar')}${esc(usName(o))}</span>` : isTime(o) ? `<span class="pwhen tm">${icon(o.src === 'start' ? 'i-flag' : 'i-clock')}${esc(timeName(o))}</span>` : `<span class="pwhen">${esc(o.label || '…')}</span>`; }
 const stepIc = s => s.k === 'stop' && s.w ? 'i-stop' : ACT[s.k].ic;
 function chips(acts){ return acts.map(s => `<span class="pchip" style="--c:${ACT[s.k].c}">${icon(stepIc(s))}${esc(stepShort(s))}</span>`).join('<span class="parr">→</span>'); }
 function renderRuleList(){
@@ -606,17 +647,19 @@ function renderRuleList(){
     const untrained = !miss.length && M && ruleLabels(r).some(l => !M.cls.some(c => norm(c.name) === l));
     const warn = !r.acts.length ? `<span style="color:var(--red)">no actions yet</span>` : miss.length ? `<span style="color:var(--red)">no photos for ${miss.length > 1 ? 'some labels' : 'a label'}</span>` : untrained ? `<span style="color:var(--sun-d)">retrain the AI to use it</span>` : '';
     const zones = r.acts.filter(s => s.subs?.length).map(s => `<div class="pin">${icon('i-rules')}<span>Inside ${esc(ACT[s.k].sh.toLowerCase())}:</span>${s.subs.map(x => `${pwhen(x)}${chips(x.acts)}`).join('<span class="psep">·</span>')}</div>`).join('');
+    const gMiss = ruleGestures(r).filter(l => typeof Gest === 'undefined' || !Gest.byName(l));
+    const warnG = gMiss.length ? `<span style="color:var(--red)">record the gesture ${esc(gMiss.join(', '))} in Step 1</span>` : ruleGestures(r).length && !S.gestureMode ? `<span style="color:var(--sun-d)">switch on Gesture control to use it</span>` : '';
     const lost = ruleSensors(r).filter(x => !Prog.sensor(x));
     const warn2 = lost.length ? `<span style="color:var(--red)">add the ${lost.map(x => SENS[x]).join(' + ')} sensor in Code</span>` : '';
     const endB = r.acts.find(s => ACT[s.k].zone && s.until === 'label' && s.endLabel), endS = r.acts.map(endSensor).find(Boolean);
     return `<div class="ritem citem ${r.on ? '' : 'off'} ${editing === r.id ? 'editing' : ''}" style="--c:${a.c}"><span class="ri">${icon(a.ic)}</span>
-      <div class="grow"><p>${pwhen(r)}${r.acts.length ? chips(r.acts) : ''}${endB ? `<span class="pend">until ${esc(endB.endLabel)}</span>` : ''}${endS ? `<span class="pend">until ${esc(SENS[endS.s])} ${endS.far ? '>' : '<'} ${endS.cm} cm</span>` : ''}</p>${zones}<small>${isUS(r) ? 'Ultrasonic' : isTime(r) ? 'Mission clock' : `AI ${Math.round(r.min*100)}% sure`}${r.delay ? ` · waits ${fmtS(r.delay)}` : ''}${r.once ? ' · only once' : ''}${warn || warn2 ? ' · ' + (warn || warn2) : ''}</small></div>
+      <div class="grow"><p>${pwhen(r)}${r.acts.length ? chips(r.acts) : ''}${endB ? `<span class="pend">until ${esc(endB.endLabel)}</span>` : ''}${endS ? `<span class="pend">until ${esc(SENS[endS.s])} ${endS.far ? '>' : '<'} ${endS.cm} cm</span>` : ''}</p>${zones}<small>${isUS(r) ? 'Ultrasonic' : isTime(r) ? 'Mission clock' : isG(r) ? 'Hand gesture · laptop camera' : `AI ${Math.round(r.min*100)}% sure`}${r.delay ? ` · waits ${fmtS(r.delay)}` : ''}${r.once ? ' · only once' : ''}${warn || warnG || warn2 ? ' · ' + (warn || warnG || warn2) : ''}</small></div>
       <span class="toggle ${r.on ? 'on' : ''}" data-tog="${r.id}" role="switch" title="On / off"></span><button class="ibtn" data-ed="${r.id}" title="Edit" aria-label="Edit">${icon('i-edit')}</button><button class="ibtn danger" data-del="${r.id}" title="Delete" aria-label="Delete">${icon('i-trash')}</button></div>`;
   }).join('') : `<div class="gempty">No conditions yet.<br>Tap <b>New condition</b> to make your first one.</div>`;
 }
 function renderRuleLive(){
   const el = $('#rLive'); if (!el || Page.cur !== 'rules') return;
-  const usH = usLive(), set = h => { if (el.dataset.h !== h){ el.dataset.h = h; el.innerHTML = h; } };
+  const usH = usLive() + (typeof gestLive === 'function' ? gestLive() : ''), set = h => { if (el.dataset.h !== h){ el.dataset.h = h; el.innerHTML = h; } };
   if (!Brain.model) return set(`<p class="hint">Train the AI in <b>Step 5</b>, then come back: point the camera at a sign and see which condition fires.</p>` + usH);
   if (Source.kind === 'none') return set(`<p class="hint">Turn on a camera to test your conditions live.</p>` + usH);
   const c = Engine.cur, conf = Engine.res?.conf || 0, n = c ? norm(c.name) : '', on = Rules.on();
@@ -626,7 +669,7 @@ function renderRuleLive(){
     for (const r of on.filter(r => isAI(r) && norm(r.label) === n)) out.push(row(conf >= r.min, ACT[r.acts[0]?.k]?.c || '#999', ACT[r.acts[0]?.k]?.ic || 'i-rules', `${conf >= r.min ? 'Would' : `Needs ${Math.round(r.min*100)}% to`}: ${actsText(r.acts, s => s, r)}`));
     for (const r of on) for (const s of r.acts){
       if (ACT[s.k].zone && s.until === 'label' && norm(s.endLabel) === n) out.push(row(true, '#08946A', 'i-flag', `Would end the ${esc(r.label)} zone`));
-      for (const x of s.subs || []) if (!isUS(x) && norm(x.label) === n) out.push(row(conf >= r.min, '#7C5CFF', 'i-rules', `Inside “${esc(r.label)}”: ${actsText(x.acts, t => t, x)}`));
+      for (const x of s.subs || []) if (isAI(x) && norm(x.label) === n) out.push(row(conf >= r.min, '#7C5CFF', 'i-rules', `Inside “${esc(r.label)}”: ${actsText(x.acts, t => t, x)}`));
     }
   }
   const html = !c ? `<div class="rlv"><span class="sw"></span><div><b>Nothing steady</b><small>Point the camera at a sign</small></div></div>`
@@ -651,13 +694,14 @@ function usLive(){
 function ruleProblem(F){
   if (isUS(F)){ if (!Prog.d.sensors.length) return 'Add an Ultrasonic sensor block in Step 2 · Code first'; if (!F.s) return 'Pick a sensor'; }
   else if (isAI(F) && !F.label) return 'Pick what the AI sees first';
+  else if (isG(F) && !F.label) return 'Pick a gesture first (record gestures in Step 1 with the Gesture switch on)';
   if (!F.acts.length) return 'Add at least one action with the + button';
   for (const s of allSteps(F)) if (canWait(s) && s.w === 'see' && !(s.wt && (isUS(s.wt) ? s.wt.s : s.wt.label))) return `${ACT[s.k].t}: pick what it waits for (until it sees…)`;
   for (const s of F.acts){
     if (!ACT[s.k].zone) continue;
     if (s.until === 'label' && !s.endLabel) return `${ACT[s.k].t}: pick the board that ends the zone, or choose "after a time"`;
     for (const x of s.subs || []){
-      if (isUS(x) ? !x.s : !x.label) return `${ACT[s.k].t}: pick an object or sensor for each rule inside the zone`;
+      if (isUS(x) ? !x.s : !x.label) return `${ACT[s.k].t}: pick an object, gesture or sensor for each rule inside the zone`;
       if (!x.acts.length) return `${ACT[s.k].t}: the rule for ${trigShort(x)} has no actions yet`;
     }
   }
@@ -677,7 +721,9 @@ function rulesEvents(){
     const F = Rules.form, t = e.target, g = s => t.closest(s);
     if (!F) return;
     if (g('[data-lab]')){ F.label = g('[data-lab]').dataset.lab; renderRuleEdit(); }
-    else if (g('[data-src]')){ F.src = g('[data-src]').dataset.src; if (!isAI(F)) F.label = ''; renderRuleEdit(); }
+    else if (g('[data-glab]')){ F.label = g('[data-glab]').dataset.glab; renderRuleEdit(); }
+    else if (g('[data-gocollect]')){ if (typeof GestUI !== 'undefined' && !S.gCollect) GestUI.toggleCollect(); Page.set('collect'); }
+    else if (g('[data-src]')){ const was = F.src; F.src = g('[data-src]').dataset.src; if (F.src !== was) F.label = ''; renderRuleEdit(); }
     else if (g('[data-far]')){ const b = g('[data-far]'); getPath(b.dataset.path).far = b.dataset.far === '1'; renderRuleEdit(); }
     else if (g('[data-every]')){ F.every = g('[data-every]').dataset.every === '1'; renderRuleEdit(); }
     else if (g('[data-dir]')){ const b = g('[data-dir]'); getPath(b.dataset.dir).dir = b.dataset.v; renderRuleEdit(); }
@@ -688,6 +734,7 @@ function rulesEvents(){
     else if (g('[data-add]')){ const p = g('[data-add]').dataset.add; Rules.pick = Rules.pick === p ? null : p; renderRuleEdit(); }
     else if (g('[data-pick]')){
       const b = g('[data-pick]'), list = getPath(b.dataset.list), k = b.dataset.pick, s = newStep(k);
+      if (isG(F) && b.dataset.list === 'acts' && ACT[k].move && canWait(s)){ s.w = 'gone'; s.wmax = 30; }   // a gesture move runs while the gesture is shown
       if (ACT[k].zone){ const end = Data.real().map(c => c.name).find(o => norm(o) !== norm(F.label) && norm(o).startsWith(norm(F.label)) && /end|over|exit/i.test(o)); if (end) Object.assign(s, {until:'label', endLabel:end}); }
       list.push(s); Rules.pick = null; renderRuleEdit();
     }
@@ -723,7 +770,7 @@ function rulesEvents(){
     const el = e.target, f = el.dataset.f; if (!Rules.form || !f) return;
     const o = getPath(el.dataset.path);
     if (el.type === 'checkbox'){ o[f] = el.checked; renderRuleEdit(); return; }
-    if (el.tagName === 'SELECT' && f === 'trig'){ const v = el.value; if (v.startsWith('__us:')) Object.assign(o, {src:'us', s:v.slice(5), cm:o.cm || 20}); else Object.assign(o, {src:'ai', label:v}); renderRuleEdit(); return; }
+    if (el.tagName === 'SELECT' && f === 'trig'){ const v = el.value; if (v.startsWith('__us:')) Object.assign(o, {src:'us', s:v.slice(5), cm:o.cm || 20}); else if (v.startsWith('__g:')) Object.assign(o, {src:'gesture', label:v.slice(4)}); else Object.assign(o, {src:'ai', label:v}); renderRuleEdit(); return; }
     if (el.tagName === 'SELECT'){ o[f] = el.value; renderRuleEdit(); return; }
     if (el.type === 'number'){ o[f] = fixNum(f, o, +el.value); el.value = o[f]; sum(); }
   });

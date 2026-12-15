@@ -10,14 +10,16 @@
     const out = [], n = Math.round(secs * rate);
     for (let i = 0; i <= n; i++) {
       const t = +(i / rate).toFixed(3), seg = timeline.filter(s => t >= s.from - 1e-9 && t < s.to - 1e-9);
-      const preds = [], keys = [], sensors = {};
+      const preds = [], keys = [], sensors = {}, gestures = []; let hand = false;
       for (const s of seg) {
         if (s.see) preds.push({ label: s.see, conf: s.conf ?? 0.9 });
+        if (s.gesture) { gestures.push({ label: s.gesture, conf: s.gconf ?? 0.9 }); hand = true; }
+        if (s.hand) hand = true;
         if (s.preds) preds.push(...s.preds);
         if (s.keys) keys.push(...s.keys);
         if (s.sensors) Object.assign(sensors, s.sensors);
       }
-      out.push({ t, preds, keys, sensors });
+      out.push({ t, preds, keys, sensors, gestures, hand });
     }
     return out;
   }

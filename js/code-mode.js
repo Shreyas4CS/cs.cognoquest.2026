@@ -45,6 +45,13 @@ const CS_TEMPLATES = {
     ['Slow after 60 s', 'when:\n    timer() > 60\ndo:\n    speed(35)\n'],
     ['Pause if stuck in place', 'when:\n    last_seen("cone") < 0.5 and elapsed("lap") > 8\ndo:\n    stop(1)\n'],
   ], def:'forward()'},
+  gestures:{name:'Hand gestures', setup:'', rules:[
+    ['Fist = stop', 'when:\n    gesture("Fist")\ndo:\n    stop()\n'],
+    ['Open hand = forward', 'when:\n    gesture("Open hand")\ndo:\n    forward(50)\n'],
+    ['Point left = turn left', 'when:\n    gesture("Point left")\ndo:\n    turn_left(20)\n'],
+    ['Point right = turn right', 'when:\n    gesture("Point right")\ndo:\n    turn_right(20)\n'],
+    ['Thumbs up = honk', 'when:\n    gesture_new("Thumbs up")\ndo:\n    honk(2)\n'],
+  ], def:'stop()'},
 };
 
 /* =====================================================================
@@ -78,7 +85,9 @@ function ruleToCode(r){
   const L = csQ(r.label || 'object_name'), lines = [], notes = [];
   const acts = (r.acts || []).map(normStep);
   let when;
-  if (isUS(r)) when = `sensor(${csQ((SENS[r.s] || 'front').toLowerCase())}) ${r.far ? '>' : '<'} ${r.cm}`;
+  const held = s => isG(r) && canWait(s) && s.w === 'gone';            // a gesture action that runs while the gesture is shown
+  if (isG(r)) when = `${r.once ? `gesture_count(${L}) == 1 and ` : ''}${acts.some(held) ? 'gesture' : 'gesture_new'}(${L})`;
+  else if (isUS(r)) when = `sensor(${csQ((SENS[r.s] || 'front').toLowerCase())}) ${r.far ? '>' : '<'} ${r.cm}`;
   else if (r.src === 'start') when = 'timer() < 0.3';
   else if (r.src === 'timer') when = r.every ? `elapsed(${csQ('every ' + r.at)}) >= ${r.at}` : `timer() >= ${r.at} and timer() < ${r.at} + 0.2`;
   else when = `${r.once ? `count(${L}) == 1 and ` : ''}seen_new(${L})${r.min && Math.abs(r.min - csCfg().minConf) > .001 ? ` and confidence(${L}) >= ${r.min}` : ''}`;
@@ -88,6 +97,11 @@ function ruleToCode(r){
   let seg = 0;                                                          // where the actions since the last repeat start
   for (const s of acts){
     const A = ACT[s.k]; if (!A) continue;
+    if (held(s)){                                                       // checked every tick while the gesture is shown: plain, untimed moves
+      const sp = s.speed || 50, H = {stop:'stop()', fwd:`forward(${sp})`, back:`backward(${sp})`, left:'turn_left(20)', right:'turn_right(20)', curvel:`curve_left(${sp})`, curver:`curve_right(${sp})`, slow:`speed(${s.speed || 40})`, honk:`honk(${s.beeps || 1})`, say:`say(${csQ(s.text || r.label)})`, wait:'pass', boost:`speed(${s.speed || 90})`}[s.k];
+      if (H){ lines.push(H); continue; }
+    }
+    if (s.w === 'see' && isG(s.wt)) notes.push(`"until you show ${s.wt.label}" has no code twin: make a card  when: gesture(${csQ(s.wt.label)})  above this one`);
     if (s.w && !['stop', 'stopw'].includes(s.k)) notes.push(`${A.t.toLowerCase()} kept going "until…": here it runs for ${s.secs || s.wmax || 1} s`);
     switch (s.k){
       case 'stop': case 'stopw': lines.push(s.w === 'gone' ? `stop_until_gone(${L}${s.wmax ? `, ${s.wmax}` : ''})` : s.w === 'see' && s.wt?.label ? `stop_until(${csQ(s.wt.label)}${s.wmax ? `, ${s.wmax}` : ''})` : `stop(${s.secs || 2})`); break;
@@ -175,10 +189,11 @@ const CSEditor = {
       {tag:T.string, color:'#0F8A5F'}, {tag:T.comment, color:'#8A93AD', fontStyle:'italic'}, {tag:T.operator, color:'#5B6478'},
       {tag:T.special(T.variableName), color:'#D9480F', fontWeight:'700'}, {tag:T.standard(T.variableName), color:'#1D6FE0', fontWeight:'600'}, {tag:T.variableName, color:'#1F2540'}]);
     /* autocomplete: built-ins, keywords, your variables, and your objects inside quotes */
-    const LABEL_FN = /(?:see|confidence|seen_new|count|last_seen)\(\s*(["'])([^"']*)$/, SENS_FN = /sensor\(\s*(["'])([^"']*)$/, KEY_FN = /key\(\s*(["'])([^"']*)$/;
+    const GEST_FN = /(?:gesture|gesture_new|gesture_count|gesture_conf)\(\s*(["'])([^"']*)$/, LABEL_FN = /(?:see|confidence|seen_new|count|last_seen)\(\s*(["'])([^"']*)$/, SENS_FN = /sensor\(\s*(["'])([^"']*)$/, KEY_FN = /key\(\s*(["'])([^"']*)$/;
     const complete = ctx => {
       const before = ctx.state.sliceDoc(Math.max(0, ctx.pos - 80), ctx.pos);
       let m;
+      if ((m = GEST_FN.exec(before))) return {from:ctx.pos - m[2].length, options:CodeMode.gestures().map(l => ({label:l, type:'text', detail:'your gesture'})), validFor:/^[^"']*$/};
       if ((m = LABEL_FN.exec(before))) return {from:ctx.pos - m[2].length, options:CodeMode.labels().map(l => ({label:l, type:'text', detail:'your object'})), validFor:/^[^"']*$/};
       if ((m = SENS_FN.exec(before))) return {from:ctx.pos - m[2].length, options:Object.keys(CS_SENSORS).map(k => ({label:k, type:'text', detail:CS_SENSORS[k].coded() ? CS_SENSORS[k].doc : 'not in Code yet'})), validFor:/^[^"']*$/};
       if ((m = KEY_FN.exec(before))) return {from:ctx.pos - m[2].length, options:['back', 'forward', 'left', 'right', 'up', 'down', 'w', 'a', 's', 'd', 'shift'].map(k => ({label:k, type:'text'})), validFor:/^[^"']*$/};
@@ -256,13 +271,14 @@ const CodeMode = {
   sel:'default', cap:100, holdStop:false, lastCap:100, drafts:{}, rt:null, testing:false, armed:false, t0:0, last:null, log:[], tab:'console', event:null, zoneLock:null, sent:'', rtErr:null, renderT:0, timer:0, manual:false,
   on(){ return CodeStore.d.mode === 'code' && csCfg().enabled; },
   labels(){ return Data.real().map(c => c.name); },
+  gestures(){ return typeof Gest !== 'undefined' ? Gest.names() : []; },
   vars(){ return []; },                                   // CognoScript is used without variables
   /* the text of a card: unsaved draft first */
   saved(id){ const d = CodeStore.d; if (id === 'setup') return d.setup; if (id === 'default') return d.def; if (id.startsWith('rb:')){ const r = Rules.list.find(x => x.id === id.slice(3)); return r ? ruleToCode(r) : ''; } return CodeStore.rule(id)?.src ?? ''; },
   src(id){ return this.drafts[id] ?? this.saved(id); },
   dirty(id){ return id ? this.drafts[id] !== undefined && this.drafts[id] !== this.saved(id) : Object.keys(this.drafts).some(k => this.dirty(k)); },
   modeOf(id){ return id === 'setup' ? 'setup' : id === 'default' ? 'default' : 'rule'; },
-  compileOpts(){ return {labels:this.labels(), sensors:csSensorNames(), vars:new Set(), noVars:true}; },
+  compileOpts(){ return {labels:this.labels(), gestures:this.gestures(), sensors:csSensorNames(), vars:new Set(), noVars:true}; },
   lint(id, src = this.src(id)){ const CS = window.CognoScript; return CS.compile(src, this.modeOf(id), this.compileOpts()).diags; },
   lintDoc(src){ return this.lint(this.sel, src); },
   cardDiags(id){ return this.lint(id); },
@@ -271,9 +287,9 @@ const CodeMode = {
   program(){ return {setup:'', def:CodeStore.d.def, rules:CodeStore.items().map(it => ({id:it.id, name:it.type === 'code' ? it.r.name : rbName(it.r), src:this.saved(it.id), on:it.r.on !== false}))}; },
   makeRt(){
     const c = csCfg();
-    return new window.CognoScript.Runtime(this.program(), {labels:this.labels(), sensors:csSensorNames(), minConf:c.minConf, budget:c.budget, msPerDeg:csMsPerDeg(), turnSpeed:Math.max(40, S.turn), speed:S.speed});
+    return new window.CognoScript.Runtime(this.program(), {labels:this.labels(), gestures:this.gestures(), sensors:csSensorNames(), minConf:c.minConf, budget:c.budget, msPerDeg:csMsPerDeg(), turnSpeed:Math.max(40, S.turn), speed:S.speed});
   },
-  missionActive(){ return View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || (Mission.state === 'idle' && S.practice)); },
+  missionActive(){ return View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || (Mission.state === 'idle' && (S.practice || S.gestureMode))); },
   running(){ return !!this.rt; },
   boot(){
     this.rt = this.makeRt(); this.t0 = performance.now(); this.sent = ''; this.rtErr = null;
@@ -298,7 +314,10 @@ const CodeMode = {
     /* keys held on the keyboard AND on the on-screen buttons; also by what they do: key("back"), key("forward"), key("left"), key("right") */
     const keys = new Set(this.keys), MV = {f:'forward', b:'back', l:'left', r:'right', fl:'forward', fr:'forward'}, AR = {ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right'};
     for (const k of Drive.keys){ keys.add(AR[k] || String(k).toLowerCase()); const m = MV[Prog.move(k)]; if (m){ keys.add(m); if (m === 'back') keys.add('reverse'); } }
-    return {t, preds, keys:[...keys], sensors};
+    /* the steady hand gesture from the laptop camera (Gesture control) */
+    const G = typeof Gest !== 'undefined' && S.gestureMode && GCam.on ? Gest : null;
+    const gestures = G?.cur ? [{label:G.cur.name, conf:G.conf}] : [];
+    return {t, preds, keys:[...keys], sensors, gestures, hand:!!G?.hand};
   },
   loop(){
     clearTimeout(this.timer);
@@ -629,8 +648,13 @@ else:
 repeat 3:              # up to 20 times
     beep(1)
 # compare: == != &lt; &gt; &lt;= &gt;=   maths: + - * / %   words: and or not
-# no variables: functions remember things for you (count, between, last_seen, seen_ever, elapsed)</pre></details>`
-        + Object.entries(groups).map(([g, l]) => `<details class="csref" ${g === 'Perception' || g === 'Move' ? 'open' : ''}><summary>${esc(g)}${['Stop', 'Move', 'Speed'].includes(g) ? ' <small class="hint">(motor actions: top rule wins)</small>' : g === 'Zones' ? ' <small class="hint">(auto_zone and parking_mode turn the keyboard OFF)</small>' : ''}</summary>${l.map(([k, b]) => `<div class="csfn"><button data-ins="${esc(b.sig)}" title="Insert">${esc(b.sig)}</button><span>${esc(b.doc)}${b.motor ? ' <i class="csb code">motor</i>' : ''}</span></div>`).join('')}</details>`).join('')
+# no variables: functions remember things for you (count, between, last_seen, seen_ever, elapsed)
+# hand gestures (laptop camera, Gesture control on):
+if gesture("Fist"):
+    stop()
+elif gesture("Open hand"):
+    forward(50)</pre></details>`
+        + Object.entries(groups).map(([g, l]) => `<details class="csref" ${g === 'Perception' || g === 'Move' ? 'open' : ''}><summary>${esc(g)}${['Stop', 'Move', 'Speed'].includes(g) ? ' <small class="hint">(motor actions: top rule wins)</small>' : g === 'Zones' ? ' <small class="hint">(auto_zone and parking_mode turn the keyboard OFF)</small>' : g === 'Gestures' ? ` <small class="hint">(laptop camera · switch on Gesture control${CodeMode.gestures().length ? ` · yours: ${esc(CodeMode.gestures().join(', '))}` : ' · record gestures in Step 1'})</small>` : ''}</summary>${l.map(([k, b]) => `<div class="csfn"><button data-ins="${esc(b.sig)}" title="Insert">${esc(b.sig)}</button><span>${esc(b.doc)}${b.motor ? ' <i class="csb code">motor</i>' : ''}</span></div>`).join('')}</details>`).join('')
         + `<details class="csref"><summary>Sensors</summary>${Object.entries(CS_SENSORS).map(([k, s]) => `<div class="csfn"><button data-ins='sensor("${k}")'>sensor("${k}")</button><span>${esc(s.doc)}${s.coded() ? '' : ' · <i>not in Code yet</i>'}</span></div>`).join('')}</details>`;
     }
     if (el.dataset.h !== h){ const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8; el.dataset.h = h; el.innerHTML = h; if (this.tab === 'console' && atEnd) el.scrollTop = el.scrollHeight; }

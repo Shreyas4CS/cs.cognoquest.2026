@@ -8,6 +8,7 @@ const Page = {
   set(p, force){
     if (this.cur === 'rules' && p !== 'rules' && !force && !CodeMode.leaveOk && CodeMode.on() && CodeMode.dirty()){ CodeMode.askLeave(p); return; }
     if (Shoot.on) Shoot.stop();
+    if (typeof Gest !== 'undefined') Gest.stopRec();
     if (p !== 'mission' && Drive.moving()) Drive.stopAll();
     if (p !== 'calib') Calib.stop(true);
     const changed = p !== this.cur || force; this.cur = p; LS.set('page', p);
@@ -25,6 +26,7 @@ const Page = {
     if (p === 'calib'){ Calib.asked = null; renderCalib(); }
     if (p === 'mission'){ Mission.render(); renderKeys(); renderDrive(); renderGyro(); renderDist(); $('#modeBar').dataset.k = ''; Rules.renderBar(); }
     Engine.reset(); renderStepper(); renderMode(); renderHud(); predT = 0; renderPreds();
+    if (typeof GestUI !== 'undefined') GestUI.renderSplit();       // robot camera + laptop camera side by side (gestures)
   }
 };
 function renderStepper(){
@@ -38,7 +40,8 @@ function renderStepper(){
   $('#s25sub').textContent = c25 ? 'All working' : cc.ok ? `${cc.ok}/${cc.ids.length} checked` : 'Motors & sensors'; $('#l2').classList.toggle('done', c2);
   $('#s17sub').textContent = c17 ? 'On robot' : `${Prog.d.sensors.length} sensor${Prog.d.sensors.length === 1 ? '' : 's'} · ${Prog.d.keys.length} keys`;
   $('#s15sub').textContent = CodeMode.on() ? `Code · ${CodeStore.items().filter(x => x.r.on !== false).length} on` : c15 ? `${Rules.on().length} on` : 'None yet';
-  $('#s1sub').textContent = `${Data.real().length} objects · ${Data.total()} photos`;
+  const ng = typeof Gest !== 'undefined' ? Gest.list.length : 0;
+  $('#s1sub').textContent = `${Data.real().length} objects · ${Data.total()} photos${ng ? ` · ${ng} gesture${ng > 1 ? 's' : ''}` : ''}`;
   $('#s2sub').textContent = !Brain.model ? 'Not trained' : Brain.stale() ? 'Retrain needed' : `${Math.round(Brain.model.acc*100)}% accurate`;
   $('#s3sub').textContent = {idle:'Drive & capture', search:'Searching…', reveal:'Memorise!', run:'Running', done:'Finished'}[Mission.state];
 }
@@ -59,6 +62,7 @@ const View = {
     if (v === 'app'){ AI.init(); if (!Link.peer) Link.start(); Page.set(Page.cur, true); }
     if (v === 'admin') Admin.enter();
     if (v !== 'cam' && Cam.joined) Cam.leave();
+    if (v !== 'app' && typeof GCam !== 'undefined'){ Gest.stopRec(); GCam.stop(); }
     if (v !== 'app'){ Drive.stopAll(); if (Source.local){ Source.stopLocal(); if (Source.kind === 'laptop') Source.show('none'); } }
     window.scrollTo(0, 0);
   }
@@ -261,7 +265,9 @@ S.scan = 'wide';   // locked: the AI always scans left + centre + right
 $('#zone').value = S.zone; setRange($('#zone')); $('#zoneOut').textContent = S.zone + '%';
 $('#zone').addEventListener('input', e => { S.zone = +e.target.value; setRange(e.target); $('#zoneOut').textContent = fullScan() ? 'Full' : S.zone + '%'; saveS(); if (isWide()) toast('Ultrawide is on, so the AI checks the full height. The slider counts again with the normal lens.'); else if (fullScan()) toast('Left + centre + right checks the whole picture. The slider sets the box for Centre, Left or Right only.'); });
 // collect
-$('#objAdd').onclick = async () => { const c = await addObj($('#objName').value); if (!c){ $('#objName').focus(); return; } $('#objName').value = ''; await selectObj(c.id); renderObjects(); renderOffList(); renderStepper(); toast(`Added “${c.name}”. Hold the shutter to take photos.`, 'ok'); };
+$('#objAdd').onclick = async () => {
+  if (S.gCollect){ const g = Gest.add($('#objName').value); if (!g){ $('#objName').focus(); return; } $('#objName').value = ''; GestUI.renderList(); GestUI.renderSel(); renderStepper(); toast(`Added the gesture “${g.name}”. Hold Record and show it to the laptop camera.`, 'ok'); return; }
+  const c = await addObj($('#objName').value); if (!c){ $('#objName').focus(); return; } $('#objName').value = ''; await selectObj(c.id); renderObjects(); renderOffList(); renderStepper(); toast(`Added “${c.name}”. Hold the shutter to take photos.`, 'ok'); };
 $('#objName').addEventListener('keydown', e => { if (e.key === 'Enter') $('#objAdd').click(); });
 $('#offList').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -269,10 +275,11 @@ $('#offList').addEventListener('click', async e => {
   else { const c = await addObj(b.dataset.off); if (c) await selectObj(c.id); }
   renderObjects(); renderOffList(); renderStepper();
 });
-$('#objList').addEventListener('click', e => { const o = e.target.closest('.obj'); if (o) selectObj(o.dataset.id); });
+$('#objList').addEventListener('click', e => { const o = e.target.closest('.obj'); if (o && !o.dataset.gid) selectObj(o.dataset.id); });
 $('#selCard').addEventListener('pointerdown', e => { const b = e.target.closest('#capBtn'); if (!b) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} Shoot.start(b); });
 ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { if (Shoot.on && !Shoot.key) Shoot.stop(); }));
 $('#selCard').addEventListener('click', async e => {
+  if (S.gCollect) return;                                            // gestures: see GestUI.init
   const c = Data.byId(selId); if (!c) return;
   if (e.target.closest('#selGray')){ await Data.setProp(c.id, 'gray', !c.gray); renderSel(); renderStepper(); toast(c.gray ? `${c.name}: colour is ignored. Train again to use it.` : `${c.name}: colour counts again. Train again to use it.`, 'ok'); }
   else if (e.target.closest('#selFind')){
@@ -288,13 +295,14 @@ $('#selCard').addEventListener('click', async e => {
   else { const gi = e.target.closest('.gi button'); if (gi){ const d = gi.closest('.gi'); await Data.delImage(c.id, d.dataset.id); d.remove(); renderSelCount(); renderObjects(); renderStepper(); } }
 });
 $('#selCard').addEventListener('change', async e => {
+  if (S.gCollect) return;
   if (e.target.id === 'selText'){ const c = Data.byId(selId); if (!c) return; const t = String(e.target.value).trim().toUpperCase().slice(0, 24); e.target.value = t; await Data.setProp(c.id, 'text', t);
     if (t){ toast(`${c.name} is also found by the word “${t}”`, 'ok'); OCR.ensure(); } else toast(`${c.name}: text reading off`); return; }
   if (e.target.id !== 'selName') return; if (!(await Data.rename(selId, e.target.value))){ toast('Name is empty or already used', 'warn'); e.target.value = Data.byId(selId)?.name || ''; } renderObjects(); });
 $('#upFile').onchange = e => Upload.files([...e.target.files]);
 $('#toTrain').onclick = () => Page.set('code');
 $('#toTrain2').onclick = () => Page.set('train');
-rulesEvents(); obsEvents(); codeEvents(); calibEvents(); CodeMode.init(); renderKeys();
+rulesEvents(); obsEvents(); codeEvents(); calibEvents(); CodeMode.init(); renderKeys(); GestUI.init();
 // train
 $('#trainBtn').onclick = () => Brain.train();
 $('#sendBtn').onclick = () => Brain.send();
@@ -304,7 +312,7 @@ $('#strict').addEventListener('input', e => { S.strict = +e.target.value; setRan
 // drive
 $('#numrow').addEventListener('click', e => { const k = e.target.closest('[data-sp]'); if (k){ S.speed = +k.dataset.sp; saveS(); Drive.update(); } });
 $('#kbd').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g){ e.preventDefault(); Page.set(g.dataset.go); } });
-$('#kbd').addEventListener('pointerdown', e => { const k = e.target.closest('[data-k]'); if (!k) return; e.preventDefault(); if (k.dataset.k === 'stop'){ if (Rules.testing) Rules.clear(true); Drive.stopAll(); return; } try { k.setPointerCapture(e.pointerId); } catch {} Drive.press(k.dataset.k, true); });
+$('#kbd').addEventListener('pointerdown', e => { const k = e.target.closest('[data-k]'); if (!k) return; e.preventDefault(); if (k.dataset.k === 'stop'){ if (Rules.testing || S.gestureMode) Rules.clear(true); Drive.stopAll(); return; } try { k.setPointerCapture(e.pointerId); } catch {} Drive.press(k.dataset.k, true); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => $('#kbd').addEventListener(ev, e => { const k = e.target.closest?.('[data-k]'); if (k && k.dataset.k !== 'stop') Drive.press(k.dataset.k, false); }));
 for (const [id, key, out, fmt] of [['trim', 'trim', 'trimOut', v => (v > 0 ? '+' : '') + v], ['turn', 'turn', 'turnOut', v => v + '%'], ['pwmL', 'pwmL', 'pwmLOut', v => v + '%'], ['pwmR', 'pwmR', 'pwmROut', v => v + '%']]){
   const el = $('#' + id); el.value = S[key]; setRange(el); $('#' + out).textContent = fmt(S[key]);
@@ -318,20 +326,21 @@ const keyOf = e => { const k = KEYCODES[e.code] || (/^(Key|Digit|Numpad)[A-Z0-9]
 document.addEventListener('keydown', e => {
   if (View.cur !== 'app' || !$('#modal').hidden || e.target.matches('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (Page.cur === 'collect'){
-    if ((e.code === 'KeyC' || e.code === 'Space') && !e.repeat){ e.preventDefault(); Shoot.key = true; Shoot.start(); }
+    if ((e.code === 'KeyC' || e.code === 'Space') && !e.repeat){ e.preventDefault(); if (S.gCollect) Gest.startRec(true); else { Shoot.key = true; Shoot.start(); } }
     return;
   }
   if (Page.cur !== 'mission') return;
   const d = keyOf(e);
   if (d && Prog.move(d)){ e.preventDefault(); if (!e.repeat) Drive.press(d, true, e.shiftKey); return; }
   if (e.code === 'KeyO' && !e.repeat){ Rules.takeover(); return; }
-  if (e.code === 'Space'){ e.preventDefault(); if (Rules.testing) Rules.clear(true); Drive.stopAll(); const s = $('#kbd .space'); s.classList.add('on'); setTimeout(() => s.classList.remove('on'), 200); return; }
+  if (e.code === 'Space'){ e.preventDefault(); if (Rules.testing || S.gestureMode) Rules.clear(true); Drive.stopAll(); const s = $('#kbd .space'); s.classList.add('on'); setTimeout(() => s.classList.remove('on'), 200); return; }
   if (e.key === 'Shift'){ Drive.shift = true; Drive.update(); return; }
   if (e.repeat) return;
   if (e.code === 'KeyC') Mission.capture(); else if (e.code === 'KeyH') Mission.peek();
 });
 document.addEventListener('keyup', e => {
   if ((e.code === 'KeyC' || e.code === 'Space') && Shoot.key){ Shoot.key = false; Shoot.stop(); }
+  if ((e.code === 'KeyC' || e.code === 'Space') && Gest.rec && Gest.recKey) Gest.stopRec();
   const d = keyOf(e); if (d && Drive.keys.has(d)) Drive.press(d, false);
   if (e.key === 'Shift' && Drive.shift){ Drive.shift = false; Drive.update(); }
 });
@@ -387,7 +396,7 @@ $('#rClear').onclick = async () => { if (await modal({title:'Clear all results o
    ===================================================================== */
 (async function start(){
   if (window.qrcode?.stringToBytesFuncs?.['UTF-8']) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
-  await Data.load(); await Brain.load();
+  await Data.load(); await Brain.load(); await Gest.load();
   if (!selId || !Data.byId(selId)) selId = Data.real()[0]?.id || 'bg';
   renderBle(); renderSource(); renderDrive(); renderStepper();
   requestAnimationFrame(frame); Engine.loop();

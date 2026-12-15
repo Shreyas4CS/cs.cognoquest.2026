@@ -312,7 +312,11 @@ function renderDet(){
   const now = performance.now(); if (now - detT < 90) return; detT = now;
   const pg = Page.cur, c = Engine.cur, r = Engine.res;
   let col = 'var(--faint)', name, why, pct = 0;
-  if (pg === 'collect'){
+  if (pg === 'collect' && S.gCollect){                                // Gesture switch: the robot camera only shows the way, gestures use the laptop camera
+    const g = typeof Gest !== 'undefined' ? Gest.byId(Gest.sel) : null; col = g?.color || '#7C5CFF';
+    name = 'Robot camera'; why = 'Gestures are recorded with the laptop camera, on the right';
+    $('#detPct').textContent = g ? g.samples.length : 0; $('#detPct').nextElementSibling.textContent = 'samples'; pct = g ? Math.min(100, Math.round(g.samples.length/G_GOOD*100)) : 0;
+  } else if (pg === 'collect'){
     const s = Data.byId(selId); col = s?.color || col;
     name = s ? (Shoot.on ? `Capturing ${s.name}…` : s.name) : 'No object selected';
     why = s ? `${Data.count(s.id)} photos · drag the box to fit the object` : 'Add an object on the right';
@@ -330,7 +334,9 @@ function renderDet(){
 function renderMode(){
   const p = $('#pMode'); if (!p) return; let t = 'Idle', s = '';
   if (Shoot.on){ t = 'Capturing'; s = 'bad'; }
-  else if (Page.cur === 'collect'){ t = 'Collecting'; s = 'ok'; }
+  else if (typeof Gest !== 'undefined' && Gest.rec){ t = 'Recording gesture'; s = 'bad'; }
+  else if (Page.cur === 'collect'){ t = S.gCollect ? 'Gestures' : 'Collecting'; s = 'ok'; }
+  else if (Page.cur === 'mission' && S.gestureMode && Mission.state === 'idle'){ t = 'Gesture control'; s = 'ok'; }
   else if (Brain.running){ t = 'Training'; s = 'busy'; }
   else if (Mission.state === 'run'){ t = 'Mission running'; s = 'bad'; }
   else if (Mission.state === 'reveal'){ t = 'Memorise'; s = 'busy'; }
@@ -350,9 +356,9 @@ function frame(){
   const st = $('#stage'), W = st.clientWidth, H = st.clientHeight, dpr = devicePixelRatio || 1;
   if (ov.width !== Math.round(W*dpr) || ov.height !== Math.round(H*dpr)){ ov.width = Math.round(W*dpr); ov.height = Math.round(H*dpr); }
   const x = ov.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-  const cb = $('#cropBox'), cropOn = Page.cur === 'collect' && Source.kind !== 'none' && !!proc.width;
+  const gc = Page.cur === 'collect' && S.gCollect, cb = $('#cropBox'), cropOn = Page.cur === 'collect' && !gc && Source.kind !== 'none' && !!proc.width;
   if (cb && cb.hidden === cropOn) cb.hidden = !cropOn;
-  if (Source.kind === 'none' || !proc.width) return;
+  if (Source.kind === 'none' || !proc.width || gc) return;           // gestures: no AI box on the robot camera
   const rc = contentRect(W, H, proc.width, proc.height), k = rc.w/proc.width, boxes = Page.cur === 'collect' ? [zoneBox(proc.width, proc.height)] : scanBoxes(proc.width, proc.height);
   const b = (Engine.cur && boxes.find(o => o.x === Engine.box?.x && o.s === Engine.box?.s)) || (boxes.length > 2 ? boxes[1] : boxes[0]);
   const mx = px => S.mirror ? rc.x + rc.w - px*k : rc.x + px*k;

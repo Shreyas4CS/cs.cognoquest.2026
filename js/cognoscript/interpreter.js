@@ -23,6 +23,7 @@
     constructor(program, opts = {}) {
       this.opts = opts;
       this.minConf = opts.minConf ?? 0.6;
+      this.gMin = opts.gMin ?? 0.5;          // gestures come already steadied by the app (its own Strictness), so a lower bar
       this.budget = opts.budget ?? 5000;
       this.msPerDeg = opts.msPerDeg ?? 8;
       this.turnSpeed = opts.turnSpeed ?? 70;
@@ -32,7 +33,7 @@
     }
 
     compileAll() {
-      const P = this.program, o = { labels: this.opts.labels || [], sensors: this.opts.sensors };
+      const P = this.program, o = { labels: this.opts.labels || [], sensors: this.opts.sensors, gestures: this.opts.gestures };
       this.diags = {};
       if (P.script !== undefined) {
         const c = compile(P.script, 'script', o);
@@ -59,7 +60,7 @@
     }
 
     start(frame = {}) {
-      this.vars = new Map(); this.track = new Map(); this.timers = new Map(); this.warned = new Set();
+      this.vars = new Map(); this.track = new Map(); this.gtrack = new Map(); this.timers = new Map(); this.warned = new Set();
       this.busy = null; this.lastCmd = null; this.paused = false; this.error = null; this.now = 0; this.events = [];
       this.cool = new Map(); this.zone = null; this.boost = null; this.capT = null; this.dt = 0.1;
       this.frame = this.readFrame(frame); this.ctx = null; this.steps = 0;
@@ -72,7 +73,10 @@
     readFrame(f) {
       const conf = new Map(); let top = '', topName = '', topConf = 0;
       for (const p of f.preds || []) { const k = normLabel(p.label); conf.set(k, Math.max(conf.get(k) || 0, +p.conf || 0)); if ((+p.conf || 0) > topConf) { topConf = +p.conf; top = k; topName = p.label; } }
-      return { conf, top, topName, topConf, keys: new Set((f.keys || []).map(k => String(k).toLowerCase())), sensors: Object.fromEntries(Object.entries(f.sensors || {}).map(([k, v]) => [k.toLowerCase(), v])) };
+      /* hand gestures from the laptop camera: gestures = [{label, conf}], hand = a hand is in view */
+      const gconf = new Map(); let gtop = '', gtopName = '', gtopConf = 0;
+      for (const p of f.gestures || []) { const k = normLabel(p.label); gconf.set(k, Math.max(gconf.get(k) || 0, +p.conf || 0)); if ((+p.conf || 0) > gtopConf) { gtopConf = +p.conf; gtop = k; gtopName = p.label; } }
+      return { conf, top, topName, topConf, gconf, gtop, gtopName, gtopConf, hand: !!f.hand || gtopConf > 0, keys: new Set((f.keys || []).map(k => String(k).toLowerCase())), sensors: Object.fromEntries(Object.entries(f.sensors || {}).map(([k, v]) => [k.toLowerCase(), v])) };
     }
 
     /* seen_new / count / last_seen bookkeeping (debounced: gone ≥ 1 s before it counts again) */
@@ -86,7 +90,16 @@
           if (!e.present) { if (e.goneSince === null || this.now - e.goneSince >= 1 - 1e-9) { e.count++; e.edge = true; } e.present = true; }
         } else if (e.present) { e.present = false; e.goneSince = this.now; }
       }
+      /* the same for gestures, with a shorter gap (a hand changes shape quickly) */
+      const g = this.frame.gtop && this.frame.gtopConf >= this.gMin ? this.frame.gtop : '';
+      if (g && !this.gtrack.has(g)) this.gtrack.set(g, { present: false, goneSince: null, count: 0, edge: false });
+      for (const [k, e] of this.gtrack) {
+        e.edge = false;
+        if (k === g) { if (!e.present) { if (e.goneSince === null || this.now - e.goneSince >= 0.5 - 1e-9) { e.count++; e.edge = true; } e.present = true; } }
+        else if (e.present) { e.present = false; e.goneSince = this.now; }
+      }
     }
+    gVisible(name) { const f = this.frame; return !!name && f.gtop === normLabel(name) && f.gtopConf >= this.gMin; }
 
     tick(frame = {}) {
       this.events = [];

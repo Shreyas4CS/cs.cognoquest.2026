@@ -231,6 +231,14 @@
           const dm = didYouMean(a.v, labels, normLabel);
           add(a, `"${a.v}" is not one of your objects.${dm ? ` Did you mean "${dm}"?` : ` Your objects: ${labels.slice(0, 6).join(', ')}${labels.length > 6 ? '…' : ''}`}`);
         }
+        if (B.gesture){
+          if (a?.type === 'Name' && !declared.has(a.name)){ a.quoted = true; add(a, `put the gesture name in quotes: ${n.name}("${a.name}")`); }
+          else if (a?.type === 'Lit' && typeof a.v !== 'string') add(a, `${n.name}() needs a gesture name in quotes, e.g. ${B.sig}`);
+          else if (a?.type === 'Lit' && opts.gestures && !opts.gestures.map(normLabel).includes(normLabel(a.v))){
+            const gs = opts.gestures, dm = didYouMean(a.v, gs, normLabel);
+            add(a, gs.length ? `"${a.v}" is not one of your gestures.${dm ? ` Did you mean "${dm}"?` : ` Your gestures: ${gs.slice(0, 6).join(', ')}`}` : `"${a.v}": you have no gestures yet. Record some in Step 1 with the Gesture switch on.`, 'warning');
+          }
+        }
         if (n.name === 'sensor' && a?.type === 'Lit' && typeof a.v === 'string' && opts.sensors && !opts.sensors.map(s => s.toLowerCase()).includes(a.v.toLowerCase()))
           add(a, `"${a.v}" is not one of your sensors${opts.sensors.length ? ` (${opts.sensors.join(', ')})` : '. Add an ultrasonic sensor block in Step 2 · Code'}. It will read null.`, 'warning');
         if (n.name === 'key' && a?.type === 'Lit' && typeof a.v === 'string' && a.v.length !== 1 && !['up', 'down', 'left', 'right', 'shift', 'space', 'forward', 'back', 'reverse'].includes(a.v.toLowerCase()))

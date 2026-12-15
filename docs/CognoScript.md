@@ -68,6 +68,19 @@ There are **no** `while` loops, no `def` functions and no `import`. Your rules a
 
 Labels ignore capitals, spaces and `_`: `"Red light"` is the same as `"red_light"`.
 
+**Hand gestures** (the laptop camera; switch on **Gesture control** in Step 3 or on the Mission page)
+
+| Function | Gives |
+|---|---|
+| `gesture("name")` | `true` while the laptop camera sees this gesture (one you recorded in Step 1 with the **Gesture** switch on) |
+| `gesture_new("name")` | `true` only on the **first tick** the gesture appears (show another one for 0.5 s before it counts as new again) |
+| `gesture_count("name")` | how many separate times it was shown |
+| `gesture_conf("name")` | how sure the gesture AI is right now, from `0` to `1` |
+| `top_gesture()` | the gesture shown now (`""` if no hand, or a hand sign it was not taught) |
+| `hand_seen()` | `true` while any hand is in front of the laptop camera |
+
+While Gesture control is on, the keyboard does not drive (only **Space** stops). A hand sign the AI was not taught counts as *no gesture*, so the default card runs: make it `stop()`.
+
 **Inputs**
 
 | Function | Gives |
@@ -166,6 +179,32 @@ do:
     reset_timer("lap")
 ```
 *Default:* `forward(50)`
+
+## Example 4: drive with your hand
+
+Record **Fist**, **Open hand**, **Point left** and **Point right** in Step 1 (Gesture switch on), then switch on Gesture control.
+
+```
+when:
+    gesture("Open hand")
+do:
+    forward(50)
+```
+```
+when:
+    gesture("Point left")
+do:
+    turn_left(20)
+```
+```
+when:
+    gesture_new("Fist")
+do:
+    honk(1)
+```
+*Default:* `stop()` (no gesture, or one it does not know: the robot waits)
+
+Or pick **Templates… → Hand gestures**.
 
 ## Common error messages
 

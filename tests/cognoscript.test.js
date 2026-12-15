@@ -221,3 +221,21 @@ test('Rule Builder actions as functions: sequences, stop until, zones, caps, res
   log = go(['when:\n    see("Stop sign")\ndo:\n    honk()\n    ignore_for(2)'], 'forward(50)', [['Stop sign', 1, 1.6]], 3.5);
   assert.equal(log.flatMap(l => l.events).filter(e => e.type === 'beep').length, 1);
 });
+
+test('gestures from the laptop camera: gesture(), gesture_new(), top_gesture(), checks', () => {
+  const o = { labels: LABELS, gestures: ['Thumbs up', 'Fist'], noVars: true };
+  assert.ok(CS.compile('when:\n    gesture("Thumbs up")\ndo:\n    forward(40)\n', 'rule', o).ok);
+  assert.match(CS.compile('when:\n    gesture(fist)\ndo:\n    stop()\n', 'rule', o).diags[0].msg, /put the gesture name in quotes/);
+  const w = CS.compile('when:\n    gesture("Thumbs upp")\ndo:\n    stop()\n', 'rule', o).diags;
+  assert.equal(w[0].sev, 'warning'); assert.match(w[0].msg, /Did you mean "Thumbs up"/);
+  const prog = { setup: '', def: 'stop()', rules: [
+    { id: 'f', name: 'f', on: true, src: 'when:\n    gesture("Thumbs up")\ndo:\n    forward(40)\n' },
+    { id: 'n', name: 'n', on: true, src: 'when:\n    gesture_new("Fist")\ndo:\n    print("fist " + gesture_count("Fist"))\n' },
+    { id: 'h', name: 'h', on: true, src: 'if hand_seen() and top_gesture() == "":\n    print("unknown hand")\n' }] };
+  const frames = CS.framesFrom([{ from: 1, to: 2, gesture: 'Thumbs up' }, { from: 2.5, to: 2.8, gesture: 'Fist' }, { from: 3.5, to: 3.8, gesture: 'Fist' }, { from: 4.2, to: 4.4, hand: true }], 5, 10);
+  const sim = CS.simulate(prog, frames, o), at = t => sim.log.find(l => l.t >= t - 1e-9);
+  assert.equal(at(0.5).text, 'stop'); assert.equal(at(1.5).text, 'forward 40%'); assert.equal(at(2.2).text, 'stop');
+  const prints = sim.events.filter(e => e.type === 'print').map(e => e.text);
+  assert.deepEqual(prints.filter(p => p.startsWith('fist')), ['fist 1', 'fist 2']);
+  assert.ok(prints.includes('unknown hand'));
+});

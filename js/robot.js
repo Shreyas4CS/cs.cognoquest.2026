@@ -117,6 +117,10 @@ const Drive = {
     if (m.startsWith('sp')){ if (down){ S.speed = +m.slice(2); saveS(); this.update(); } return true; }
     if (!down){ if (this.keys.delete(key)) this.update(); return true; }
     if (m === 'stop' && CodeMode.running()){ CodeMode.kill('Stop key'); this.stopAll(); return true; }
+    if (S.gestureMode){                                                             // Gesture control: the hand drives, the stop key still stops
+      if (m === 'stop'){ Rules.clear(true); this.stopAll(); if (BLE.connected){ BLE.latest = null; BLE.send('S'); } toast('Stopped. Show a gesture to drive again.', 'warn'); return true; }
+      if (typeof Gest !== 'undefined') Gest.blocked(); return true;
+    }
     if (CodeMode.blocksKeys()){ CodeMode.blocked(); return true; }                 // autonomous zone: only the code drives
     if (m === 'tl' || m === 'tr'){ this.turn(m === 'tl' ? -1 : 1, shift ? .5 : 1); return true; }
     if (m === 'stop'){ this.stopAll(); return true; }

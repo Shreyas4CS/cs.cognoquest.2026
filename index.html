@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/dashboard.css">
 <link rel="stylesheet" href="css/calibrate.css">
 <link rel="stylesheet" href="css/code-mode.css">
+<link rel="stylesheet" href="css/gesture.css">
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"></div>
@@ -297,6 +298,7 @@
 
   <div class="agrid">
     <div class="stagecol">
+      <div class="stages">
       <div class="stage" id="stage">
         <video id="mVideo" playsinline muted autoplay></video>
         <canvas class="ov" id="ov"></canvas>
@@ -323,7 +325,23 @@
           <div class="row"><button class="btn" id="emLaptop"><svg class="i"><use href="#i-laptop"/></svg>Laptop camera</button><button class="btn btn--grad" id="emRobot"><svg class="i"><use href="#i-phone"/></svg>Robot camera</button></div>
         </div></div>
       </div>
+      <!-- laptop camera for hand gestures: opens next to the robot camera (split view) -->
+      <div class="stage gstage" id="gStage" hidden>
+        <div class="gview" id="gView"><video id="gVideo" playsinline muted autoplay></video><canvas class="ov" id="gOv"></canvas></div>
+        <div class="st-tl"><span class="pill"><svg class="i"><use href="#i-laptop"/></svg><span>Laptop camera · gestures</span></span><span class="pill" id="gFps" hidden>0 fps</span></div>
+        <div class="st-tr"><span class="pill" id="gModePill"><svg class="i"><use href="#i-hand"/></svg>Gestures</span></div>
+        <div class="gload" id="gLoad" hidden><i class="spin"></i>Loading the hand tracker…</div>
+        <div class="detbadge" id="gDet" hidden><span class="sw" id="gDetSw"></span><div><b id="gDetName">No hand</b><small id="gDetWhy">Show your hand to the laptop camera</small></div><div class="cf"><b id="gDetPct">0%</b><small>sure</small></div><i class="bar" id="gDetBar"></i></div>
+        <div class="stage-empty" id="gEmpty"><div>
+          <div class="ei"><svg class="i"><use href="#i-hand"/></svg></div>
+          <b id="gEmTitle">Laptop camera is off</b>
+          <p>Your hand gestures are seen by this laptop's camera, next to the robot camera.</p>
+          <div class="row"><button class="btn btn--grad" id="gEmBtn"><svg class="i"><use href="#i-laptop"/></svg>Turn on laptop camera</button></div>
+        </div></div>
+      </div>
+      </div>
       <div class="toolbar">
+        <span class="tlab" title="Tools for the camera on the left"><svg class="i"><use href="#i-cam"/></svg>Main camera</span>
         <div class="seg" id="srcSeg"><button data-src="laptop"><svg class="i"><use href="#i-laptop"/></svg>Laptop</button><button data-src="phone"><svg class="i"><use href="#i-phone"/></svg>Robot cam</button></div>
         <span class="sep"></span>
         <button class="ibtn pwr" data-v="power" title="Turn camera off"><svg class="i"><use href="#i-power"/></svg></button>
@@ -342,28 +360,44 @@
         <label class="zone" title="Size of the box the AI looks at">AI box <input type="range" id="zone" min="40" max="100" step="5"><output id="zoneOut" class="mono">70%</output></label>
         <button class="ibtn" data-v="full" title="Full screen"><svg class="i"><use href="#i-full"/></svg></button>
       </div>
+      <div class="toolbar gtools" id="gTools" hidden>
+        <span class="tlab" title="Tools for the laptop camera on the right"><svg class="i"><use href="#i-hand"/></svg>Laptop camera</span>
+        <span class="sep"></span>
+        <button class="ibtn pwr" data-g="power" title="Turn the laptop camera off"><svg class="i"><use href="#i-power"/></svg></button>
+        <button class="ibtn" data-g="switch" title="Switch to another laptop camera"><svg class="i"><use href="#i-switch"/></svg></button>
+        <button class="ibtn" data-g="rot" title="Rotate 180°"><svg class="i"><use href="#i-rot"/></svg></button>
+        <button class="ibtn" data-g="mirror" title="Mirror (like a selfie)"><svg class="i"><use href="#i-mirror"/></svg></button>
+        <button class="ibtn" data-g="flip" title="Flip upside down"><svg class="i"><use href="#i-flip"/></svg></button>
+        <button class="ibtn zoomb" data-g="zoom" title="Zoom 1x / 2x / 3x"><b class="mono" id="gZoomTxt">1x</b></button>
+        <button class="ibtn" data-g="skel" title="Show the hand points"><svg class="i"><use href="#i-hand"/></svg></button>
+        <span class="sep"></span>
+        <label class="zone" title="How many looks in a row a gesture must be seen before it counts">Steady <input type="range" id="gSteady" min="1" max="8" step="1"><output id="gSteadyOut" class="mono">3</output></label>
+        <label class="zone" title="How close to your samples a gesture must look">Strict <input type="range" id="gStrict" min="0" max="2" step="1"><output id="gStrictOut" class="mono">Normal</output></label>
+        <button class="ibtn" data-g="full" title="Full screen"><svg class="i"><use href="#i-full"/></svg></button>
+      </div>
     </div>
 
     <!-- ===== 1 COLLECT ===== -->
     <aside class="side" id="pCollect" hidden>
       <div class="phead"><div><span class="k">Step 1</span><h1>Collect data</h1><p>Name an object, then hold the shutter while the camera looks at it.</p></div><span class="tag brand" id="cTotal">0 photos</span></div>
       <div class="panel"><div class="pb" style="padding-top:1.1rem">
+        <div class="tgrow gswitch"><span class="gsw-i"><svg class="i"><use href="#i-hand"/></svg></span><span class="grow"><b>Gesture</b><small>On: names you add are hand gestures, recorded with the laptop camera</small></span><button class="toggle" id="gSwitch" role="switch" aria-checked="false" aria-label="Gesture"></button></div>
         <div class="addrow"><input class="inp" id="objName" maxlength="28" placeholder="Object name, e.g. Traffic signal"><button class="btn btn--brand" id="objAdd"><svg class="i"><use href="#i-plus"/></svg>Add</button></div>
         <div id="offWrap" hidden><p class="hint" style="margin-top:.7rem">Official objects from the organisers · tap to add</p><div class="offl" id="offList"></div></div>
       </div></div>
       <div class="panel selcard" id="selCard"></div>
-      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-list"/></svg>All objects</h2><div class="r"><span class="tag" id="oCount">0</span></div></div><div class="pb"><div class="olist" id="objList"></div></div></div>
+      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-list"/></svg><span id="oListT">All objects</span></h2><div class="r"><span class="tag" id="oCount">0</span></div></div><div class="pb"><div class="olist" id="objList"></div></div></div>
       <button class="nextcta" id="toTrain"></button>
       <input type="file" id="upFile" accept="image/*" multiple hidden>
     </aside>
 
     <!-- ===== 3 CONDITIONS ===== -->
     <aside class="side" id="pRules" hidden>
-      <div class="phead"><div><span class="k">Step 4</span><h1>Conditions</h1><p>When the AI sees something, the robot does what you tell it. Build each condition like a sentence: <b>WHEN</b> it sees… <b>DO</b>…</p></div><div class="csmode" id="csMode" role="tablist"><button data-m="rules"><svg class="i"><use href="#i-rules"/></svg>Rule Builder</button><button data-m="code"><svg class="i"><use href="#i-code"/></svg>Code</button></div><span class="tag violet" id="rTag">0 conditions</span></div>
+      <div class="phead"><div><span class="k">Step 4</span><h1>Conditions</h1><p>When the AI sees something, the robot does what you tell it. Build each condition like a sentence: <b>WHEN</b> it sees… <b>DO</b>…</p></div><div class="csmode" id="csMode" role="tablist"><button data-m="rules"><svg class="i"><use href="#i-rules"/></svg>Rule Builder</button><button data-m="code"><svg class="i"><use href="#i-code"/></svg>Code</button></div><button class="gmodebtn" data-gmode role="switch" aria-checked="false" title="Gesture control: your hand drives, keyboard driving is off. Opens a split view (robot camera + laptop camera) on the Mission page"><svg class="i"><use href="#i-hand"/></svg><span>Gesture control</span><span class="toggle"></span></button><span class="tag violet" id="rTag">0 conditions</span></div>
       <div class="pcol rmain">
       <div class="panel cedit" id="rEdit" hidden></div>
        <div class="panel csedit" id="csEdit">
-         <div class="ph"><h2><svg class="i"><use href="#i-code"/></svg><input class="csname" id="csName" maxlength="40" aria-label="Rule name"><span id="csKind"></span></h2><div class="r"><select class="inp cstpl" id="csTpl" aria-label="Templates"><option value="">Templates…</option><option value="traffic">Traffic rules</option><option value="counter">Counter example</option><option value="timers">Timers example</option></select><button class="btn btn--sm" id="csConv1" hidden><svg class="i"><use href="#i-code"/></svg>Convert to code</button><button class="btn btn--sm btn--dark" id="csSave"><svg class="i"><use href="#i-check"/></svg>Save</button></div></div>
+         <div class="ph"><h2><svg class="i"><use href="#i-code"/></svg><input class="csname" id="csName" maxlength="40" aria-label="Rule name"><span id="csKind"></span></h2><div class="r"><select class="inp cstpl" id="csTpl" aria-label="Templates"><option value="">Templates…</option><option value="traffic">Traffic rules</option><option value="counter">Counter example</option><option value="timers">Timers example</option><option value="gestures">Hand gestures</option></select><button class="btn btn--sm" id="csConv1" hidden><svg class="i"><use href="#i-code"/></svg>Convert to code</button><button class="btn btn--sm btn--dark" id="csSave"><svg class="i"><use href="#i-check"/></svg>Save</button></div></div>
          <div class="csbar"><button class="btn btn--sm" id="csCheck"><svg class="i"><use href="#i-check"/></svg>Check</button><button class="btn btn--sm" id="csTest"></button><button class="btn btn--sm btn--brand" id="csRun"><svg class="i"><use href="#i-play"/></svg>Run</button><button class="btn btn--sm btn--danger" id="csStop"><svg class="i"><use href="#i-stop"/></svg>Stop</button><span class="csrunst" id="csRunSt"></span><button class="btn btn--sm btn--ghost" id="csConvAll" title="Make code cards from your Rule Builder conditions"><svg class="i"><use href="#i-switch"/></svg>Convert my rules</button></div>
          <p class="cshint" id="csHint"></p>
          <div class="cscm" id="csCM"><div class="gempty">Loading the code editor…</div></div>
@@ -435,8 +469,9 @@
       <div class="panel modebar idle" id="modeBar"></div>
       <div class="panel mstate" id="mBox"></div>
       <div class="panel" id="drivePanel">
-        <div class="ph"><h2><svg class="i"><use href="#i-key"/></svg>Drive</h2><div class="r"><span class="dirpill" id="dirPill"><svg class="i"><use href="#i-stop"/></svg>STOPPED</span></div></div>
+        <div class="ph"><h2><svg class="i"><use href="#i-key"/></svg>Drive</h2><div class="r"><button class="gmodebtn sm" data-gmode role="switch" aria-checked="false" title="Gesture control: your hand drives, keyboard driving is off"><svg class="i"><use href="#i-hand"/></svg><span>Gestures</span><span class="toggle"></span></button><span class="dirpill" id="dirPill"><svg class="i"><use href="#i-stop"/></svg>STOPPED</span></div></div>
         <div class="pb">
+          <div class="gdrive" id="gDrive"><span class="gd-i"><svg class="i"><use href="#i-hand"/></svg></span><div><b>Gesture control is ON</b><small>Keyboard driving is off: the gesture conditions drive the robot. <kbd>Space</kbd> still stops it.</small></div></div>
           <div class="drive">
             <div class="kb" id="kbd"></div>
             <div class="dside"><small class="dlab">Speed keys</small><div class="numrow" id="numrow"></div><div class="usstrip" id="usStrip" hidden></div><p class="hint" id="keyHint"></p></div>
@@ -557,6 +592,7 @@
 <script defer src="js/vision.js"></script>
 <script defer src="js/collect-train.js"></script>
 <script defer src="js/mission.js"></script>
+<script defer src="js/gesture.js"></script>
 <script defer src="js/app.js"></script>
 </body>
 </html>
