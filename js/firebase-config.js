@@ -17,6 +17,9 @@ window.CQ_GOOGLE_CLIENT_ID = '473595039000-ps081t8icugi6gkkdgmvr0fbbo1crg08.apps
 
 /* ADMINS: these Gmails open the Admin pages with "Sign in with Google" (lower case).
    */
+/* true: "Launch app" asks for Google sign-in first. false: teams sign in only on the Mission page. */
+window.CQ_LOGIN_REQUIRED = true;
+
 window.CQ_ADMINS = [
   'shreyas.proddutoori@cognospace.in',
 ];

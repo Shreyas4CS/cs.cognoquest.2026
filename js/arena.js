@@ -58,6 +58,7 @@ function arenaMap(m, o = {}){
       <line class="hit" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/><line class="base" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/><line class="flow" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>
       ${o.labels === false ? '' : `<g class="chipg" transform="translate(${mx} ${my})"><rect class="chip" x="${-w/2}" y="-14" width="${w}" height="28" rx="14"/><text y="5">${esc(lab)}</text></g>`}</g>`;
   }
+  if (o.ghost) s += `<line id="aGhost" class="ghost" x1="${o.ghost.x}" y1="${o.ghost.y}" x2="${o.ghost.x}" y2="${o.ghost.y}"/>`;
   for (const n of m.nodes || []){
     const K = NK[n.kind] || NK.cp;
     s += `<g class="anode k-${n.kind || 'cp'} ${o.sel === n.id || o.link === n.id ? 'sel' : ''} ${vis.has(n.id) ? 'done' : ''} ${o.at === n.id ? 'at' : ''}" data-node="${n.id}" transform="translate(${n.x} ${n.y})" style="--c:${K.c}">
@@ -128,23 +129,74 @@ const ArenaAdmin = {
   },
   edit(id){
     const m = this.missions.find(x => x.id === id);
-    this.ed = m ? JSON.parse(JSON.stringify(m)) : {...ARENA_DEF(), id:null, name:'', nodes:[{id:aid('n'), name:'A', kind:'start', x:120, y:440}, {id:aid('n'), name:'B', kind:'end', x:860, y:140}], edges:[]};
-    if (!m) this.ed.edges.push({id:aid('e'), a:this.ed.nodes[0].id, b:this.ed.nodes[1].id, type:'path'});
-    this.sel = null; this.link = null; this.tool = 'select'; this.renderEditor(); window.scrollTo(0, 0);
+    this.ed = m ? JSON.parse(JSON.stringify(m)) : {...ARENA_DEF(), id:null, name:'', nodes:[], edges:[]};
+    this.ed.nodes ||= []; this.ed.edges ||= [];
+    this.sel = null; this.chain = null; this.undoS = []; this.snapOn = LS.get('ar.snap', true);
+    this.tool = this.ed.nodes.length ? 'select' : 'draw'; this.renderEditor(); window.scrollTo(0, 0);
   },
   renderEditor(){
     const el = $('#aArena'), e = this.ed;
     el.innerHTML = `<div class="phead"><div><span class="k">Arena · map editor</span><h1>${e.id ? 'Edit ' + esc(e.name || 'mission') : 'New mission'}</h1></div><div class="row"><button class="btn" data-acancel>Cancel</button><button class="btn btn--dark" data-asave>${icon('i-check')}Save mission</button></div></div>
       <div class="aed"><div class="panel aedc">
-        <div class="aedt"><div class="seg3" id="aTools">${[['select', 'i-target', 'Select & move'], ['point', 'i-plus', 'Add point'], ['link', 'i-link', 'Connect points']].map(([k, ic, t]) => `<button data-atool="${k}" class="${this.tool === k ? 'on' : ''}">${icon(ic)}${t}</button>`).join('')}</div><span class="hint" id="aHint"></span></div>
+        <div class="asteps"><span><b>1</b>Draw the route: click to drop points, they join up by themselves</span><span><b>2</b>Click a line: bridge, maze, autonomous…</span><span><b>3</b>Fill in time &amp; points, then Save</span></div>
+        <div class="aedt">
+          <div class="seg3 atools" id="aTools">${[['draw', 'i-edit', 'Draw route'], ['select', 'i-hand', 'Move & edit']].map(([k, ic, t]) => `<button data-atool="${k}" class="${this.tool === k ? 'on' : ''}">${icon(ic)}${t}</button>`).join('')}</div>
+          <button class="btn btn--sm btn--grad" data-afinish hidden>${icon('i-flag')}Finish route</button>
+          <div class="grow"></div>
+          <button class="ibtn" data-aundo title="Undo (Ctrl+Z)">${icon('i-rot')}</button>
+          <label class="asnap" title="Points jump to the grid so lines stay neat"><input type="checkbox" data-asnap ${this.snapOn ? 'checked' : ''}><span>Snap to grid</span></label>
+          <select class="inp asel" data-atpl title="Start from a ready-made route"><option value="">Start from…</option><option value="line">Straight line</option><option value="zig">Zig-zag</option><option value="u">U-turn</option><option value="demo">Sample with zones</option></select>
+          <button class="ibtn danger" data-aclear title="Clear the map">${icon('i-trash')}</button>
+        </div>
+        <div class="ahint" id="aHint"></div>
         <div class="aedsvg" id="aSvg"></div>
         <div class="alegend">${Object.entries(ET).map(([k, T]) => `<span style="--c:${T.c}"><i></i>${T.t}</span>`).join('')}</div>
       </div><div class="panel aedp" id="aProps"></div></div>`;
     this.drawEd(); this.renderProps();
   },
   drawEd(){
-    $('#aSvg').innerHTML = arenaMap(this.ed, {k:'e', sel:this.sel?.id, link:this.link, cls:'edit t-' + this.tool});
-    $('#aHint').textContent = this.tool === 'point' ? 'Click anywhere on the map to add a point.' : this.tool === 'link' ? (this.link ? 'Now click the second point.' : 'Click a point, then another point, to join them with a line.') : 'Drag points to move them. Click a line or a point to set it up.';
+    const e = this.ed, N = Object.fromEntries(e.nodes.map(n => [n.id, n])), ch = this.chain && N[this.chain];
+    let q = '';
+    if (this.sel?.kind === 'edge'){ const g = e.edges.find(x => x.id === this.sel.id), a = g && N[g.a], b = g && N[g.b];
+      if (a && b) q = `<div class="aqm ${(a.y + b.y)/2 < 190 ? 'below' : ''}" style="left:${clamp((a.x + b.x)/20, 22, 78)}%;top:${(a.y + b.y)/11.2}%"><small>${esc(a.name)} → ${esc(b.name)} is a…</small><div>${Object.entries(ET).map(([k, T]) => `<button data-aet="${k}" class="${(g.type || 'path') === k ? 'on' : ''}" style="--c:${T.c}" title="${T.d}">${icon(T.ic)}<span>${T.sh}</span></button>`).join('')}<button data-asplit title="Add a point in the middle">${icon('i-plus')}<span>Point</span></button><button data-adelsel class="del" title="Delete this line">${icon('i-trash')}</button></div></div>`; }
+    if (this.sel?.kind === 'node' && N[this.sel.id]){ const n = N[this.sel.id];
+      q = `<div class="aqm node ${n.y < 190 ? 'below' : ''}" style="left:${clamp(n.x/10, 18, 82)}%;top:${n.y/5.6}%"><small>Point ${esc(n.name)} is the…</small><div>${Object.entries(NK).map(([k, K]) => `<button data-akind="${k}" class="${n.kind === k ? 'on' : ''}" style="--c:${K.c}">${K.t}</button>`).join('')}<button data-adelsel class="del" title="Delete this point">${icon('i-trash')}</button></div></div>`; }
+    $('#aSvg').innerHTML = arenaMap(e, {k:'e', sel:this.sel?.id, link:ch ? ch.id : null, ghost:this.tool === 'draw' && ch ? ch : null, cls:'edit t-' + this.tool}) + q;
+    const H = $('#aHint'), F = $('[data-afinish]');
+    if (F) F.hidden = !ch;
+    H.innerHTML = this.tool === 'draw'
+      ? (!e.nodes.length ? `${icon('i-pin')}<span>Click on the map where the robot <b>starts</b>.</span>`
+        : ch ? `${icon('i-edit')}<span>Click to add the next point: it joins <b>${esc(ch.name)}</b> by itself. Click an old point to join it. Done? Click <b>${esc(ch.name)}</b> again, press <kbd>Esc</kbd> or <b>Finish route</b>.</span>`
+        : `${icon('i-link')}<span>Click a point to carry on drawing from it (a branch), or click a line to set it up.</span>`)
+      : `${icon('i-hand')}<span>Drag points to move them. Click a <b>line</b> to make it a bridge, maze… Double-click a line to add a point in the middle.</span>`;
+  },
+  snap(p){ return this.snapOn ? {x:clamp(Math.round(p.x/20)*20, 40, 960), y:clamp(Math.round(p.y/20)*20, 40, 520)} : p; },
+  hist(){ this.undoS.push(JSON.stringify({n:this.ed.nodes, e:this.ed.edges})); if (this.undoS.length > 80) this.undoS.shift(); },
+  undo(){
+    const s = this.undoS.pop(); if (!s){ toast('Nothing to undo'); return; }
+    const o = JSON.parse(s); this.ed.nodes = o.n; this.ed.edges = o.e; this.chain = null; this.sel = null; this.drawEd(); this.renderProps();
+  },
+  addNode(p){ const n = {id:aid('n'), name:nextLetter(this.ed.nodes), kind:this.ed.nodes.length ? 'cp' : 'start', x:p.x, y:p.y}; this.ed.nodes.push(n); return n; },
+  join(a, b, type = 'path'){ if (!a || !b || a === b || this.ed.edges.some(e => (e.a === a && e.b === b) || (e.a === b && e.b === a))) return null; const e = {id:aid('e'), a, b, type}; this.ed.edges.push(e); return e; },
+  finishRoute(){
+    const e = this.ed, n = e.nodes.find(x => x.id === this.chain); this.chain = null;
+    if (n && n.kind === 'cp' && !e.nodes.some(x => x.kind === 'end')){ n.kind = 'end'; toast(`${n.name} is the END. Now click a line to make it a bridge, maze…`, 'ok'); }
+    this.tool = 'select'; $$('#aTools button').forEach(b => b.classList.toggle('on', b.dataset.atool === 'select')); this.drawEd(); this.renderProps();
+  },
+  split(eid){
+    const e = this.ed, g = e.edges.find(x => x.id === eid); if (!g) return;
+    const a = e.nodes.find(n => n.id === g.a), b = e.nodes.find(n => n.id === g.b); this.hist();
+    const m = this.addNode(this.snap({x:(a.x + b.x)/2, y:(a.y + b.y)/2})); m.kind = 'cp';
+    const g2 = {...JSON.parse(JSON.stringify(g)), id:aid('e'), a:m.id}; g.b = m.id; e.edges.push(g2);
+    this.select('node', m.id); toast(`Point ${m.name} added`, 'ok');
+  },
+  template(k){
+    const P = {line:[[100, 280], [366, 280], [633, 280], [900, 280]], zig:[[100, 460], [300, 120], [500, 460], [700, 120], [900, 460]], u:[[140, 480], [140, 120], [500, 120], [860, 120], [860, 480]], demo:[[100, 460], [300, 120], [500, 460], [700, 120], [900, 460]]}[k];
+    if (!P) return; this.hist(); this.ed.nodes = []; this.ed.edges = [];
+    const ns = P.map(([x, y]) => this.addNode({x, y})); ns[ns.length - 1].kind = 'end';
+    ns.slice(1).forEach((n, i) => this.join(ns[i].id, n.id));
+    if (k === 'demo'){ const E = this.ed.edges; Object.assign(E[1], {type:'bridge', name:'Bridge', speed:30}); Object.assign(E[2], {type:'maze', name:'Maze', control:'gesture'}); Object.assign(E[3], {type:'auto', speed:35}); }
+    this.chain = null; this.sel = null; this.tool = 'select'; this.renderEditor();
   },
   renderProps(){
     const P = $('#aProps'), e = this.ed, s = this.sel;
@@ -188,6 +240,7 @@ const ArenaAdmin = {
   select(kind, id){ this.sel = id ? {kind, id} : null; this.drawEd(); this.renderProps(); },
   delSel(){
     const e = this.ed, s = this.sel; if (!s) return;
+    if (s.kind === 'node' && this.chain === s.id) this.chain = null;
     if (s.kind === 'node'){ e.nodes = e.nodes.filter(n => n.id !== s.id); e.edges = e.edges.filter(g => g.a !== s.id && g.b !== s.id); }
     else e.edges = e.edges.filter(g => g.id !== s.id);
     this.select(null);
@@ -195,8 +248,10 @@ const ArenaAdmin = {
   async save(){
     const e = this.ed; e.name = clean(e.name).slice(0, 40);
     if (!e.name){ toast('Give the mission a name', 'warn'); return; }
+    if (e.nodes.length && !e.nodes.some(n => n.kind === 'start')) e.nodes[0].kind = 'start';
+    if (e.nodes.length > 1 && !e.nodes.some(n => n.kind === 'end')){ const l = [...e.nodes].reverse().find(n => n.kind !== 'start'); l.kind = 'end'; toast(`${l.name} was made the END point`); }
     if (!e.nodes.some(n => n.kind === 'start') || !e.nodes.some(n => n.kind === 'end')){ toast('The map needs a Start point and an End point', 'warn'); return; }
-    if (!e.edges.length){ toast('Join the points with lines (Connect points)', 'warn'); return; }
+    if (!e.edges.length){ toast('Draw the route: click on the map to drop points', 'warn'); return; }
     const id = e.id || aid('m'); e.id = id; e.at = e.at || Date.now(); e.updated = Date.now();
     try { await Cloud.set('arenaMissions', id, e, false); toast(`Mission “${e.name}” saved`, 'ok'); this.ed = null; this.renderMissions(); }
     catch (err){ toast('Could not save: ' + err.message, 'bad'); }
@@ -300,11 +355,15 @@ const ArenaAdmin = {
       else if (g('[data-aact]')){ const m = this.missions.find(x => x.id === g('[data-aact]').dataset.aact); await Cloud.set('arenaMissions', m.id, {active:!m.active}); toast(`${m.name}: ${!m.active ? 'active' : 'not active'}`, 'ok'); }
       else if (g('[data-acancel]')){ this.ed = null; this.renderMissions(); }
       else if (g('[data-asave]')) this.save();
-      else if (g('[data-atool]')){ this.tool = g('[data-atool]').dataset.atool; this.link = null; $$('#aTools button').forEach(b => b.classList.toggle('on', b.dataset.atool === this.tool)); this.drawEd(); }
+      else if (g('[data-atool]')){ this.tool = g('[data-atool]').dataset.atool; this.chain = null; $$('#aTools button').forEach(b => b.classList.toggle('on', b.dataset.atool === this.tool)); this.drawEd(); }
+      else if (g('[data-afinish]')) this.finishRoute();
+      else if (g('[data-aundo]')) this.undo();
+      else if (g('[data-asplit]')) this.split(this.sel?.id);
+      else if (g('[data-aclear]')){ if (this.ed.nodes.length && await modal({title:'Clear the map?', text:'All points and lines go. You can undo it.', ok:'Clear', danger:true})){ this.hist(); this.ed.nodes = []; this.ed.edges = []; this.chain = null; this.sel = null; this.tool = 'draw'; this.renderEditor(); } }
       else if (g('[data-adesel]')) this.select(null);
-      else if (g('[data-adelsel]')) this.delSel();
-      else if (g('[data-akind]')){ const n = this.ed.nodes.find(x => x.id === this.sel.id), k = g('[data-akind]').dataset.akind; if (k !== 'cp') this.ed.nodes.forEach(x => { if (x.kind === k) x.kind = 'cp'; }); n.kind = k; this.drawEd(); this.renderProps(); }
-      else if (g('[data-aet]')){ const e = this.ed.edges.find(x => x.id === this.sel.id); e.type = g('[data-aet]').dataset.aet; if (ET[e.type].speed && !e.speed) e.speed = e.type === 'auto' ? 35 : 30; if (ET[e.type].control && !e.control) e.control = 'manual'; this.drawEd(); this.renderProps(); }
+      else if (g('[data-adelsel]')){ this.hist(); this.delSel(); }
+      else if (g('[data-akind]')){ this.hist(); const n = this.ed.nodes.find(x => x.id === this.sel.id), k = g('[data-akind]').dataset.akind; if (k !== 'cp') this.ed.nodes.forEach(x => { if (x.kind === k) x.kind = 'cp'; }); n.kind = k; this.drawEd(); this.renderProps(); }
+      else if (g('[data-aet]')){ this.hist(); const e = this.ed.edges.find(x => x.id === this.sel.id); e.type = g('[data-aet]').dataset.aet; if (ET[e.type].speed && !e.speed) e.speed = e.type === 'auto' ? 35 : 30; if (ET[e.type].control && !e.control) e.control = 'manual'; this.drawEd(); this.renderProps(); }
       else if (g('[data-actl]')){ const e = this.ed.edges.find(x => x.id === this.sel.id); e.control = g('[data-actl]').dataset.actl; this.drawEd(); this.renderProps(); }
       else if (g('[data-amact]')){ this.ed.active = !this.ed.active; g('[data-amact]').classList.toggle('on', this.ed.active); }
       else if (g('[data-aprint]')) this.print(this.ed);
@@ -319,25 +378,44 @@ const ArenaAdmin = {
       this.drawEd();
       const r = $('#aProps .arule span'); if (r && this.sel.kind === 'edge') r.textContent = edgeRule(o);
     });
-    A.addEventListener('change', ev => { if (ev.target.dataset.af === 'name' && this.sel?.kind === 'node') this.renderProps(); });
+    A.addEventListener('change', ev => {
+      const t = ev.target;
+      if (t.dataset.af === 'name' && this.sel?.kind === 'node') this.renderProps();
+      if (t.matches('[data-asnap]')){ this.snapOn = t.checked; LS.set('ar.snap', this.snapOn); }
+      if (t.matches('[data-atpl]') && t.value){ const k = t.value; t.value = ''; if (!this.ed.nodes.length || confirm('Replace the map with this route? (Undo brings it back)')) this.template(k); }
+    });
     /* the map: add points, join them, drag them, pick lines */
     A.addEventListener('pointerdown', ev => {
-      const svg = ev.target.closest('#aSvg svg'); if (!svg || !this.ed) return;
-      const nd = ev.target.closest('[data-node]'), eg = ev.target.closest('[data-edge]'), p = this.pt(ev);
-      if (this.tool === 'point' && !nd){ const n = {id:aid('n'), name:nextLetter(this.ed.nodes), kind:'cp', x:p.x, y:p.y}; this.ed.nodes.push(n); this.select('node', n.id); return; }
-      if (this.tool === 'link'){
-        if (!nd) return; const id = nd.dataset.node;
-        if (!this.link){ this.link = id; this.drawEd(); return; }
-        if (this.link !== id && !this.ed.edges.some(e => (e.a === this.link && e.b === id) || (e.b === this.link && e.a === id))){ const e = {id:aid('e'), a:this.link, b:id, type:'path'}; this.ed.edges.push(e); this.link = null; this.select('edge', e.id); return; }
-        this.link = null; this.drawEd(); return;
+      const svg = ev.target.closest('#aSvg svg'); if (!svg || !this.ed || ev.button > 0) return;
+      const nd = ev.target.closest('[data-node]'), eg = ev.target.closest('[data-edge]'), p = this.snap(this.pt(ev));
+      if (this.tool === 'draw'){
+        this.sel = null;
+        if (nd){ const id = nd.dataset.node;
+          if (this.chain === id){ this.finishRoute(); return; }
+          if (this.chain){ this.hist(); this.join(this.chain, id); }
+          this.chain = id; this.drawEd(); this.renderProps(); return; }
+        if (eg && !this.chain){ this.select('edge', eg.dataset.edge); return; }
+        this.hist(); const n = this.addNode(p); if (this.chain) this.join(this.chain, n.id);
+        this.chain = n.id; this.drawEd(); this.renderProps(); return;
       }
       if (nd){ const id = nd.dataset.node, n = this.ed.nodes.find(x => x.id === id); this.drag = {id, dx:n.x - p.x, dy:n.y - p.y, moved:false}; try { svg.setPointerCapture(ev.pointerId); } catch {} if (this.sel?.id !== id) this.select('node', id); return; }
       if (eg){ this.select('edge', eg.dataset.edge); return; }
       this.select(null);
     });
-    A.addEventListener('pointermove', ev => { if (!this.drag) return; const p = this.pt(ev), n = this.ed.nodes.find(x => x.id === this.drag.id); n.x = clamp(p.x + this.drag.dx, 40, 960); n.y = clamp(p.y + this.drag.dy, 40, 520); this.drag.moved = true; this.drawEd(); });
+    A.addEventListener('pointermove', ev => {
+      if (!this.ed || !$('#aSvg svg')) return;
+      if (this.drag){ const p = this.pt(ev), n = this.ed.nodes.find(x => x.id === this.drag.id); if (!this.drag.moved){ this.hist(); this.drag.moved = true; }
+        const q = this.snap({x:p.x + this.drag.dx, y:p.y + this.drag.dy}); n.x = clamp(q.x, 40, 960); n.y = clamp(q.y, 40, 520); this.drawEd(); return; }
+      const gl = $('#aGhost'); if (gl && ev.target.closest('#aSvg')){ const p = this.snap(this.pt(ev)); gl.setAttribute('x2', p.x); gl.setAttribute('y2', p.y); }
+    });
     A.addEventListener('pointerup', () => { this.drag = null; });
-    document.addEventListener('keydown', ev => { if (View.cur === 'admin' && this.tab === 'arena' && this.ed && this.sel && (ev.key === 'Delete' || ev.key === 'Backspace') && !ev.target.matches('input,textarea,select')){ ev.preventDefault(); this.delSel(); } });
+    A.addEventListener('dblclick', ev => { const eg = ev.target.closest('#aSvg [data-edge]'); if (eg && this.tool === 'select') this.split(eg.dataset.edge); });
+    document.addEventListener('keydown', ev => {
+      if (View.cur !== 'admin' || this.tab !== 'arena' || !this.ed || ev.target.matches('input,textarea,select')) return;
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z'){ ev.preventDefault(); this.undo(); }
+      else if (ev.key === 'Escape'){ if (this.chain) this.finishRoute(); else this.select(null); }
+      else if (this.sel && (ev.key === 'Delete' || ev.key === 'Backspace')){ ev.preventDefault(); this.hist(); this.delSel(); }
+    });
 
     $('#aTeams').addEventListener('click', async ev => {
       const g = s => ev.target.closest(s);
@@ -357,6 +435,32 @@ const ArenaAdmin = {
       if (g('[data-bcsv]')){ const r = this.boardRows || []; download('leaderboard.csv', ['rank,team,email,mission,score,checkpoints,hits,points_lost,time_s,finished', ...r.map((x, i) => [i + 1, x.teamName, x.team, x.missionName, x.score, `${x.got}/${x.of}`, x.hits, (x.hits || 0)*(x.hitPts || 0), Math.round(x.time || 0), x.finished ? 'yes' : 'no'].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))].join('\n'), 'text/csv'); }
       else if (g('[data-bclear]')){ if (await modal({title:'Clear the leaderboard?', text:`All ${this.results.length} results are deleted for everyone.`, ok:'Clear', danger:true})) for (const r of this.results) await Cloud.del('results', r.id); }
     });
+  }
+};
+
+/* =====================================================================
+   SIGN-IN GATE: "Launch app" asks for Google first (CQ_LOGIN_REQUIRED)
+   ===================================================================== */
+const Gate = {
+  need(){ return window.CQ_LOGIN_REQUIRED !== false && !!Cloud.cid() && !Cloud.user; },
+  check(){ Cloud.init().then(() => { $('#gate').hidden = !(View.cur === 'app' && this.need()); this.chip(); }); },
+  chip(){
+    const u = Cloud.user, c = $('#userChip'); c.hidden = !u; if (!u) return;
+    const t = ArenaTeam.team;
+    c.innerHTML = `${t ? teamAv(t, 0, 'xs') : `<span class="tav xs" style="--c:var(--violet)">${u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc(u.email.slice(0, 1).toUpperCase())}</span>`}<span class="hide-sm">${esc(t?.name || u.name || u.email)}</span>`;
+  },
+  init(){
+    Cloud.onUser(() => this.check());
+    $('#gateIn').onclick = () => Cloud.signIn();
+    $('#gateHome').onclick = () => go('home');
+    $('#userChip').onclick = async () => {
+      const u = Cloud.user, t = ArenaTeam.team;
+      const r = await modal({title:t?.name || u.name || 'Your account', text:`Signed in as <b>${esc(u.email)}</b>${t ? '' : '<br>This Gmail is not in a team yet: ask your organiser.'}`, ok:'Sign out', cancel:'Close', danger:true,
+        extra:t ? `<button class="btn btn--sm" id="ucProf" style="margin-top:.6rem">${icon('i-edit')}Edit team profile</button>` : '',
+        onOpen:() => { const b = $('#ucProf'); if (b) b.onclick = () => { $('#modal')._close(false); setTimeout(() => ArenaTeam.editProfile(), 50); }; }});
+      if (r){ ArenaTeam.close(); ArenaTeam.teamStop?.(); ArenaTeam.teamStop = null; await Cloud.signOut(); toast('Signed out'); }
+    };
+    this.check();
   }
 };
 
@@ -547,5 +651,6 @@ const ArenaTeam = {
         h = head + `<div class="ardone"><span class="arbig">${sc}</span><b>points</b>${res ? `<div class="arcalc"><span>Checkpoints +${res.s.cpPts}</span><span>END +${res.s.fin}</span><span>Time +${res.s.tb}</span><span class="neg">Hits −${res.s.hit}</span></div>` : ''}<p class="hint">Saved on the leaderboard.</p><button class="btn btn--sm" data-arnew>Done</button></div>` + map; }
     }
     if (P.dataset.h !== h){ P.dataset.h = h; P.innerHTML = h; }
+    if (typeof Gate !== 'undefined') Gate.chip();
   }
 };

@@ -61,6 +61,7 @@ const View = {
     document.body.style.overflow = v === 'cam' ? 'hidden' : '';
     if (v === 'app'){ AI.init(); if (!Link.peer) Link.start(); Page.set(Page.cur, true); }
     if (v === 'admin') Admin.enter();
+    if (typeof Gate !== 'undefined') Gate.check();
     if (v !== 'cam' && Cam.joined) Cam.leave();
     if (v !== 'app' && typeof GCam !== 'undefined'){ Gest.stopRec(); GCam.stop(); }
     if (v !== 'app'){ Drive.stopAll(); if (Source.local){ Source.stopLocal(); if (Source.kind === 'laptop') Source.show('none'); } }
@@ -310,7 +311,7 @@ $('#selCard').addEventListener('change', async e => {
 $('#upFile').onchange = e => Upload.files([...e.target.files]);
 $('#toTrain').onclick = () => Page.set('code');
 $('#toTrain2').onclick = () => Page.set('train');
-rulesEvents(); obsEvents(); codeEvents(); calibEvents(); CodeMode.init(); renderKeys(); GestUI.init(); ArenaAdmin.init(); ArenaTeam.init();
+rulesEvents(); obsEvents(); codeEvents(); calibEvents(); CodeMode.init(); renderKeys(); GestUI.init(); ArenaAdmin.init(); ArenaTeam.init(); Gate.init();
 // train
 $('#trainBtn').onclick = () => Brain.train();
 $('#sendBtn').onclick = () => Brain.send();
