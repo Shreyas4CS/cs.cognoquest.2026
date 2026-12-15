@@ -225,7 +225,7 @@ const Rules = {
     for (const r of gs){
       const seen = !!cur && n === norm(r.label);
       if (seen) this.gone[r.id] = 0; else if (!this.gone[r.id]) this.gone[r.id] = now;
-      if (!seen && this.armed[r.id] === false && now - this.gone[r.id] > 350) this.armed[r.id] = true;   // re-arm once the hand changes
+      if (!seen && this.armed[r.id] === false && now - this.gone[r.id] > 200) this.armed[r.id] = true;   // re-arm once the hand changes
     }
     if (!cur) return;
     const ready = r => isG(r) && n === norm(r.label) && r.acts?.length && this.armed[r.id] !== false && !(r.once && this.done[r.id]) && !(this.cool[r.id] > now);
@@ -240,7 +240,7 @@ const Rules = {
   waits(){ return [this.seq?.cur?.w, this.slow?.w, this.boost?.w].filter(Boolean); },
   endBoost(){ if (!this.boost) return; S.speed = this.boost.prev; saveS(); this.log(this.boost.label, `Boost over · back to ${S.speed}%`); this.boost = null; },
   newWait(s, r, now){ return canWait(s) && s.w && r && (s.w === 'gone' || s.wt) ? {mode:s.w, t:s.w === 'gone' ? trigOf(r) : s.wt, min:r.min ?? .7, seen:now, hit:false, max:safeOn(s.wsafe) ? s.wmax || 30 : Infinity} : null; },
-  met(w, now){ return w.mode === 'gone' ? (now - w.seen > (isG(w.t) ? 350 : 1000) ? `${w.t.label || 'It'} is gone, carrying on` : '') : w.hit ? `${w.t.label || 'Seen'} · carrying on` : ''; },
+  met(w, now){ return w.mode === 'gone' ? (now - w.seen > (isG(w.t) ? 200 : 1000) ? `${w.t.label || 'It'} is gone, carrying on` : '') : w.hit ? `${w.t.label || 'Seen'} · carrying on` : ''; },
   /* "the mission starts" and "after / every N s" (only in a real mission run) */
   timeTick(now){
     if (Mission.state !== 'run') return;

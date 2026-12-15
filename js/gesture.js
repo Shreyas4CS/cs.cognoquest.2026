@@ -159,7 +159,8 @@ const Gest = {
     while (GCam.on){
       const t0 = performance.now();
       try { this.step(); } catch (e) { console.warn(e); }
-      await sleep(Math.max(8, 66 - (performance.now() - t0)));          // about 15 looks a second
+      const fast = typeof gestOn === 'function' && gestOn() && Page.cur === 'mission';   // a Gesture zone drives the robot: look twice as often
+      await sleep(Math.max(fast ? 4 : 8, (fast ? 33 : 66) - (performance.now() - t0)));   // ~30 looks a second in a zone, ~15 otherwise
     }
     this.looping = false; this.reset();
   },
@@ -181,9 +182,15 @@ const Gest = {
       this.res = this.classify(vec);
     } else this.res = {g:null, why:this.rec ? 'No hand seen · show it to the laptop camera' : 'No hand in view', list:[]};
     /* steady: the same gesture a few looks in a row before it counts; 2 looks without it and it is gone */
-    const r = this.res;
-    if (r?.g){ this.unk = 0; this.cand = this.cand.id === r.g.id ? {id:r.g.id, n:this.cand.n + 1} : {id:r.g.id, n:1}; if (this.cand.n >= clamp(S.gSteady || 3, 1, 8)){ this.cur = r.g; this.conf = r.conf; } else if (this.cur?.id === r.g.id) this.conf = r.conf; }
+    const r = this.res, was = this.cur?.id || null, live = typeof gestOn === 'function' && gestOn() && Page.cur === 'mission';
+    const need = live ? Math.min(2, clamp(S.gSteady || 3, 1, 8)) : clamp(S.gSteady || 3, 1, 8);   // in a zone: 2 looks (~70 ms) is enough
+    if (r?.g){ this.unk = 0; this.cand = this.cand.id === r.g.id ? {id:r.g.id, n:this.cand.n + 1} : {id:r.g.id, n:1}; if (this.cand.n >= need){ this.cur = r.g; this.conf = r.conf; } else if (this.cur?.id === r.g.id) this.conf = r.conf; }
     else { this.cand = {id:null, n:0}; if (++this.unk >= 2){ this.cur = null; this.conf = 0; } }
+    /* the gesture changed: tell the rules and the code now, not at their next 100 ms tick */
+    if (live && (this.cur?.id || null) !== was){
+      try { if (Rules.active()) Rules.time(); } catch (e){ console.warn(e); }
+      try { if (CodeMode.on()) CodeMode.tick(); } catch (e){ console.warn(e); }
+    }
     this.frames++; const now = performance.now();
     if (now - this.fpsT > 1000){ this.fps = Math.round(this.frames*1000/(now - this.fpsT)); this.frames = 0; this.fpsT = now; const f = $('#gFps'); if (f) f.textContent = this.fps + ' fps'; }
     GestUI.draw(); GestUI.renderBadge();

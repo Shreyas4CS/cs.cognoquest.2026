@@ -104,13 +104,14 @@ const Engine = {
     while (true){
       const t0 = performance.now();
       if (View.cur === 'app' && Source.kind !== 'none'){ try { this.step(); } catch (e) { console.warn(e); } }
-      await sleep(Math.max(10, 85 - (performance.now() - t0)));
+      const gz = typeof gestOn === 'function' && gestOn() && Page.cur === 'mission';   // a Gesture zone: the hand drives, the robot camera can look less often
+      await sleep(Math.max(gz ? 40 : 10, (gz ? 170 : 85) - (performance.now() - t0)));
     }
   },
   step(){
     const f = grab(); if (!f) return;
     const W = f.width, H = f.height;
-    if (window.jsQR && Page.cur === 'mission' && Mission.scanning() && (++this.qrN % 3 === 0)){
+    if (window.jsQR && Page.cur === 'mission' && Mission.scanning() && (++this.qrN % (gestOn() ? 2 : 3) === 0)){
       const q = jsQR(pctx.getImageData(0, 0, W, H).data, W, H, {inversionAttempts:'attemptBoth'});
       if (q?.data){ this.qr = {loc:q.location, t:performance.now()}; const now = Date.now(); if (q.data !== this.lastQR || now - this.lastQRT > 4000){ this.lastQR = q.data; this.lastQRT = now; Mission.onQR(q.data); } }
     }
