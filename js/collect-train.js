@@ -40,14 +40,13 @@ function renderOffList(){
   $('#offList').innerHTML = off.slice(0, 80).map(n => `<button data-off="${esc(n)}">+ ${esc(n)}</button>`).join('') + (off.length > 1 ? `<button data-offall style="background:var(--ink);color:#fff;border-style:solid">Add all ${off.length}</button>` : '');
 }
 function renderObjects(){
-  if (gOn()){ GestUI.renderList(); renderNext(); return; }
-  const real = Data.real(), all = [Data.bg(), ...real];
-  $('#oCount').textContent = `${real.length} object${real.length === 1 ? '' : 's'}`;
-  $('#cTotal').textContent = `${Data.total()} photos`;
+  const real = Data.real(), all = [Data.bg(), ...real], ng = typeof Gest !== 'undefined' ? Gest.list.length : 0;
+  $('#oCount').textContent = `${real.length} object${real.length === 1 ? '' : 's'}${ng ? ` · ${ng} gesture${ng === 1 ? '' : 's'}` : ''}`;
+  $('#cTotal').textContent = gOn() ? `${Gest.total()} samples` : `${Data.total()} photos`;
   $('#objList').innerHTML = all.map(c => {
     const n = Data.count(c.id), last = Data.list(c.id).at(-1), lv = n >= GOOD_PICS ? 'ok' : n >= MIN_PICS ? 'mid' : '';
-    return `<button class="obj${c.bg ? ' bg' : ''}${c.id === selId ? ' sel' : ''}" data-id="${c.id}" style="--c:${c.color}"><span class="th">${last ? `<img src="${last.url}" alt="">` : icon(c.bg ? 'i-eye' : 'i-cam')}</span><span style="min-width:0"><b>${esc(c.name)}</b><small><i class="${lv}"></i>${n} photo${n === 1 ? '' : 's'}</small></span></button>`;
-  }).join('');
+    return `<button class="obj${c.bg ? ' bg' : ''}${c.id === selId && !gOn() ? ' sel' : ''}" data-id="${c.id}" style="--c:${c.color}"><span class="th">${last ? `<img src="${last.url}" alt="">` : icon(c.bg ? 'i-eye' : 'i-cam')}</span><span style="min-width:0"><b>${esc(c.name)}</b><small><i class="${lv}"></i>${n} photo${n === 1 ? '' : 's'}</small></span></button>`;
+  }).join('') + (typeof GestUI !== 'undefined' ? GestUI.listItems() : '');
   renderNext();
 }
 function renderSel(){

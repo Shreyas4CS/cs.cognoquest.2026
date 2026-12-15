@@ -316,21 +316,16 @@ const GestUI = {
     ph.textContent = on ? 'Name a gesture, then hold Record while you show it to the laptop camera.' : ph.dataset.obj;
     $('#objName').placeholder = on ? 'Gesture name, e.g. Thumbs up' : 'Object name, e.g. Traffic signal';
     $('#objName').maxLength = 28;
-    $('#oListT').textContent = on ? 'All gestures' : 'All objects';
+    $('#oListT').textContent = 'All objects';
     if (on){ $('#offWrap').hidden = true; this.renderSel(); this.renderList(); }
   },
-  renderList(){
-    if (!S.gCollect) return;
-    const L = Gest.list, n = Gest.ready().length;
-    $('#oCount').textContent = `${L.length} gesture${L.length === 1 ? '' : 's'}${Gest.acc !== null ? ` · ${Math.round(Gest.acc*100)}% self-check` : ''}`;
-    $('#oCount').className = 'tag' + (Gest.acc === null ? '' : Gest.acc >= .9 ? ' ok' : Gest.acc >= .7 ? ' warn' : ' bad');
-    $('#oCount').title = Gest.acc !== null ? 'Each sample is guessed by all the others: how often the gesture AI gets it right' : '';
-    $('#cTotal').textContent = `${Gest.total()} samples`;
-    $('#objList').innerHTML = L.length ? L.map(g => {
+  /* one list for objects and gestures (renderObjects draws it); these are the gesture buttons */
+  renderList(){ renderObjects(); },
+  listItems(){
+    return Gest.list.map(g => {
       const k = g.samples.length, last = g.samples.at(-1), lv = k >= G_GOOD ? 'ok' : k >= G_MIN ? 'mid' : '';
-      return `<button class="obj${g.id === Gest.sel ? ' sel' : ''}" data-gid="${g.id}" style="--c:${g.color}"><span class="th">${last ? `<img src="${last.url}" alt="">` : icon('i-hand')}</span><span style="min-width:0"><b>${esc(g.name)}</b><small><i class="${lv}"></i>${k} sample${k === 1 ? '' : 's'}</small></span></button>`;
-    }).join('') : `<div class="gempty" style="grid-column:1/-1">No gestures yet. Type a name above, e.g. <b>Thumbs up</b>, <b>Fist</b>, <b>Point left</b>, then hold Record.</div>`;
-    if (n === 1 && L.length === 1) $('#objList').insertAdjacentHTML('beforeend', `<p class="hint" style="grid-column:1/-1">Add a 2nd gesture so the robot can tell them apart (e.g. <b>Fist</b> = stop).</p>`);
+      return `<button class="obj${S.gCollect && g.id === Gest.sel ? ' sel' : ''}" data-gid="${g.id}" style="--c:${g.color}"><span class="th">${last ? `<img src="${last.url}" alt="">` : icon('i-hand')}</span><span style="min-width:0"><b>${esc(g.name)}</b><small><i class="${lv}"></i>${k} sample${k === 1 ? '' : 's'} · gesture</small></span></button>`;
+    }).join('');
   },
   renderSel(){
     if (!S.gCollect) return;
@@ -382,7 +377,7 @@ const GestUI = {
     st.value = S.gStrict; setRange(st); sto.textContent = G_STRICT[S.gStrict][0];
     st.addEventListener('input', () => { S.gStrict = +st.value; setRange(st); sto.textContent = G_STRICT[S.gStrict][0]; saveS(); });
     /* Collect: gesture list, the selected gesture card */
-    $('#objList').addEventListener('click', e => { const o = e.target.closest('[data-gid]'); if (o){ e.stopPropagation(); Gest.select(o.dataset.gid); } }, true);
+    $('#objList').addEventListener('click', e => { const o = e.target.closest('[data-gid]'); if (o){ e.stopPropagation(); if (!S.gCollect) this.toggleCollect(); Gest.select(o.dataset.gid); } }, true);
     const sc = $('#selCard');
     sc.addEventListener('pointerdown', e => { const b = e.target.closest('#gRecBtn'); if (!b) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} Gest.startRec(); });
     ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { if (Gest.rec && !Gest.recKey) Gest.stopRec(); }));

@@ -275,7 +275,7 @@ $('#offList').addEventListener('click', async e => {
   else { const c = await addObj(b.dataset.off); if (c) await selectObj(c.id); }
   renderObjects(); renderOffList(); renderStepper();
 });
-$('#objList').addEventListener('click', e => { const o = e.target.closest('.obj'); if (o && !o.dataset.gid) selectObj(o.dataset.id); });
+$('#objList').addEventListener('click', e => { const o = e.target.closest('.obj'); if (o && !o.dataset.gid){ if (S.gCollect) GestUI.toggleCollect(); selectObj(o.dataset.id); } });
 $('#selCard').addEventListener('pointerdown', e => { const b = e.target.closest('#capBtn'); if (!b) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} Shoot.start(b); });
 ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { if (Shoot.on && !Shoot.key) Shoot.stop(); }));
 $('#selCard').addEventListener('click', async e => {
