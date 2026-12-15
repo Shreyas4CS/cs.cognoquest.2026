@@ -19,6 +19,7 @@ const G_DIM = 63;                                     // 21 points × (x, y, z)
 const HAND_LINKS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
 const G_STRICT = [['Relaxed', .5], ['Normal', .6], ['Strict', .72]];
 Object.assign(S, {gCollect:false, gestureMode:false, gMirror:true, gFlip:false, gRot:false, gZoom:1, gSkel:true, gSteady:3, gStrict:1, ...S});
+S.gestureMode = false;                                 // no Gesture control switch any more: gestures drive inside a Gesture zone
 
 /* the hand, made the same size and place every time: wrist at 0, biggest reach 1 (depth counts half) */
 function handVec(lm){
@@ -216,7 +217,7 @@ const Gest = {
     g.samples.push(smp); this.recN++;
     GestUI.addGalleryItem(smp, true); GestUI.renderSelCount();
   },
-  blocked(){ const n = performance.now(); if (n - (this.lastBlock || 0) < 2200) return; this.lastBlock = n; toast('Gesture control is on: keyboard driving is off. Your hand drives (Space still stops).', 'warn'); $('#drivePanel')?.classList.remove('shake'); void $('#drivePanel')?.offsetWidth; $('#drivePanel')?.classList.add('shake'); }
+  blocked(){ const n = performance.now(); if (n - (this.lastBlock || 0) < 2200) return; this.lastBlock = n; toast('Gesture zone: keyboard driving is off. Your hand drives (Space still stops).', 'warn'); $('#drivePanel')?.classList.remove('shake'); void $('#drivePanel')?.offsetWidth; $('#drivePanel')?.classList.add('shake'); }
 };
 
 /* =====================================================================
@@ -251,7 +252,7 @@ const GestUI = {
     $('#gZoomTxt').textContent = z + 'x'; t.querySelector('[data-g="zoom"]').classList.toggle('on', z > 1);
     const m = $('#gModePill'), col = Page.cur === 'collect';
     m.className = 'pill' + (Gest.rec ? ' rec' : '');
-    m.innerHTML = Gest.rec ? '<span class="dot"></span>Recording' : col ? `${icon('i-hand')}Gesture data` : S.gestureMode ? `${icon('i-hand')}Gesture control ON` : `${icon('i-hand')}Gestures`;
+    m.innerHTML = Gest.rec ? '<span class="dot"></span>Recording' : col ? `${icon('i-hand')}Gesture data` : gestOn() ? `${icon('i-hand')}Gesture zone ON` : `${icon('i-hand')}Gestures`;
     this.renderBadge(true);
   },
   renderBadge(force){
@@ -398,8 +399,8 @@ const GestUI = {
 function gestLive(){
   const on = Rules.on(), used = on.some(r => isG(r) || (r.acts || []).some(s => (s.subs || []).some(isG)));
   if (!used) return '';
-  if (!S.gestureMode) return `<div class="uslive"><p class="hint">${icon('i-hand')}You have gesture conditions. Switch on <b>Gesture control</b> (top of this page) to use them: keyboard driving goes off and your hand drives.</p></div>`;
-  if (!GCam.on) return `<div class="uslive"><p class="hint">${icon('i-hand')}Gesture control is on. On the <b>Mission</b> page the laptop camera opens next to the robot camera; your gesture conditions run there.</p></div>`;
+  if (!gestOn()) return `<div class="uslive"><p class="hint">${icon('i-hand')}You have gesture conditions. They work inside a <b>Gesture zone</b> (DO → Zones → Gesture zone, or <code>gesture_zone()</code> in code): the keyboard goes off and the laptop camera opens next to the robot camera.</p></div>`;
+  if (!GCam.on) return `<div class="uslive"><p class="hint">${icon('i-hand')}Gesture zone is on: the laptop camera is opening…</p></div>`;
   const c = Gest.cur, rows = [];
   for (const r of on.filter(isG)) rows.push(`<div class="rlh ${c && norm(c.name) === norm(r.label) ? 'go' : ''}" style="--c:#7C5CFF">${icon('i-hand')}<span>${esc(r.label)} · ${c && norm(c.name) === norm(r.label) ? 'Would' : 'when shown it would'}: ${actsText(r.acts, t => t, r)}</span></div>`);
   return `<div class="uslive"><p class="hint">${icon('i-hand')}Laptop camera: <b>${c ? esc(c.name) : Gest.hand ? 'unknown hand' : 'no hand'}</b></p>${rows.join('')}</div>`;

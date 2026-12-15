@@ -649,7 +649,7 @@ repeat 3:              # up to 20 times
     beep(1)
 # compare: == != &lt; &gt; &lt;= &gt;=   maths: + - * / %   words: and or not
 # no variables: functions remember things for you (count, between, last_seen, seen_ever, elapsed)
-# hand gestures (laptop camera, Gesture control on):
+# hand gestures (laptop camera, inside gesture_zone()):
 if gesture("Fist"):
     stop()
 elif gesture("Open hand"):

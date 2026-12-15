@@ -638,7 +638,7 @@ function gestPick(F){
   if (!list.length) return `<div class="gempty">No gestures yet. In <b>Step 1 · Collect</b> switch on <b>Gesture</b>, add a name (e.g. <b>Forward</b>, <b>Stop</b>) and hold <b>Record</b> while you show it to the laptop camera.<div style="margin-top:.6rem"><button class="btn btn--sm" data-gocollect="1">${icon('i-hand')}Record gestures</button></div></div>`;
   const miss = F.label && !list.some(g => norm(g.name) === norm(F.label));
   return `<div class="lchips">${list.map(g => `<button class="lchip gs ${norm(g.name) === norm(F.label) ? 'on' : ''} ${g.samples.length < G_MIN ? 'dim' : ''}" data-glab="${esc(g.name)}" style="--c:${g.color}"><i></i>${esc(g.name)}${g.samples.length < G_MIN ? ' (record more)' : ''}</button>`).join('')}${miss ? `<button class="lchip gs on dim" data-glab="${esc(F.label)}"><i></i>${esc(F.label)} (not recorded)</button>` : ''}</div>
-    <p class="hint">${icon('i-hand')}Shown to the <b>laptop camera</b>. These work when <b>Gesture control</b> is on (switch at the top of this page): keyboard driving goes off and your hand drives. Tip: for moves pick <b>${esc(goneText(F, x => x))}</b>, so the robot stops when you change the gesture.${S.gestureMode ? '' : ' <b>Gesture control is off now.</b>'}</p>`;
+    <p class="hint">${icon('i-hand')}Shown to the <b>laptop camera</b>. Gestures work inside a <b>Gesture zone</b>: add it in DO → Zones, then add gesture rules inside it. While the zone is on, the keyboard is off and your hand drives. Tip: for moves pick <b>${esc(goneText(F, x => x))}</b>, so the robot stops when you change the gesture.</p>`;
 }
 function pwhen(o){ return isG(o) ? `<span class="pwhen gs">${icon('i-hand')}${esc(o.label || '…')}</span>` : isUS(o) ? `<span class="pwhen us">${icon('i-sonar')}${esc(usName(o))}</span>` : isTime(o) ? `<span class="pwhen tm">${icon(o.src === 'start' ? 'i-flag' : 'i-clock')}${esc(timeName(o))}</span>` : `<span class="pwhen">${esc(o.label || '…')}</span>`; }
 const stepIc = s => s.k === 'stop' && s.w ? 'i-stop' : ACT[s.k].ic;
@@ -652,7 +652,7 @@ function renderRuleList(){
     const warn = !r.acts.length ? `<span style="color:var(--red)">no actions yet</span>` : miss.length ? `<span style="color:var(--red)">no photos for ${miss.length > 1 ? 'some labels' : 'a label'}</span>` : untrained ? `<span style="color:var(--sun-d)">retrain the AI to use it</span>` : '';
     const zones = r.acts.filter(s => s.subs?.length).map(s => `<div class="pin">${icon('i-rules')}<span>Inside ${esc(ACT[s.k].sh.toLowerCase())}:</span>${s.subs.map(x => `${pwhen(x)}${chips(x.acts)}`).join('<span class="psep">·</span>')}</div>`).join('');
     const gMiss = ruleGestures(r).filter(l => typeof Gest === 'undefined' || !Gest.byName(l));
-    const warnG = gMiss.length ? `<span style="color:var(--red)">record the gesture ${esc(gMiss.join(', '))} in Step 1</span>` : ruleGestures(r).length && !S.gestureMode ? `<span style="color:var(--sun-d)">switch on Gesture control to use it</span>` : '';
+    const warnG = gMiss.length ? `<span style="color:var(--red)">record the gesture ${esc(gMiss.join(', '))} in Step 1</span>` : isG(r) ? `<span style="color:var(--sun-d)">works inside a Gesture zone</span>` : '';
     const lost = ruleSensors(r).filter(x => !Prog.sensor(x));
     const warn2 = lost.length ? `<span style="color:var(--red)">add the ${lost.map(x => SENS[x]).join(' + ')} sensor in Code</span>` : '';
     const endB = r.acts.find(s => ACT[s.k].zone && s.until === 'label' && s.endLabel), endS = r.acts.map(endSensor).find(Boolean);

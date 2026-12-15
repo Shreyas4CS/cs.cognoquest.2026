@@ -68,7 +68,7 @@ There are **no** `while` loops, no `def` functions and no `import`. Your rules a
 
 Labels ignore capitals, spaces and `_`: `"Red light"` is the same as `"red_light"`.
 
-**Hand gestures** (the laptop camera; switch on **Gesture control** in Step 3 or on the Mission page)
+**Hand gestures** (the laptop camera; they work inside a gesture zone: `gesture_zone()` or the Gesture zone action)
 
 | Function | Gives |
 |---|---|
@@ -80,7 +80,7 @@ Labels ignore capitals, spaces and `_`: `"Red light"` is the same as `"red_light
 | `hand_seen()` | `true` while any hand is in front of the laptop camera |
 | `gesture_zone(seconds?)` | **Gesture zone**: keyboard OFF, your gesture cards drive; no gesture = the robot stays still. Ends after the seconds, when its card stops calling it, or with `end_zone()` |
 
-While Gesture control is on, the keyboard does not drive (only **Space** stops). A hand sign the AI was not taught counts as *no gesture*, so the default card runs: make it `stop()`.
+While a gesture zone is on, the keyboard does not drive (only **Space** stops). A hand sign the AI was not taught counts as *no gesture*, so the default card runs: make it `stop()`.
 
 **Inputs**
 
@@ -183,7 +183,7 @@ do:
 
 ## Example 4: drive with your hand
 
-Record **Fist**, **Open hand**, **Point left** and **Point right** in Step 1 (Gesture switch on), then switch on Gesture control.
+Record **Fist**, **Open hand**, **Point left** and **Point right** in Step 1 (Gesture switch on), then start a gesture zone, e.g. `if between("start signal", "end"): gesture_zone()`.
 
 ```
 when:

@@ -336,7 +336,7 @@ function renderMode(){
   if (Shoot.on){ t = 'Capturing'; s = 'bad'; }
   else if (typeof Gest !== 'undefined' && Gest.rec){ t = 'Recording gesture'; s = 'bad'; }
   else if (Page.cur === 'collect'){ t = S.gCollect ? 'Gestures' : 'Collecting'; s = 'ok'; }
-  else if (Page.cur === 'mission' && S.gestureMode && Mission.state === 'idle'){ t = 'Gesture control'; s = 'ok'; }
+  else if (Page.cur === 'mission' && gestOn() && Mission.state === 'idle'){ t = 'Gesture zone'; s = 'ok'; }
   else if (Brain.running){ t = 'Training'; s = 'busy'; }
   else if (Mission.state === 'run'){ t = 'Mission running'; s = 'bad'; }
   else if (Mission.state === 'reveal'){ t = 'Memorise'; s = 'busy'; }
