@@ -112,7 +112,7 @@ const ArenaAdmin = {
   },
   show(t){ this.tab = t; this.start(); if (t === 'arena') this.ed ? this.renderEditor() : this.renderMissions(); if (t === 'teams') this.renderTeams(); if (t === 'live') this.renderLive(); if (t === 'board') this.renderBoard(); },
   refresh(){ if (View.cur !== 'admin') return; const t = this.tab; if (t === 'arena' && !this.ed) this.renderMissions(); if (t === 'teams') this.renderTeams(); if (t === 'live') this.renderLive(); if (t === 'board') this.renderBoard(); },
-  modePill(){ return Cloud.mode === 'firebase' ? (Cloud.user ? `<span class="cpill ok" title="${esc(Cloud.user.email)}"><i></i>Firebase live · ${esc(Cloud.user.email)}</span><button class="ibtn" data-cout title="Sign out of Google">${icon('i-logout')}</button>` : `<button class="btn btn--sm btn--dark" data-cin>${icon('i-shield')}Admin: sign in with Google</button>`) : `<span class="cpill"><i></i>Local demo · add Firebase in js/firebase-config.js</span>`; },
+  modePill(){ return Cloud.mode === 'firebase' ? `<span class="cpill ok"${Cloud.user ? ` title="${esc(Cloud.user.email)}"` : ''}><i></i>Firebase live${Cloud.user ? ' · ' + esc(Cloud.user.email) : ''}</span>` : `<span class="cpill"><i></i>Local demo · add Firebase in js/firebase-config.js</span>`; },
 
   /* ---------- Arena missions ---------- */
   renderMissions(){

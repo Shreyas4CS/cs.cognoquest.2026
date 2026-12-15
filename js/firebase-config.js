@@ -7,21 +7,18 @@
       3. Audience → "Publish app" (only email + profile are asked, so Google does not need to review it),
          or keep it in Testing and add every team Gmail under Test users.
       4. Branding → app name "CognoSpace" + logo: that is what teams see in the Google popup.
-   B. DATABASE (Firebase Firestore), so every laptop shares the same data
-      1. console.firebase.google.com → Add project → choose your EXISTING Google Cloud project (the same one as A).
-      2. Project settings → Your apps → Web app → copy the config into CQ_FIREBASE below.
-      3. Authentication → Sign-in method → Google → Enable. (Teams still sign in with the client from A:
-         the app hands that Google sign-in to Firebase so the database rules know who is who.)
-         If Firebase is in a DIFFERENT Google Cloud project, add the Client ID from A under
-         Google → "Allowlist client IDs from external projects".
-      4. Firestore Database → create it, then paste firestore.rules (project root) into the Rules tab with your admin Gmail(s).
+   B. DATABASE (Firebase Firestore only, no Firebase sign-in), so every laptop shares the same data
+      1. console.firebase.google.com → Add project → "Add Firebase to Google Cloud project" → cognoquest.
+      2. Build → Firestore Database → Create database → asia-south1 (Mumbai) → production mode.
+      3. Rules tab → paste firestore.rules (project root) → Publish.
+      4. Project settings → Your apps → </> Web app → copy the config into CQ_FIREBASE below.
    Left empty / null: Google sign-in still works with A, but data stays in this browser only (demo mode). */
 window.CQ_GOOGLE_CLIENT_ID = '473595039000-ps081t8icugi6gkkdgmvr0fbbo1crg08.apps.googleusercontent.com';   // Client ID only: never put the client secret here
 
 /* ADMINS: these Gmails open the Admin pages with "Sign in with Google" (lower case).
-   With Firebase, put the same Gmails in firestore.rules → isAdmin() too. */
+   */
 window.CQ_ADMINS = [
-  // 'organiser@gmail.com',
+  'shreyas.proddutoori@cognospace.in',
 ];
 
 /* TEAMS: team name + the Gmail the team signs in with. They show in Admin → Teams / Live
@@ -30,7 +27,15 @@ window.CQ_TEAMS = [
   // { name: 'Robo Rangers', email: 'roborangers@gmail.com' },
   // { name: 'Tech Titans',  email: 'techtitans@gmail.com' },
 ];
-window.CQ_FIREBASE = null;
+window.CQ_FIREBASE = {
+  apiKey: "AIzaSyCVf_kvPjRrATqLxSbDhWUZN1-w9pJZNK4",
+  authDomain: "cognoquest-e4479.firebaseapp.com",
+  databaseURL: "https://cognoquest-e4479-default-rtdb.asia-southeast1.firebasedatabase.app",   // Realtime Database (remove this line to use Firestore instead)
+  projectId: "cognoquest-e4479",
+  storageBucket: "cognoquest-e4479.firebasestorage.app",
+  messagingSenderId: "958557024860",
+  appId: "1:958557024860:web:e3531027ff88f00a7a6c99"
+};
 /* example:
 window.CQ_FIREBASE = {
   apiKey: "AIza…",

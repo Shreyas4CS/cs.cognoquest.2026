@@ -1,0 +1,39 @@
+{
+  "rules": {
+    "arenaMissions": {
+      ".read": true,
+      "$id": {
+        ".write": true,
+        ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 40 && newData.child('limit').isNumber()"
+      }
+    },
+    "teams": {
+      ".read": true,
+      "$mail": {
+        ".write": true,
+        ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 30 && (!newData.child('avatar').exists() || newData.child('avatar').val().length < 60000) && (!newData.child('members').exists() || newData.child('members').val().length <= 120) && (!newData.child('school').exists() || newData.child('school').val().length <= 60)"
+      }
+    },
+    "assignments": {
+      ".read": true,
+      "$code": {
+        ".write": true,
+        ".validate": "$code.matches(/^[0-9]{4}$/) && newData.child('team').isString()"
+      }
+    },
+    "results": {
+      ".read": true,
+      "$id": {
+        ".write": "!data.exists() || !newData.exists()",
+        ".validate": "newData.child('teamName').isString() && newData.child('teamName').val().length <= 40 && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() < 100000"
+      }
+    },
+    "presence": {
+      ".read": true,
+      "$mail": {
+        ".write": true,
+        ".validate": "newData.child('at').isNumber()"
+      }
+    }
+  }
+}

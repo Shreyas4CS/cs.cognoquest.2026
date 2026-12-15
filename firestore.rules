@@ -1,46 +1,51 @@
 rules_version = '2';
-// Cogno AI-Vision Mission · Arena
+// Cogno AI-Vision Mission · Arena  (Firestore WITHOUT Firebase sign-in)
 // Paste this in Firebase console → Firestore Database → Rules → Publish.
-// Put the organisers' Gmail addresses (lower case) in isAdmin().
+//
+// Teams and admins sign in with Google in the app (Google Identity Services), not with Firebase,
+// so the database cannot know who is writing. These rules only allow the five collections the app
+// uses and check the shape of what is written (sizes, types), so junk or huge data is refused.
+// Anyone who has the site's config could still read or change this data: fine for an event,
+// do not store anything private here.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function email() { return request.auth.token.email.lower(); }
-    function isAdmin() { return signedIn() && email() in ['organiser@gmail.com']; }
+    function d() { return request.resource.data; }
+    function small(n) { return d().size() <= n; }          // at most n fields
+    function str(k, n) { return !(k in d()) || (d()[k] is string && d()[k].size() <= n); }
+    function num(k) { return !(k in d()) || d()[k] is number; }
 
-    // mission maps: every signed-in team can read them, only admins change them
+    // mission maps (admin)
     match /arenaMissions/{id} {
-      allow read: if signedIn();
-      allow write: if isAdmin();
+      allow read: if true;
+      allow create, update: if id.size() <= 40 && str('name', 40) && num('limit') && small(20)
+                            && (!('nodes' in d()) || d().nodes.size() <= 80) && (!('edges' in d()) || d().edges.size() <= 160);
+      allow delete: if true;
     }
     // teams: document id = the team's Gmail
     match /teams/{mail} {
-      allow read: if isAdmin() || (signedIn() && mail == email());
-      allow write: if isAdmin();
-      // a team edits its own profile (name, photo, colour, members, school), nothing else
-      allow create, update: if signedIn() && mail == email()
-        && request.resource.data.keys().hasOnly(['name', 'email', 'code', 'avatar', 'color', 'members', 'school', 'updatedBy', 'updated', 'at'])
-        && request.resource.data.name is string && request.resource.data.name.size() <= 30
-        && (!('avatar' in request.resource.data) || request.resource.data.avatar.size() < 60000);
+      allow read: if true;
+      allow create, update: if mail.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$') && str('name', 30) && str('members', 120)
+                            && str('school', 60) && str('avatar', 60000) && small(12);
+      allow delete: if true;
     }
-    // 4-digit codes: a team reads and updates only its own code
+    // 4-digit codes
     match /assignments/{code} {
-      allow read: if isAdmin() || (signedIn() && resource.data.team == email());
-      allow create, delete: if isAdmin();
-      allow update: if isAdmin() || (signedIn() && resource.data.team == email()
-                     && request.resource.data.team == resource.data.team
-                     && request.resource.data.missionId == resource.data.missionId);
+      allow read: if true;
+      allow create, update: if code.matches('^[0-9]{4}$') && str('team', 100) && num('score') && small(25)
+                            && (!('visited' in d()) || d().visited.size() <= 80);
+      allow delete: if true;
     }
-    // finished runs (leaderboard): teams add their own result, everybody signed in can read
+    // finished runs (leaderboard)
     match /results/{id} {
-      allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.team == email();
-      allow update, delete: if isAdmin();
+      allow read: if true;
+      allow create: if str('teamName', 40) && d().score is number && d().score >= 0 && d().score < 100000 && small(20);
+      allow update: if false;
+      allow delete: if true;
     }
     // who is online
     match /presence/{mail} {
-      allow read: if isAdmin();
-      allow write: if signedIn() && mail == email();
+      allow read: if true;
+      allow write: if str('team', 40) && small(6);
     }
   }
 }
