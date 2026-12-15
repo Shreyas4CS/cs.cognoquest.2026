@@ -78,6 +78,7 @@ Labels ignore capitals, spaces and `_`: `"Red light"` is the same as `"red_light
 | `gesture_conf("name")` | how sure the gesture AI is right now, from `0` to `1` |
 | `top_gesture()` | the gesture shown now (`""` if no hand, or a hand sign it was not taught) |
 | `hand_seen()` | `true` while any hand is in front of the laptop camera |
+| `gesture_zone(seconds?)` | **Gesture zone**: keyboard OFF, your gesture cards drive; no gesture = the robot stays still. Ends after the seconds, when its card stops calling it, or with `end_zone()` |
 
 While Gesture control is on, the keyboard does not drive (only **Space** stops). A hand sign the AI was not taught counts as *no gesture*, so the default card runs: make it `stop()`.
 

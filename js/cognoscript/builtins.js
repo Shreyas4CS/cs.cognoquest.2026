@@ -145,9 +145,11 @@
       fn: (rt, a, line) => { const d = a[1] === undefined ? 'backward' : String(str(a[1], 'parking_mode', line)).toLowerCase();
         if (!['backward', 'forward', 'still'].includes(d)) throw new CSRuntimeError('parking_mode() direction is "backward", "forward" or "still"', line);
         rt.setZone('park', { speed: speedArg(rt, a[0], 'parking_mode', line, 25), dir: d, secs: a[2] !== undefined ? secArg(a[2], 0, 'parking_mode', line) : 0 }); return null; } },
+    gesture_zone: { min: 0, max: 1, group: 'Zones', action: true, sig: 'gesture_zone(seconds?)', doc: 'Gesture zone: the keyboard is OFF and your hand gestures (laptop camera) drive: cards with gesture("name") move the robot, no gesture = it stays still. Stays on while its card keeps calling it, for the seconds given, or until end_zone()',
+      fn: (rt, a, line) => { rt.setZone('gesture', { speed: 0, secs: a[0] !== undefined ? secArg(a[0], 0, 'gesture_zone', line) : 0 }); return null; } },
     parked: { min: 0, max: 0, group: 'Zones', motor: true, sig: 'parked()', doc: 'Parked! stops the robot, ends parking mode and shows your parking time',
       fn: (rt, a, line) => { const z = rt.zone && rt.zone.kind === 'park' ? rt.endZone('parked') : null; rt.event({ type: 'parked', secs: z ? +(rt.now - z.t0).toFixed(1) : null, line }); return rt.motor({ kind: 'stop', speed: 0, secs: 0.5, name: 'parked' }, line); } },
-    end_zone: { min: 0, max: 0, group: 'Zones', action: true, sig: 'end_zone()', doc: 'End the zone: ends any auto, speed or parking zone (the keyboard works again)',
+    end_zone: { min: 0, max: 0, group: 'Zones', action: true, sig: 'end_zone()', doc: 'End the zone: ends any auto, speed, parking or gesture zone (the keyboard works again)',
       fn: (rt, a, line) => { rt.endZone('end_zone()'); return null; } },
 
     /* ---- sound and screen ---- */

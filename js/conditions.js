@@ -56,7 +56,7 @@ const isAI = o => !o?.src || o.src === 'ai';
 const isTime = o => o?.src === 'start' || o?.src === 'timer';
 const isG = o => o?.src === 'gesture';
 /* gestures drive (keys off): Gesture control switched on, or a Gesture zone running */
-function gestOn(){ return !!S.gestureMode || Rules.zone?.k === 'gzone'; }                              /* a hand gesture seen by the laptop camera (Gesture control) */
+function gestOn(){ return !!S.gestureMode || Rules.zone?.k === 'gzone' || (typeof CodeMode !== 'undefined' && !!CodeMode.zoneLock?.gest && CodeMode.running()); }                              /* a hand gesture seen by the laptop camera (Gesture control) */
 const usName = o => `${SENS[o.s] || o.s} sensor ${o.far ? '>' : '<'} ${o.cm} cm`;
 const timeName = o => o.src === 'start' ? 'Mission start' : `${o.every ? 'Every' : 'After'} ${o.at} s`;
 const trigShort = o => isUS(o) ? usName(o) : isTime(o) ? timeName(o) : o.label;

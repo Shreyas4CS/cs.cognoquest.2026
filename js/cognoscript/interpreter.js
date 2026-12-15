@@ -140,6 +140,7 @@
       else if (this.zone && (this.zone.kind === 'auto' || this.zone.kind === 'park')) {
         const z = this.zone, dir = z.kind === 'park' ? z.dir : 'forward';
         cmd = dir === 'still' ? { kind: 'stop', speed: 0, secs: 0 } : { kind: dir, speed: z.speed, secs: 0 }; by = z.by;
+      } else if (this.zone && this.zone.kind === 'gesture') { cmd = { kind: 'stop', speed: 0, secs: 0 }; by = this.zone.by;   // gesture zone: no gesture card true = stay still
       } else if (def?.motor) { cmd = def.motor; by = 'default'; }
       if (!cmd) return this.result(null, ran);
       if (cmd.secs > 0) {

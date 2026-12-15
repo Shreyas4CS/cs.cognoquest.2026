@@ -335,8 +335,8 @@ const CodeMode = {
     if (r.paused){ this.rtErr = r.error; const e = r.error; this.say('error', `${this.cardName(e?.cardId)} · Line ${e?.line || '?'}: ${e?.msg}`, e?.cardId); toast(`Script paused · ${this.cardName(e?.cardId)}, line ${e?.line}: ${e?.msg}`, 'bad'); this.rt = null; this.armed = false; this.testing = false; this.zone(false, true); this.sendStop(); this.renderAll(); return; }
     this.cap = r.cap ?? 100;
     if (!this.testing){                                                       // auto_zone() / parking_mode() lock the keyboard
-      const z = r.zone && (r.zone.kind === 'auto' || r.zone.kind === 'park') ? r.zone : null;
-      if (z && (!this.zoneLock || this.zoneLock.src === 'code')){ if (!this.zoneLock) this.zone((z.kind === 'park' ? 'Parking · ' : '') + this.cardName(z.by), false, 'code'); }
+      const z = r.zone && ['auto', 'park', 'gesture'].includes(r.zone.kind) ? r.zone : null;
+      if (z && (!this.zoneLock || this.zoneLock.src === 'code')){ if (!this.zoneLock) this.zone((z.kind === 'park' ? 'Parking · ' : z.kind === 'gesture' ? 'Gesture zone · ' : '') + this.cardName(z.by), false, 'code', z.kind === 'gesture'); else if (this.zoneLock.gest !== (z.kind === 'gesture')){ this.zoneLock.gest = z.kind === 'gesture'; this.zone(this.zoneLock.name, true, 'code', this.zoneLock.gest); } }
       else if (!z && this.zoneLock?.src === 'code') this.zone(false, false);
       this.drive(r);
     }
@@ -386,13 +386,13 @@ const CodeMode = {
   sendStop(){ this.sent = 'S'; BLE.latest = null; if (BLE.connected) BLE.send('S'); Drive.l = Drive.r = 0; if (typeof renderDrive === 'function') renderDrive(); },
 
   /* ---------- autonomous zone (QR): the keyboard is locked, the script drives ---------- */
-  zone(on, quiet, src = 'qr'){
+  zone(on, quiet, src = 'qr', gest = false){
     const was = !!this.zoneLock;
-    this.zoneLock = on ? {name:on === true ? 'Autonomous zone' : on, t0:performance.now(), src} : null;
+    this.zoneLock = on ? {name:on === true ? 'Autonomous zone' : on, t0:was ? this.zoneLock.t0 : performance.now(), src, gest} : null;
     if (!on) this.cap = 100;
-    if (on && !was){ Drive.keys.clear(); Drive.update(); if (!quiet){ toast(src === 'code' ? `${on}: keyboard OFF, your code drives` : 'Autonomous zone: keyboard locked, your code drives', 'ok'); beep(740, .08); setTimeout(() => beep(990, .1), 120); } }
+    if (on && !was){ Drive.keys.clear(); Drive.update(); if (!quiet){ toast(src === 'code' ? `${on}: keyboard OFF, ${gest ? 'your hand gestures drive' : 'your code drives'}` : 'Autonomous zone: keyboard locked, your code drives', 'ok'); beep(740, .08); setTimeout(() => beep(990, .1), 120); } }
     if (!on && was && !quiet){ toast('Zone exit: you can drive again', 'ok'); beep(990, .08); setTimeout(() => beep(740, .1), 120); }
-    const b = $('#csZoneBan'); if (b){ b.hidden = !this.zoneLock; if (this.zoneLock) b.innerHTML = `${icon('i-lock')}<b>AUTONOMOUS ZONE</b><span>keyboard locked · your code drives · <kbd>Space</kbd> = emergency stop</span>`; }
+    const b = $('#csZoneBan'); if (b){ b.hidden = !this.zoneLock; if (this.zoneLock) b.innerHTML = this.zoneLock.gest ? `${icon('i-hand')}<b>GESTURE ZONE</b><span>keyboard locked · show gestures to the laptop camera · <kbd>Space</kbd> = emergency stop</span>` : `${icon('i-lock')}<b>AUTONOMOUS ZONE</b><span>keyboard locked · your code drives · <kbd>Space</kbd> = emergency stop</span>`; }
     if (typeof Rules !== 'undefined') Rules.renderBar();
   },
   blocksKeys(){ return this.on() && !!this.zoneLock && this.running(); },
@@ -654,7 +654,7 @@ if gesture("Fist"):
     stop()
 elif gesture("Open hand"):
     forward(50)</pre></details>`
-        + Object.entries(groups).map(([g, l]) => `<details class="csref" ${g === 'Perception' || g === 'Move' ? 'open' : ''}><summary>${esc(g)}${['Stop', 'Move', 'Speed'].includes(g) ? ' <small class="hint">(motor actions: top rule wins)</small>' : g === 'Zones' ? ' <small class="hint">(auto_zone and parking_mode turn the keyboard OFF)</small>' : g === 'Gestures' ? ` <small class="hint">(laptop camera · switch on Gesture control${CodeMode.gestures().length ? ` · yours: ${esc(CodeMode.gestures().join(', '))}` : ' · record gestures in Step 1'})</small>` : ''}</summary>${l.map(([k, b]) => `<div class="csfn"><button data-ins="${esc(b.sig)}" title="Insert">${esc(b.sig)}</button><span>${esc(b.doc)}${b.motor ? ' <i class="csb code">motor</i>' : ''}</span></div>`).join('')}</details>`).join('')
+        + Object.entries(groups).map(([g, l]) => `<details class="csref" ${g === 'Perception' || g === 'Move' ? 'open' : ''}><summary>${esc(g)}${['Stop', 'Move', 'Speed'].includes(g) ? ' <small class="hint">(motor actions: top rule wins)</small>' : g === 'Zones' ? ' <small class="hint">(auto_zone, parking_mode and gesture_zone turn the keyboard OFF)</small>' : g === 'Gestures' ? ` <small class="hint">(laptop camera · switch on Gesture control${CodeMode.gestures().length ? ` · yours: ${esc(CodeMode.gestures().join(', '))}` : ' · record gestures in Step 1'})</small>` : ''}</summary>${l.map(([k, b]) => `<div class="csfn"><button data-ins="${esc(b.sig)}" title="Insert">${esc(b.sig)}</button><span>${esc(b.doc)}${b.motor ? ' <i class="csb code">motor</i>' : ''}</span></div>`).join('')}</details>`).join('')
         + `<details class="csref"><summary>Sensors</summary>${Object.entries(CS_SENSORS).map(([k, s]) => `<div class="csfn"><button data-ins='sensor("${k}")'>sensor("${k}")</button><span>${esc(s.doc)}${s.coded() ? '' : ' · <i>not in Code yet</i>'}</span></div>`).join('')}</details>`;
     }
     if (el.dataset.h !== h){ const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8; el.dataset.h = h; el.innerHTML = h; if (this.tab === 'console' && atEnd) el.scrollTop = el.scrollHeight; }
