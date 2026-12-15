@@ -98,6 +98,13 @@
 
     /* ---- expressions: or < and < not < compare < + - < * / % < unary - < call ---- */
     function expr() { return orE(); }
+    function canon(n) {
+      if (BUILTINS[n]) return n;
+      const flat = n.replace(/_/g, ''), A = { go: 'forward', ahead: 'forward', back: 'backward', reverse: 'backward', left: 'turn_left', right: 'turn_right', sleep: 'wait', pause: 'wait', horn: 'honk', sees: 'see', speak: 'say', uturn: 'u_turn', turnaround: 'u_turn', isnew: 'seen_new', seennew: 'seen_new', newseen: 'seen_new' };
+      if (A[flat]) return A[flat];
+      for (const k of Object.keys(BUILTINS)) if (k.replace(/_/g, '') === flat) return k;
+      return n;
+    }
     function orE() { let l = andE(); while (is('KW', 'or')) { const o = next(); l = { type: 'Bin', op: 'or', l, r: andE(), line: o.line, col: o.col }; } return l; }
     function andE() { let l = notE(); while (is('KW', 'and')) { const o = next(); l = { type: 'Bin', op: 'and', l, r: notE(), line: o.line, col: o.col }; } return l; }
     function notE() { if (is('KW', 'not')) { const o = next(); return { type: 'Un', op: 'not', e: notE(), line: o.line, col: o.col }; } return cmp(); }
@@ -122,6 +129,9 @@
       if (tk.t === 'KW' && (tk.v === 'null' || tk.v === 'None')) { next(); return { type: 'Lit', v: null, line: tk.line, col: tk.col, end: tk.end }; }
       if (tk.t === 'NAME') {
         next();
+        const fn = canon(tk.v);
+        if (!is('OP', '(') && fn !== tk.v && BUILTINS[fn] && BUILTINS[fn].min === 0) return { type: 'Call', name: fn, args: [], line: tk.line, col: tk.col, nameEnd: tk.end, end: tk.end };
+        if (!is('OP', '(') && BUILTINS[fn] && BUILTINS[fn].min === 0) return { type: 'Call', name: fn, args: [], line: tk.line, col: tk.col, nameEnd: tk.end, end: tk.end };   // stop  →  stop()
         if (is('OP', '(')) {
           next(); const args = [];
           if (!is('OP', ')')) {
@@ -134,7 +144,7 @@
           }
           if (!is('OP', ')')) fail(is('NEWLINE') ? `${tk.v}( is missing its closing )` : `expected ')' or ',' in ${tk.v}(...), found ${what(peek())}`);
           const c = next();
-          return { type: 'Call', name: tk.v, args, line: tk.line, col: tk.col, nameEnd: tk.end, end: c.end };
+          return { type: 'Call', name: fn, args, line: tk.line, col: tk.col, nameEnd: tk.end, end: c.end };
         }
         return { type: 'Name', name: tk.v, line: tk.line, col: tk.col, end: tk.end };
       }
@@ -221,10 +231,11 @@
         for (const [ix, list] of Object.entries(B.choices || {})) {
           const x = n.args[+ix]; if (!x) continue;
           const ok = `${n.name}() takes ${list.map(v => `"${v}"`).join(list.length > 2 ? ', ' : ' or ').replace(/, ("[^"]+")$/, ' or $1')}`;
-          if (x.type === 'Name') { x.quoted = true; add(x, `put it in quotes: ${ok}`); }
+          if (x.type === 'Name') { x.type = 'Lit'; x.v = x.name; }                       // forgiving: parking_mode(25, backward) = parking_mode(25, "backward")
+          if (x.type === 'Lit' && typeof x.v === 'string' && list.includes(x.v.toLowerCase())) continue;
           else if (x.type === 'Lit' && (typeof x.v !== 'string' || !list.includes(x.v.toLowerCase()))) add(x, ok);
         }
-        if (B.label || ['key', 'sensor', 'elapsed', 'reset_timer'].includes(n.name)) for (const x of n.args) if (x.type === 'Name' && !declared.has(x.name)) { x.quoted = true; add(x, `put the name in quotes: ${n.name}("${x.name}"${n.args.length > 1 ? ', …' : ''})`); }
+        if (B.label || ['key', 'sensor', 'elapsed', 'reset_timer'].includes(n.name)) for (const x of n.args) if (x.type === 'Name' && !declared.has(x.name)) { x.type = 'Lit'; x.v = x.name; }   // forgiving: see(cone) = see("cone")
         if (B.label === 2) for (const x of n.args.slice(1)) if (x.type === 'Lit' && typeof x.v === 'string' && labelSet.size && !labelSet.has(normLabel(x.v))) { const dm = didYouMean(x.v, labels, normLabel); add(x, `"${x.v}" is not one of your objects.${dm ? ` Did you mean "${dm}"?` : ''}`); }
         if ((B.label || ['key', 'sensor', 'elapsed', 'reset_timer'].includes(n.name)) && a?.type === 'Lit' && typeof a.v !== 'string') add(a, `${n.name}() needs a name in quotes, e.g. ${B.sig}${B.label ? '. To stop for some seconds write stop(3)' : ''}`);
         if (B.label && a?.type === 'Lit' && typeof a.v === 'string' && labelSet.size && !labelSet.has(normLabel(a.v))) {
@@ -232,8 +243,8 @@
           add(a, `"${a.v}" is not one of your objects.${dm ? ` Did you mean "${dm}"?` : ` Your objects: ${labels.slice(0, 6).join(', ')}${labels.length > 6 ? '…' : ''}`}`);
         }
         if (B.gesture){
-          if (a?.type === 'Name' && !declared.has(a.name)){ a.quoted = true; add(a, `put the gesture name in quotes: ${n.name}("${a.name}")`); }
-          else if (a?.type === 'Lit' && typeof a.v !== 'string') add(a, `${n.name}() needs a gesture name in quotes, e.g. ${B.sig}`);
+          if (a?.type === 'Name' && !declared.has(a.name)){ a.type = 'Lit'; a.v = a.name; }   // gesture(fist) = gesture("fist")
+          if (a?.type === 'Lit' && typeof a.v !== 'string') add(a, `${n.name}() needs a gesture name in quotes, e.g. ${B.sig}`);
           else if (a?.type === 'Lit' && opts.gestures && !opts.gestures.map(normLabel).includes(normLabel(a.v))){
             const gs = opts.gestures, dm = didYouMean(a.v, gs, normLabel);
             add(a, gs.length ? `"${a.v}" is not one of your gestures.${dm ? ` Did you mean "${dm}"?` : ` Your gestures: ${gs.slice(0, 6).join(', ')}`}` : `"${a.v}": you have no gestures yet. Record some in Step 1 with the Gesture switch on.`, 'warning');

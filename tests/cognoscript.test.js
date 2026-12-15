@@ -69,8 +69,7 @@ test('forgiving: any case, optional colons, = in if, && || !, curly quotes, var 
 });
 
 test('indentation errors', () => {
-  const e = errs('loop:\n    if see("cone"):\n        stop()\n      forward()\n');
-  assert.equal(e[0].line, 4); assert.match(e[0].msg, /indented differently/);
+  assert.deepEqual(errs('loop:\n    if see("cone"):\n        stop()\n      forward()\n'), []);   // forgiving: an odd indent joins the nearest block
   assert.match(errs('loop:\nstop()\n')[0].msg, /lines under loop must start with 4 spaces/);
   assert.match(errs('var a = 1\n    a = 2\n')[0].msg, /nothing above it opens a block/);
   assert.deepEqual(errs('loop:\n\tif see("cone"):\n\t\tstop()\n'), []);   // tabs are fine
@@ -195,7 +194,8 @@ test('speed() keeps the robot going the same way at the new speed', () => {
 test('no-variables mode: functions only, between() and seen_ever()', () => {
   const labels = ['School zone', 'School zone end', 'cone'], o = { labels, noVars: true };
   assert.match(CS.compile('cones = 0\n', 'rule', o).diags[0].msg, /no variables/);
-  assert.match(CS.compile('if see(cone):\n    stop()\n', 'rule', o).diags[0].msg, /put the name in quotes/);
+  assert.ok(CS.compile('if see(cone):\n    stop()\n', 'rule', o).ok);                        // forgiving: no quotes needed for one-word names
+  assert.ok(CS.compile('If See("cone") then\n    TurnLeft(90)\nelse if seen_new("cone")\n    Stop\nELSE:\n    go\n', 'rule', o).ok);   // any case, then, else if, no brackets
   assert.ok(CS.compile('if between("School zone", "School zone end") and not seen_ever("cone"):\n    forward(30)\n', 'rule', o).ok);
   const prog = { setup: '', rules: [{ id: 'z', name: 'z', on: true, src: 'if between("School zone", "School zone end"):\n    forward(30)\n' }], def: 'forward(60)' };
   const frames = CS.framesFrom([{ from: 1, to: 1.5, see: 'School zone' }, { from: 3, to: 3.5, see: 'School zone end' }], 5, 10);
@@ -225,7 +225,7 @@ test('Rule Builder actions as functions: sequences, stop until, zones, caps, res
 test('gestures from the laptop camera: gesture(), gesture_new(), top_gesture(), checks', () => {
   const o = { labels: LABELS, gestures: ['Thumbs up', 'Fist'], noVars: true };
   assert.ok(CS.compile('when:\n    gesture("Thumbs up")\ndo:\n    forward(40)\n', 'rule', o).ok);
-  assert.match(CS.compile('when:\n    gesture(fist)\ndo:\n    stop()\n', 'rule', o).diags[0].msg, /put the gesture name in quotes/);
+  assert.ok(CS.compile('when:\n    gesture(fist)\ndo:\n    stop()\n', 'rule', o).ok);
   const w = CS.compile('when:\n    gesture("Thumbs upp")\ndo:\n    stop()\n', 'rule', o).diags;
   assert.equal(w[0].sev, 'warning'); assert.match(w[0].msg, /Did you mean "Thumbs up"/);
   const prog = { setup: '', def: 'stop()', rules: [

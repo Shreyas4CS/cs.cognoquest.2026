@@ -11,7 +11,7 @@
   /* Forgiving on purpose: names and words ignore UPPER/lower case (If, IF, Forward, MY_SPEED all work),
      curly quotes pasted from a PDF become normal quotes, and && || ! mean and / or / not. */
   function tokenize(src) {
-    const out = [], stack = [0], lines = String(src ?? '').replace(/\r\n?/g, '\n').replace(/[\u201C\u201D\u201E\u2033]/g, '"').replace(/[\u2018\u2019\u2032]/g, "'").replace(/\u00A0/g, ' ').split('\n');
+    const out = [], stack = [0], alias = new Map(), lines = String(src ?? '').replace(/\r\n?/g, '\n').replace(/[\u201C\u201D\u201E\u2033]/g, '"').replace(/[\u2018\u2019\u2032]/g, "'").replace(/\u00A0/g, ' ').split('\n');
     let lastLine = 1;
     lines.forEach((text, li) => {
       const line = li + 1;
@@ -19,11 +19,15 @@
       while (i < text.length && (text[i] === ' ' || text[i] === '\t')) { ind += text[i] === '\t' ? 4 : 1; i++; }
       if (i >= text.length || text[i] === '#') return;                    // blank line or only a comment
       lastLine = line;
+      if (alias.has(ind)) ind = alias.get(ind);                             // the same odd indent again: same block as before
       const top = stack[stack.length - 1];
       if (ind > top) { stack.push(ind); out.push({ t: 'INDENT', v: '', line, col: 1, end: i + 1 }); }
       else if (ind < top) {
         while (stack[stack.length - 1] > ind) { stack.pop(); out.push({ t: 'DEDENT', v: '', line, col: 1, end: i + 1 }); }
-        if (stack[stack.length - 1] !== ind) throw new CSError('this line is indented differently from the lines above it. Line it up with its block (use 4 spaces per level).', line, 1, i + 1);
+        if (stack[stack.length - 1] !== ind) {                                 // forgiving: an indent between two levels joins the block it is closest to
+          const lo = stack[stack.length - 1], hi = top, to = ind - lo <= hi - ind && stack.length > 1 ? lo : lo;
+          alias.set(ind, to); ind = to;
+        }
       }
       while (i < text.length) {
         const c = text[i], col = i + 1;
@@ -41,7 +45,12 @@
           out.push({ t: 'NUM', v: parseFloat(m[0]), line, col, end: col + m[0].length }); i += m[0].length; continue;
         }
         if (/[A-Za-z_]/.test(c)) {
-          const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(text.slice(i))[0], w = m.toLowerCase();
+          const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(text.slice(i))[0], w = m.toLowerCase(), prev = out[out.length - 1];
+          if ((w === 'elseif' || w === 'elsif') ) { out.push({ t: 'KW', v: 'elif', line, col, end: col + m.length }); i += m.length; continue; }
+          if (w === 'if' && prev && prev.t === 'KW' && prev.v === 'else' && prev.line === line) { prev.v = 'elif'; prev.end = col + m.length; i += m.length; continue; }   // else if → elif
+          if (w === 'then') { out.push({ t: 'OP', v: ':', line, col, end: col + m.length }); i += m.length; continue; }                // if see("cone") then  → :
+          if (w === 'equals' || w === 'is') { out.push({ t: 'OP', v: '==', line, col, end: col + m.length, word: true }); i += m.length; continue; } // count("cone") is 3
+          if (w === 'not' && prev && prev.word && prev.line === line) { prev.v = '!='; prev.word = false; prev.end = col + m.length; i += m.length; continue; }   // is not → !=
           out.push({ t: KEYWORDS.has(w) ? 'KW' : 'NAME', v: w, line, col, end: col + m.length }); i += m.length; continue;
         }
         const word = text.startsWith('&&', i) || text.startsWith('||', i) ? 2 : (c === '&' || c === '|' || (c === '!' && text[i + 1] !== '=')) ? 1 : 0;

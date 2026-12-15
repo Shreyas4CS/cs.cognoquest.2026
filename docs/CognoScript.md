@@ -51,6 +51,16 @@ else:
 
 There are **no** `while` loops, no `def` functions and no `import`. Your rules already repeat every tick.
 
+## Easy writing (it forgives you)
+
+- **Capitals do not matter:** `If`, `IF`, `Forward()`, `STOP()` all work.
+- **Names can be written many ways:** `turn_left`, `turnLeft`, `TurnLeft`, `turnleft` are the same. Short words work too: `go` = `forward`, `back` = `backward`, `left` / `right` = `turn_left` / `turn_right`, `sleep` = `wait`, `horn` = `honk`.
+- **No brackets needed** when there is nothing inside: `stop` = `stop()`, `go` = `forward()`.
+- **One-word names need no quotes:** `see(cone)` = `see("cone")`, `gesture(fist)` = `gesture("fist")`. Names with a space still need quotes: `see("red light")`.
+- **The `:` is optional**, and `then` works too: `if see(cone) then`.
+- `else if` and `elseif` mean `elif`. `is` / `equals` / `=` mean `==`, and `is not` means `!=`. `&&` `||` `!` mean `and` `or` `not`.
+- **Indents:** any number of spaces or a tab works. If a line is a little off, it joins the block it is closest to.
+
 ## Built-in functions
 
 **What the AI sees**
