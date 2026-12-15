@@ -225,7 +225,7 @@ const Gest = {
 const GestUI = {
   badgeT:0,
   /* the split view: robot camera + laptop camera, side by side */
-  splitOn(){ return View.cur === 'app' && ((Page.cur === 'collect' && S.gCollect) || (Page.cur === 'mission' && S.gestureMode)); },
+  splitOn(){ return View.cur === 'app' && ((Page.cur === 'collect' && S.gCollect) || (Page.cur === 'mission' && gestOn())); },
   renderSplit(){
     const on = this.splitOn(), grid = $('#vApp .agrid'), solo = on && Page.cur === 'collect';   // Collect: only the laptop camera, no split
     grid.classList.toggle('split', on && !solo); $('#gStage').hidden = !on; $('#gTools').hidden = !on;
@@ -304,7 +304,7 @@ const GestUI = {
   },
   renderModeBtns(){
     $$('[data-gmode]').forEach(b => { b.classList.toggle('on', !!S.gestureMode); b.setAttribute('aria-checked', S.gestureMode ? 'true' : 'false'); });
-    $('#drivePanel')?.classList.toggle('gesture', !!S.gestureMode);
+    $('#drivePanel')?.classList.toggle('gesture', gestOn());
   },
 
   /* ---------- Step 1 with the Gesture switch on ---------- */

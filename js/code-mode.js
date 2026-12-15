@@ -315,7 +315,7 @@ const CodeMode = {
     const keys = new Set(this.keys), MV = {f:'forward', b:'back', l:'left', r:'right', fl:'forward', fr:'forward'}, AR = {ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right'};
     for (const k of Drive.keys){ keys.add(AR[k] || String(k).toLowerCase()); const m = MV[Prog.move(k)]; if (m){ keys.add(m); if (m === 'back') keys.add('reverse'); } }
     /* the steady hand gesture from the laptop camera (Gesture control) */
-    const G = typeof Gest !== 'undefined' && S.gestureMode && GCam.on ? Gest : null;
+    const G = typeof Gest !== 'undefined' && gestOn() && GCam.on ? Gest : null;
     const gestures = G?.cur ? [{label:G.cur.name, conf:G.conf}] : [];
     return {t, preds, keys:[...keys], sensors, gestures, hand:!!G?.hand};
   },

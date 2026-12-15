@@ -31,6 +31,7 @@ const ACT = {
   auto: {g:'zone', t:'Auto drive zone', sh:'Auto drive', ic:'i-robot', c:'#7C5CFF', d:'Keyboard off: the robot drives itself until the zone ends. Add rules inside it.', speed:1, zone:1, def:{speed:30}},
   zone: {g:'zone', t:'Speed limit zone', sh:'Speed zone', ic:'i-pin', c:'#1E9BFF', d:'You keep driving, but the speed is capped until the zone ends. Add rules inside it.', speed:1, zone:1, def:{speed:30}},
   park: {g:'zone', t:'Parking mode', sh:'Parking', ic:'i-target', c:'#0EA5B7', d:'Keyboard off: the robot creeps slowly while YOUR rules inside (use the ultrasonic sensors) make the parking moves. Finish with "Parked!".', speed:1, zone:1, def:{speed:25, dir:'b'}},
+  gzone:{g:'zone', t:'Gesture zone', sh:'Gesture zone', ic:'i-hand', c:'#7C5CFF', d:'Keyboard off: your hand gestures (laptop camera) drive the robot until the zone ends. Add gesture rules inside it.', zone:1, def:{}},
   parked:{g:'zone', t:'Parked!', sh:'Parked!', ic:'i-check', c:'#08946A', d:'Stops the robot, ends parking mode and shows your parking time.'},
   end:  {g:'zone', t:'End the zone', sh:'End zone', ic:'i-flag', c:'#08946A', d:'For a "zone end" board. Ends any auto or speed zone.'},
   wait: {g:'flow', t:'Wait', sh:'Wait', ic:'i-clock', c:'#636D8C', d:'Waits before the next action. The robot is NOT stopped: you keep driving.', secs:[.5, 30, .5], def:{secs:2}},
@@ -53,7 +54,9 @@ const RULE_DEF = {src:'ai', label:'', s:'F', cm:20, far:false, at:30, every:fals
 const isUS = o => o?.src === 'us';
 const isAI = o => !o?.src || o.src === 'ai';
 const isTime = o => o?.src === 'start' || o?.src === 'timer';
-const isG = o => o?.src === 'gesture';                              /* a hand gesture seen by the laptop camera (Gesture control) */
+const isG = o => o?.src === 'gesture';
+/* gestures drive (keys off): Gesture control switched on, or a Gesture zone running */
+function gestOn(){ return !!S.gestureMode || Rules.zone?.k === 'gzone'; }                              /* a hand gesture seen by the laptop camera (Gesture control) */
 const usName = o => `${SENS[o.s] || o.s} sensor ${o.far ? '>' : '<'} ${o.cm} cm`;
 const timeName = o => o.src === 'start' ? 'Mission start' : `${o.every ? 'Every' : 'After'} ${o.at} s`;
 const trigShort = o => isUS(o) ? usName(o) : isTime(o) ? timeName(o) : o.label;
@@ -210,7 +213,7 @@ const Rules = {
   },
   /* hand gestures from the laptop camera (Gesture control on, 10x a second) */
   gestureTick(now){
-    if (!S.gestureMode || typeof Gest === 'undefined') return;
+    if (!gestOn() || typeof Gest === 'undefined') return;
     const subs = this.zone?.subs || [], gs = [...this.on(), ...subs].filter(isG), ws = this.waits().filter(w => isG(w.t));
     if (!gs.length && !ws.length) return;
     const cur = GCam.on ? Gest.cur : null, n = cur ? norm(cur.name) : '';
@@ -338,7 +341,7 @@ const Rules = {
     const now = performance.now(), byLabel = (s.until === 'label' && s.endLabel) || !!endSensor(s);
     this.zone = {k:s.k, dir:s.dir || 'b', st:s, r, label:r?.label || 'Zone', speed:s.speed, min:r?.min ?? .7, subs:s.subs || [], t0:now, until:now + (byLabel ? (safeOn(s.safe) ? s.maxSecs : Infinity) : s.secs)*1000};
     for (const x of this.zone.subs){ this.armed[x.id] = true; this.done[x.id] = false; }
-    this.log(this.zone.label, s.k === 'auto' ? `Auto zone: robot drives at ${s.speed}%, manual off` : s.k === 'park' ? `Parking mode: ${s.dir === 's' ? 'still' : `creeping ${PARK_DIR[s.dir] || 'backward'} at ${s.speed}%`}, manual off` : `Speed zone: max ${s.speed}%`);
+    this.log(this.zone.label, s.k === 'auto' ? `Auto zone: robot drives at ${s.speed}%, manual off` : s.k === 'gzone' ? 'Gesture zone: your hand drives, keyboard off' : s.k === 'park' ? `Parking mode: ${s.dir === 's' ? 'still' : `creeping ${PARK_DIR[s.dir] || 'backward'} at ${s.speed}%`}, manual off` : `Speed zone: max ${s.speed}%`);
     beep(740, .08); setTimeout(() => beep(990, .1), 120); this.apply();
   },
   /* manual Q / E timed turns (Drive.turn) */
@@ -352,6 +355,7 @@ const Rules = {
   /* timers, 10x a second */
   time(){
     const now = performance.now();
+    const go = gestOn(); if (go !== this.gWas && typeof GestUI !== 'undefined'){ this.gWas = go; GestUI.renderSplit(); }   // a Gesture zone opens / closes the laptop camera
     if (View.cur === 'app' && Page.cur === 'rules') renderRuleLive();
     if (!this.active()){
       const manual = this.seq?.manual && View.cur === 'app' && Page.cur === 'mission';   // Q / E work any time
@@ -460,10 +464,10 @@ const Rules = {
     } else {
       const caps = []; if (z?.k === 'zone') caps.push(`${esc(z.label)} · max ${z.speed}%`); if (this.boost) caps.push(`${esc(this.boost.label)} · boost ${this.boost.speed}%`); if (this.slow) caps.push(`${esc(this.slow.label)} · ${this.slow.speed}% ${this.slow.w ? (this.slow.w.mode === 'gone' ? 'until it is gone' : `until ${esc(this.slow.w.t.label || '…')}`) : `for ${Math.ceil(Math.max(0, (this.slow.until - now)/1000))} s`}`);
       if (caps.length){ cls = 'cap'; head = `${icon('i-gauge')}<b>MANUAL · ${this.boost && !this.slow && z?.k !== 'zone' ? 'BOOST' : 'LIMITED'}</b><span>${caps.join(' · ')}</span>`; if (z) sub = zEnd() + zIn(); }
-      else if (S.gestureMode){ const g = typeof Gest !== 'undefined' && GCam.on ? Gest.cur : null, ng = this.on().filter(isG).length;
-        cls = 'gest'; head = `${icon('i-hand')}<b>GESTURE CONTROL</b><span>your hand drives · keyboard off</span>`;
+      else if (gestOn()){ const g = typeof Gest !== 'undefined' && GCam.on ? Gest.cur : null, ng = this.on().filter(isG).length;
+        cls = 'gest'; head = `${icon('i-hand')}<b>${z?.k === 'gzone' ? 'GESTURE ZONE · ' + esc(z.label) : 'GESTURE CONTROL'}</b><span>your hand drives · keyboard off</span>`;
         right = g ? `<span class="gnow" style="--c:${g.color}">${icon('i-hand')}${esc(g.name)}</span>` : `<span class="gnow">${typeof GCam !== 'undefined' && GCam.on ? 'no gesture' : 'laptop camera off'}</span>`;
-        sub = ng ? `${ng} gesture condition${ng > 1 ? 's' : ''} · show a gesture to the laptop camera · <kbd>Space</kbd> stops` : 'No gesture conditions yet: add them in <b>Step 3 · Conditions</b> (WHEN → a gesture)'; }
+        sub = ng ? `${ng} gesture condition${ng > 1 ? 's' : ''} · show a gesture to the laptop camera · <kbd>Space</kbd> stops` : 'No gesture conditions yet: add them in <b>Step 3 · Conditions</b> (WHEN → a gesture)'; if (z?.k === 'gzone') sub = zEnd() + zIn(); }
       else sub = n ? `${n} condition${n > 1 ? 's' : ''} watching · <kbd>Q</kbd>/<kbd>E</kbd> timed turns` : 'No conditions · <kbd>Q</kbd>/<kbd>E</kbd> timed turns';
     }
     if (q?.cur?.kind === 'wait' || q?.cur?.kind === 'rep') sub = (sub ? sub + ' · ' : '') + `${esc(q.label)}: ${q.cur.kind === 'wait' ? (q.cur.w ? 'waiting' : `waiting ${Math.ceil(Math.max(0, (q.cur.until - now)/1000))} s`) : 'repeating'}`;
@@ -518,7 +522,7 @@ function stepRow(s, path, i, len, inZone, trig){
   if (s.k === 'say') f += `<input class="inp csay" data-path="${path}" data-f="text" maxlength="80" placeholder="What to say, e.g. ${esc(trigger || 'School')} ahead" value="${esc(s.text)}">`;
   if (s.k === 'speed' && !inZone) f += `<small class="hint">your driving speed</small>`;
   if (s.k === 'park') f += `<div class="seg3">${Object.entries({b:'creep back', f:'creep forward', s:'stay still'}).map(([k, v]) => `<button data-dir="${path}" data-v="${k}" class="${(s.dir || 'b') === k ? 'on' : ''}">${v}</button>`).join('')}</div>`;
-  if (A.zone && !(s.k === 'park' && s.dir === 's')) f += `at${numIn(path, 'speed', s.speed, LIMITS.speed, '%')}`;
+  if (A.zone && s.k !== 'gzone' && !(s.k === 'park' && s.dir === 's')) f += `at${numIn(path, 'speed', s.speed, LIMITS.speed, '%')}`;
   let zone = '';
   if (A.zone){
     const subs = s.subs || [];
@@ -529,7 +533,7 @@ function stepRow(s, path, i, len, inZone, trig){
           : s.until === 'sensor' ? endSensorPick(s, path)
           : numIn(path, 'secs', s.secs, LIMITS.zsecs, 's')}
       </div>
-      <div class="czin"><div class="czh">${icon('i-rules')}<b>${s.k === 'park' ? 'Parking rules' : 'Inside this zone'}</b><small>${s.k === 'park' ? (subs.length ? 'these only work while parking. Finish with the <b>Parked!</b> action.' : 'e.g. <b>Back sensor less than 12 cm</b> → <b>Parked!</b> · <b>Right sensor greater than 30 cm</b> → turn right 0.4 s') : subs.length ? 'these only work while the zone is on' : 'e.g. when it sees a turn sign, turn. When it sees a speed sign, change speed.'}</small></div>
+      <div class="czin"><div class="czh">${icon('i-rules')}<b>${s.k === 'park' ? 'Parking rules' : 'Inside this zone'}</b><small>${s.k === 'gzone' ? 'e.g. <b>✋ Open hand</b> → forward · <b>✋ Fist</b> → stop. Keys are off while this zone is on.' : s.k === 'park' ? (subs.length ? 'these only work while parking. Finish with the <b>Parked!</b> action.' : 'e.g. <b>Back sensor less than 12 cm</b> → <b>Parked!</b> · <b>Right sensor greater than 30 cm</b> → turn right 0.4 s') : subs.length ? 'these only work while the zone is on' : 'e.g. when it sees a turn sign, turn. When it sees a speed sign, change speed.'}</small></div>
         ${subs.map((x, j) => subRow(x, `${path}.subs.${j}`)).join('')}
         ${subs.length < MAX_SUBS ? `<button class="cadd sm" data-addsub="${path}">${icon('i-plus')}${s.k === 'park' ? 'Add a parking rule' : 'Add a rule inside this zone'}</button>` : ''}
       </div>
@@ -734,7 +738,8 @@ function rulesEvents(){
     else if (g('[data-add]')){ const p = g('[data-add]').dataset.add; Rules.pick = Rules.pick === p ? null : p; renderRuleEdit(); }
     else if (g('[data-pick]')){
       const b = g('[data-pick]'), list = getPath(b.dataset.list), k = b.dataset.pick, s = newStep(k);
-      if (isG(F) && b.dataset.list === 'acts' && ACT[k].move && canWait(s)){ s.w = 'gone'; s.wmax = 30; }   // a gesture move runs while the gesture is shown
+      const own = getPath(b.dataset.list.replace(/\.?acts$/, ''));
+      if (isG(own) && ACT[k].move && canWait(s)){ s.w = 'gone'; s.wmax = 30; }   // a gesture move runs while the gesture is shown
       if (ACT[k].zone){ const end = Data.real().map(c => c.name).find(o => norm(o) !== norm(F.label) && norm(o).startsWith(norm(F.label)) && /end|over|exit/i.test(o)); if (end) Object.assign(s, {until:'label', endLabel:end}); }
       list.push(s); Rules.pick = null; renderRuleEdit();
     }
@@ -742,7 +747,7 @@ function rulesEvents(){
     else if (g('[data-mv]')){ const b = g('[data-mv]'), [list, i] = parentOf(b.dataset.mv), j = i + +b.dataset.d; if (j >= 0 && j < list.length){ [list[i], list[j]] = [list[j], list[i]]; Rules.pick = null; renderRuleEdit(); } }
     else if (g('[data-wmode]')){ const b = g('[data-wmode]'), st = getPath(b.dataset.wmode); st.w = b.dataset.w; if (st.w === 'see' && !st.wt) st.wt = newTarget(); if (st.w && !st.wmax) st.wmax = 30; renderRuleEdit(); }
     else if (g('[data-until]')){ const b = g('[data-until]'); getPath(b.dataset.until).until = b.dataset.u; renderRuleEdit(); }
-    else if (g('[data-addsub]')){ const p = g('[data-addsub]').dataset.addsub, s = getPath(p); const sens = Prog.d.sensors; (s.subs = s.subs || []).push({id:newId('z'), src:s.k === 'park' && sens.length ? 'us' : 'ai', label:'', s:sens[0]?.id || 'B', cm:s.k === 'park' ? 12 : 20, far:false, acts:[]}); Rules.pick = null; renderRuleEdit(); }
+    else if (g('[data-addsub]')){ const p = g('[data-addsub]').dataset.addsub, s = getPath(p); const sens = Prog.d.sensors; (s.subs = s.subs || []).push({id:newId('z'), src:s.k === 'gzone' ? 'gesture' : s.k === 'park' && sens.length ? 'us' : 'ai', label:'', s:sens[0]?.id || 'B', cm:s.k === 'park' ? 12 : 20, far:false, acts:[]}); Rules.pick = null; renderRuleEdit(); }
     else if (g('[data-subdel]')){ const [list, i] = parentOf(g('[data-subdel]').dataset.subdel); list.splice(i, 1); Rules.pick = null; renderRuleEdit(); }
     else if (g('[data-once]')){ F.once = g('[data-once]').dataset.once === '1'; renderRuleEdit(); }
     else if (g('#rfClose') || g('#rfCancel')){ Rules.form = null; Rules.pick = null; renderRules(); }

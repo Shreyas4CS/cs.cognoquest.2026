@@ -312,7 +312,7 @@ $('#strict').addEventListener('input', e => { S.strict = +e.target.value; setRan
 // drive
 $('#numrow').addEventListener('click', e => { const k = e.target.closest('[data-sp]'); if (k){ S.speed = +k.dataset.sp; saveS(); Drive.update(); } });
 $('#kbd').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g){ e.preventDefault(); Page.set(g.dataset.go); } });
-$('#kbd').addEventListener('pointerdown', e => { const k = e.target.closest('[data-k]'); if (!k) return; e.preventDefault(); if (k.dataset.k === 'stop'){ if (Rules.testing || S.gestureMode) Rules.clear(true); Drive.stopAll(); return; } try { k.setPointerCapture(e.pointerId); } catch {} Drive.press(k.dataset.k, true); });
+$('#kbd').addEventListener('pointerdown', e => { const k = e.target.closest('[data-k]'); if (!k) return; e.preventDefault(); if (k.dataset.k === 'stop'){ if (Rules.testing || gestOn()) Rules.clear(true); Drive.stopAll(); return; } try { k.setPointerCapture(e.pointerId); } catch {} Drive.press(k.dataset.k, true); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => $('#kbd').addEventListener(ev, e => { const k = e.target.closest?.('[data-k]'); if (k && k.dataset.k !== 'stop') Drive.press(k.dataset.k, false); }));
 for (const [id, key, out, fmt] of [['trim', 'trim', 'trimOut', v => (v > 0 ? '+' : '') + v], ['turn', 'turn', 'turnOut', v => v + '%'], ['pwmL', 'pwmL', 'pwmLOut', v => v + '%'], ['pwmR', 'pwmR', 'pwmROut', v => v + '%']]){
   const el = $('#' + id); el.value = S[key]; setRange(el); $('#' + out).textContent = fmt(S[key]);
@@ -333,7 +333,7 @@ document.addEventListener('keydown', e => {
   const d = keyOf(e);
   if (d && Prog.move(d)){ e.preventDefault(); if (!e.repeat) Drive.press(d, true, e.shiftKey); return; }
   if (e.code === 'KeyO' && !e.repeat){ Rules.takeover(); return; }
-  if (e.code === 'Space'){ e.preventDefault(); if (Rules.testing || S.gestureMode) Rules.clear(true); Drive.stopAll(); const s = $('#kbd .space'); s.classList.add('on'); setTimeout(() => s.classList.remove('on'), 200); return; }
+  if (e.code === 'Space'){ e.preventDefault(); if (Rules.testing || gestOn()) Rules.clear(true); Drive.stopAll(); const s = $('#kbd .space'); s.classList.add('on'); setTimeout(() => s.classList.remove('on'), 200); return; }
   if (e.key === 'Shift'){ Drive.shift = true; Drive.update(); return; }
   if (e.repeat) return;
   if (e.code === 'KeyC') Mission.capture(); else if (e.code === 'KeyH') Mission.peek();
