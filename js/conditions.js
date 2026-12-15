@@ -388,7 +388,7 @@ const Rules = {
   },
   endZone(why){
     const z = this.zone; this.zone = null;
-    if (z){ this.log(z.label, `Zone ended (${why})`); toast(`Zone ended · ${why}. You drive again.`, 'ok'); beep(990, .08); setTimeout(() => beep(740, .1), 120); }
+    if (z){ this.log(z.label, `Zone ended (${why})`); toast(z.k === 'gzone' && S.gestureMode ? `Zone ended · ${why}. The Gestures switch (Drive panel) is still ON, so gestures keep driving: switch it off to use the keyboard.` : `Zone ended · ${why}. You drive again.`, z.k === 'gzone' && S.gestureMode ? 'warn' : 'ok'); beep(990, .08); setTimeout(() => beep(740, .1), 120); }
     this.apply();
   },
   /* send what the current state needs to the robot */

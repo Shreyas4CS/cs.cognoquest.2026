@@ -391,7 +391,7 @@ const CodeMode = {
     this.zoneLock = on ? {name:on === true ? 'Autonomous zone' : on, t0:was ? this.zoneLock.t0 : performance.now(), src, gest} : null;
     if (!on) this.cap = 100;
     if (on && !was){ Drive.keys.clear(); Drive.update(); if (!quiet){ toast(src === 'code' ? `${on}: keyboard OFF, ${gest ? 'your hand gestures drive' : 'your code drives'}` : 'Autonomous zone: keyboard locked, your code drives', 'ok'); beep(740, .08); setTimeout(() => beep(990, .1), 120); } }
-    if (!on && was && !quiet){ toast('Zone exit: you can drive again', 'ok'); beep(990, .08); setTimeout(() => beep(740, .1), 120); }
+    if (!on && was && !quiet){ toast(S.gestureMode ? 'Zone exit. The Gestures switch (Drive panel) is still ON, so gestures keep driving: switch it off to use the keyboard' : 'Zone exit: you can drive again', S.gestureMode ? 'warn' : 'ok'); beep(990, .08); setTimeout(() => beep(740, .1), 120); }
     const b = $('#csZoneBan'); if (b){ b.hidden = !this.zoneLock; if (this.zoneLock) b.innerHTML = this.zoneLock.gest ? `${icon('i-hand')}<b>GESTURE ZONE</b><span>keyboard locked · show gestures to the laptop camera · <kbd>Space</kbd> = emergency stop</span>` : `${icon('i-lock')}<b>AUTONOMOUS ZONE</b><span>keyboard locked · your code drives · <kbd>Space</kbd> = emergency stop</span>`; }
     if (typeof Rules !== 'undefined') Rules.renderBar();
   },
