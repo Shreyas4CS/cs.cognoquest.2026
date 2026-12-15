@@ -45,25 +45,37 @@ const edgeLabel = e => { const T = ET[e.type] || ET.path; return [T.sh, e.name, 
 const edgeRule = e => { const T = ET[e.type] || ET.path; return T.speed ? `${T.t}${e.name ? ' “' + e.name + '”' : ''}: ${e.type === 'auto' ? 'the robot drives itself at' : 'speed limit'} ${e.speed || 30}%` : T.control ? `Maze${e.name ? ' “' + e.name + '”' : ''}: ${e.control === 'gesture' ? 'gesture control (your hand drives)' : 'manual control (keyboard)'}` : T.push ? `Move the block from ${e.from || '?'} to ${e.to || '?'}` : `${T.t}: ${T.d}`; };
 
 /* ---------- the map (SVG) ---------- */
+/* inside the point: the name if it is short, else its initials (Hospital → H, City Central → CC) */
+const short = n => { n = String(n || '?').trim(); return n.length <= 2 ? n : n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase(); };
+/* the tag under the point: START / END / the full name */
+const tagOf = n => { const nm = String(n.name || ''), full = nm.length > 2 ? nm : '', k = n.kind === 'start' ? 'START' : n.kind === 'end' ? 'END' : '';
+  const t = [k, full].filter(Boolean).join(' · '); if (!t) return ''; const w = t.length*6.6 + 18;
+  return `<g class="tag" transform="translate(0 48)"><rect x="${-w/2}" y="-11" width="${w}" height="22" rx="11"/><text y="4">${esc(t)}</text></g>`; };
 function arenaMap(m, o = {}){
   const N = Object.fromEntries((m.nodes || []).map(n => [n.id, n])), vis = new Set(o.visited || []);
   let s = `<svg class="amap ${o.cls || ''}" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mission map">
     <defs><pattern id="agrid${o.k || ''}" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(124,92,255,.09)" stroke-width="1.2"/></pattern>
       <radialGradient id="aglow${o.k || ''}"><stop offset="0" stop-color="#FF4F87" stop-opacity=".55"/><stop offset="1" stop-color="#FF4F87" stop-opacity="0"/></radialGradient></defs>
-    <rect class="abg" width="1000" height="560" rx="26" fill="url(#agrid${o.k || ''})"/>`;
+    <rect class="abg" width="1000" height="560" rx="26" fill="url(#agrid${o.k || ''})"/><rect class="abgv" width="1000" height="560" rx="26"/>`;
+  const L = (a, b, c) => `<line class="${c}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
+  for (const e of m.edges || []){                                 // roads first: the dark casing under every road
+    const a = N[e.a], b = N[e.b]; if (a && b) s += L(a, b, 'acase');
+  }
   for (const e of m.edges || []){
     const a = N[e.a], b = N[e.b]; if (!a || !b) continue;
-    const T = ET[e.type] || ET.path, mx = (a.x + b.x)/2, my = (a.y + b.y)/2, lab = edgeLabel(e), w = Math.min(420, lab.length*7.4 + 26), done = vis.has(e.a) && vis.has(e.b);
+    const T = ET[e.type] || ET.path, mx = (a.x + b.x)/2, my = (a.y + b.y)/2, lab = edgeLabel(e), w = Math.min(440, lab.length*7.3 + 46), done = vis.has(e.a) && vis.has(e.b);
+    const ang = Math.atan2(b.y - a.y, b.x - a.x)*180/Math.PI, len = Math.hypot(b.x - a.x, b.y - a.y), ax = a.x + (b.x - a.x)*.78, ay = a.y + (b.y - a.y)*.78;
     s += `<g class="aedge t-${e.type || 'path'} ${o.sel === e.id ? 'sel' : ''} ${o.cur === e.id ? 'cur' : ''} ${done ? 'done' : ''}" data-edge="${e.id}" style="--c:${T.c}">
-      <line class="hit" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/><line class="base" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/><line class="flow" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>
-      ${o.labels === false ? '' : `<g class="chipg" transform="translate(${mx} ${my})"><rect class="chip" x="${-w/2}" y="-14" width="${w}" height="28" rx="14"/><text y="5">${esc(lab)}</text></g>`}</g>`;
+      ${L(a, b, 'hit')}${L(a, b, 'base')}${L(a, b, 'road')}${L(a, b, 'flow')}
+      ${len > 150 ? `<path class="arr" d="M-7 -7 L5 0 L-7 7" transform="translate(${ax} ${ay}) rotate(${ang})"/>` : ''}
+      ${o.labels === false ? '' : `<g class="chipg" transform="translate(${mx} ${my})"><rect class="chip" x="${-w/2}" y="-15" width="${w}" height="30" rx="15"/><circle class="cdot" cx="${-w/2 + 15}" r="10"/><use href="#${T.ic}" class="cico" x="${-w/2 + 8}" y="-7" width="14" height="14"/><text x="12" y="5">${esc(lab)}</text></g>`}</g>`;
   }
   if (o.ghost) s += `<line id="aGhost" class="ghost" x1="${o.ghost.x}" y1="${o.ghost.y}" x2="${o.ghost.x}" y2="${o.ghost.y}"/>`;
   for (const n of m.nodes || []){
     const K = NK[n.kind] || NK.cp;
     s += `<g class="anode k-${n.kind || 'cp'} ${o.sel === n.id || o.link === n.id ? 'sel' : ''} ${vis.has(n.id) ? 'done' : ''} ${o.at === n.id ? 'at' : ''}" data-node="${n.id}" transform="translate(${n.x} ${n.y})" style="--c:${K.c}">
-      <circle class="ring" r="34"/><circle class="dot" r="24"/><text class="nm" y="6">${esc(String(n.name).slice(0, 3))}</text>
-      ${n.kind === 'start' || n.kind === 'end' ? `<text class="kd" y="52">${n.kind === 'start' ? 'START' : 'END'}</text>` : (String(n.name).length > 3 ? `<text class="kd" y="52">${esc(n.name)}</text>` : '')}</g>`;
+      <circle class="ring" r="34"/><circle class="dot" r="24"/><text class="nm" y="6">${esc(short(n.name))}</text>
+      ${tagOf(n)}</g>`;
   }
   if (o.car){ const c = o.car;
     s += `<g class="acar" style="transform:translate(${c.x}px,${c.y}px)"><circle r="46" fill="url(#aglow${o.k || ''})" class="pulse"/><g style="transform:rotate(${c.ang || 0}deg)"><rect x="-22" y="-14" width="44" height="28" rx="9" class="body"/><rect x="-16" y="-19" width="10" height="6" rx="2" class="wh"/><rect x="6" y="-19" width="10" height="6" rx="2" class="wh"/><rect x="-16" y="13" width="10" height="6" rx="2" class="wh"/><rect x="6" y="13" width="10" height="6" rx="2" class="wh"/><path d="M10 -8 L20 0 L10 8 Z" class="nose"/></g></g>`; }
@@ -122,7 +134,7 @@ const ArenaAdmin = {
       <div class="amgrid">${this.missions.map((m, i) => { const z = (m.edges || []).filter(e => e.type && e.type !== 'path').length;
         return `<div class="amcard ${m.active ? 'on' : ''}" style="animation-delay:${i*45}ms"><div class="ammap">${arenaMap(m, {k:'l' + i, labels:false, cls:'mini'})}</div>
           <div class="ambody"><div class="amtop"><b>${esc(m.name || 'Untitled')}</b><button class="toggle ${m.active ? 'on' : ''}" data-aact="${m.id}" role="switch" aria-checked="${m.active ? 'true' : 'false'}" title="Active: codes for this mission work"></button></div>
-          <div class="amchips"><span>${icon('i-clock')}${fmtT(m.limit || 0)}</span><span>${icon('i-pin')}${(m.nodes || []).length} points</span><span>${icon('i-rules')}${z} zone${z === 1 ? '' : 's'}</span><span>${icon('i-trophy')}${m.finishPts || 0} + ${m.cpPts || 0}/cp</span></div>
+          <div class="amchips"><span>${icon('i-clock')}${fmtT(m.limit || 0)}</span><span>${icon('i-pin')}${(m.nodes || []).length} points</span><span>${icon('i-rules')}${z} zone${z === 1 ? '' : 's'}</span><span>${icon('i-trophy')}${m.finishPts || 0} + ${m.cpPts || 0}/cp</span><span>${icon('i-eye')}${+m.showSecs > 0 ? `map ${m.showSecs} s` : 'map always'}</span></div>
           <small class="hint">${m.active ? '<b class="okc">Active</b> · codes start the mission' : 'Not active · a code shows “wait for the organiser”'}</small>
           <div class="row amacts"><button class="btn btn--sm btn--dark" data-aed="${m.id}">${icon('i-edit')}Edit map</button><button class="btn btn--sm" data-apr="${m.id}">${icon('i-print')}QR cards</button><button class="ibtn" data-adup="${m.id}" title="Duplicate">${icon('i-copy')}</button><button class="ibtn danger" data-adel="${m.id}" title="Delete">${icon('i-trash')}</button></div></div></div>`; }).join('')}
         <button class="newm" data-anew><span>${icon('i-plus')}New mission</span></button></div>`;
@@ -229,7 +241,9 @@ const ArenaAdmin = {
         <label class="field">Points for finishing<input class="inp" type="number" data-am="finishPts" min="0" value="${e.finishPts}"></label>
         <label class="field">Points per checkpoint<input class="inp" type="number" data-am="cpPts" min="0" value="${e.cpPts}"></label>
         <label class="field">Points lost per hit<input class="inp" type="number" data-am="hitPts" min="0" value="${e.hitPts}"></label>
+        <label class="field">Map visible to teams (seconds)<input class="inp" type="number" data-am="showSecs" min="0" value="${e.showSecs || 0}" placeholder="0 = always"></label>
       </div>
+      <p class="hint">${+e.showSecs > 0 ? `Teams see the map for <b>${e.showSecs} s</b> after typing the code, then it hides: they must remember the route. It shows again at the end.` : 'Map visible to teams: <b>always</b>. Type a number of seconds to hide it after that time.'}</p>
       <div class="tgrow" style="margin-top:.6rem"><span><b>Active</b><small>Only active missions start when a team types its code.</small></span><button class="toggle ${e.active ? 'on' : ''}" data-amact role="switch"></button></div>
       <div class="asum"><span>${icon('i-pin')}${e.nodes.length} points · ${cps} checkpoint${cps === 1 ? '' : 's'}</span><span>${icon('i-link')}${e.edges.length} lines</span></div>
       <p class="hint">Score = checkpoints × points + finishing points + 1 per 10 s left − hits × points per hit.</p>
@@ -308,7 +322,7 @@ const ArenaAdmin = {
       const T = ce ? ET[ce.type] || ET.path : null, lim = ce && T.speed ? +ce.speed || 30 : null, spd = Math.round(a.speed || 0), over = lim && ce.type !== 'auto' && spd > lim;
       const left = a.status === 'running' ? (m.limit - (Date.now() - (a.startedAt || Date.now()))/1000) : a.remaining;
       const sc = a.status === 'done' ? null : scoreOf(m, {visited:a.visited || [], finished:false});
-      det = `<div class="ldhead"><div><small class="hint">${esc(t.name)} · code <b class="mono">${esc(a.code)}</b></small><h2>${esc(m.name)}</h2></div><span class="lst ${a.status === 'running' ? 'run' : a.status === 'done' ? 'done' : 'as'}">${a.status === 'running' ? 'Running' : a.status === 'done' ? 'Finished' : a.status === 'ready' ? 'Code entered · waiting for START' : 'Code given'}</span></div>
+      det = `<div class="ldhead"><div><small class="hint">${esc(t.name)} · code <b class="mono">${esc(a.code)}</b></small><h2>${esc(m.name)}</h2></div><div class="row" style="gap:.5rem"><span class="lst ${a.status === 'running' ? 'run' : a.status === 'done' ? 'done' : 'as'}">${a.status === 'running' ? 'Running' : a.status === 'done' ? 'Finished' : a.status === 'ready' ? 'Code entered · waiting for START' : 'Code given'}</span>${this.teams.length > 1 ? `<button class="ibtn lfs-only" data-lnext="-1" title="Previous team">${icon('i-chev')}</button><button class="ibtn lfs-only" data-lnext="1" title="Next team">${icon('i-chev')}</button>` : ''}<button class="ibtn" data-lfull title="${document.fullscreenElement ? 'Exit full screen (Esc)' : 'Full screen'}">${icon(document.fullscreenElement ? 'i-x' : 'i-full')}</button></div></div>
         <div class="ldmap">${arenaMap(m, {k:'live', visited:a.visited || [], cur:ce?.id, at:a.node, car:car && (a.status === 'running' || a.status === 'done' || a.status === 'ready') ? car : null})}</div>
         <div class="lstats">
           <div class="lsb ${over ? 'bad' : ''}"><small>Speed now</small><b>${spd}<i>%</i></b><div class="lbar"><i style="width:${clamp(spd, 0, 100)}%"></i>${lim ? `<em style="left:${lim}%"></em>` : ''}</div></div>
@@ -429,7 +443,10 @@ const ArenaAdmin = {
       if (g('[data-lasg]')){ ev.stopPropagation(); const em = g('[data-lasg]').dataset.lasg, a = this.teamAsg(em); if (a && a.status === 'running' && !(await modal({title:'This team is running a mission', text:'A new code stops following the current run.', ok:'New mission'}))) return; if (a && a.status !== 'done') await Cloud.set('assignments', a.id, {status:'cancelled'}); this.assign(em); }
       else if (g('[data-lcancel]')){ ev.stopPropagation(); await Cloud.set('assignments', g('[data-lcancel]').dataset.lcancel, {status:'cancelled'}); toast('Code cancelled'); }
       else if (g('[data-lsel]')){ this.liveSel = g('[data-lsel]').dataset.lsel; this.renderLive(); }
+      else if (g('[data-lfull]')){ const L = $('#aLive'); if (document.fullscreenElement) document.exitFullscreen(); else L.requestFullscreen?.().catch(() => toast('Full screen is not allowed here', 'warn')); }
+      else if (g('[data-lnext]')){ const T = this.teams, i = T.findIndex(t => t.id === this.liveSel); this.liveSel = T[(i + +g('[data-lnext]').dataset.lnext + T.length) % T.length].id; this.renderLive(); }
     });
+    document.addEventListener('fullscreenchange', () => { if (this.tab === 'live'){ $('#aLive').dataset.h = ''; this.renderLive(); } });
     $('#aBoard').addEventListener('click', async ev => {
       const g = s => ev.target.closest(s);
       if (g('[data-bcsv]')){ const r = this.boardRows || []; download('leaderboard.csv', ['rank,team,email,mission,score,checkpoints,hits,points_lost,time_s,finished', ...r.map((x, i) => [i + 1, x.teamName, x.team, x.missionName, x.score, `${x.got}/${x.of}`, x.hits, (x.hits || 0)*(x.hitPts || 0), Math.round(x.time || 0), x.finished ? 'yes' : 'no'].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))].join('\n'), 'text/csv'); }
@@ -548,6 +565,10 @@ const ArenaTeam = {
   async open(code, quiet){
     code = String(code || '').replace(/\D/g, '').slice(0, 4);
     if (code.length !== 4){ if (!quiet) toast('The mission code has 4 digits', 'warn'); return; }
+    if (!quiet && !Data.real().length){
+      if (await modal({title:'Create an object first', text:'Before you open a mission, add at least <b>one object</b> in <b>1 · Collect data</b> (name it and take its photos).', ok:'Go to Collect data', cancel:'Close'})) Page.set('collect');
+      return;
+    }
     const a = await Cloud.get('assignments', code).catch(() => null);
     if (!a || a.status === 'cancelled'){ if (!quiet) toast('That code is not valid. Ask your organiser.', 'bad'); this.close(); return; }
     if (this.user && a.team && a.team !== this.user.email){ if (!quiet) toast('That code is for another team', 'bad'); this.close(); return; }
@@ -559,6 +580,12 @@ const ArenaTeam = {
   /* ---------- the run ---------- */
   armStart(){
     if (!this.m?.active){ toast('This mission is not active yet. Wait for your organiser.', 'warn'); return; }
+    if (Source.kind === 'none'){
+      modal({title:'Turn on the camera', text:'The robot has to <b>see</b> the START QR. Turn on a camera, then press “I\'m ready” again.', ok:'', cancel:'Close',
+        extra:`<div class="row" style="gap:.5rem;margin-top:.4rem"><button class="btn btn--brand" id="mcRob">${icon('i-phone')}Robot camera</button><button class="btn" id="mcLap">${icon('i-laptop')}Laptop camera</button></div>`,
+        onOpen:() => { $('#mcRob').onclick = () => { $('#modal')._close(false); Source.phone(); }; $('#mcLap').onclick = () => { $('#modal')._close(false); Source.laptop(); }; }});
+      return;
+    }
     this.phase = 'start'; this.render(); toast('Find the START QR on the track', 'ok');
   },
   begin(){
@@ -585,6 +612,12 @@ const ArenaTeam = {
     if (mine) Rules.zone = null;
     const to = this.m.nodes.find(n => n.id === this.run?.next);
     Rules.startZone({k, speed:+e.speed || 30, until:'label', endLabel:`checkpoint ${to?.name || 'QR'}`, safe:false, secs:9999, subs:[]}, {id:'arena', label:e.name || ET[e.type].t, min:.7});
+  },
+  /* seconds the team may still look at the map (admin: "Map visible to teams"); Infinity = always */
+  peekLeft(){
+    const m = this.m; if (!m || !(+m.showSecs > 0) || !['ready', 'start', 'run'].includes(this.phase)) return Infinity;
+    const k = 'ar.seen.' + this.code + '.' + m.id; let t = LS.get(k, 0); if (!t){ t = Date.now(); LS.set(k, t); }
+    return m.showSecs - (Date.now() - t)/1000;
   },
   speedNow(){ const c = Rules.seq?.cur, l = c?.kind === 'move' ? c.l : Drive.l, r = c?.kind === 'move' ? c.r : Drive.r; return Math.round((Math.abs(l || 0) + Math.abs(r || 0))/2); },
   tick(){
@@ -658,8 +691,11 @@ const ArenaTeam = {
       const m = this.m, r = this.run, N = Object.fromEntries(m.nodes.map(n => [n.id, n]));
       const car = r ? carPos(m, r) : carPos(m, {}), cur = r?.edge;
       const head = `<div class="arhead"><div class="grow"><small class="hint">CODE <b class="mono">${esc(this.code)}</b> · ${esc(this.team?.name || '')}</small><h3>${esc(m.name)}</h3></div>${this.phase === 'run' ? `<div class="artimer"><small>TIME LEFT</small><b class="mono" id="arT">${fmtT(m.limit - (Date.now() - r.t0)/1000)}</b></div>` : `<span class="tag ${m.active ? 'ok' : 'warn'}">${m.active ? 'Active' : 'Not active yet'}</span>`}</div>`;
-      const map = `<div class="armap">${arenaMap(m, {k:'team', visited:r?.visited || [], cur:cur?.id, at:r?.node, car:this.phase === 'run' || this.phase === 'hits' ? car : null})}</div>`;
-      const legend = `<div class="arlist">${m.edges.filter(e => e.type && e.type !== 'path').map(e => { const T = ET[e.type]; return `<div class="arule ${cur?.id === e.id ? 'now' : ''}" style="--c:${T.c}">${icon(T.ic)}<span><b>${esc(N[e.a]?.name || '?')} → ${esc(N[e.b]?.name || '?')}</b>${esc(edgeRule(e))}${e.note ? ` · <i>${esc(e.note)}</i>` : ''}</span></div>`; }).join('') || '<p class="hint">No special zones on this map: drive the route, scan every checkpoint.</p>'}</div>`;
+      const peek = this.peekLeft(), hidden = peek <= 0;
+      clearTimeout(this.peekT); if (!hidden && isFinite(peek)) this.peekT = setTimeout(() => this.render(), 1000);
+      const map = hidden ? `<div class="armask">${icon('i-eye')}<b>Map hidden</b><span>Your organiser showed it for ${m.showSecs} s. Remember the route!</span></div>`
+        : `${isFinite(peek) ? `<span class="arpeek">${icon('i-clock')}Map hides in ${Math.ceil(peek)} s: remember the route</span>` : ''}<div class="armap">${arenaMap(m, {k:'team', visited:r?.visited || [], cur:cur?.id, at:r?.node, car:this.phase === 'run' || this.phase === 'hits' ? car : null})}</div>`;
+      const legend = hidden ? '' : `<div class="arlist">${m.edges.filter(e => e.type && e.type !== 'path').map(e => { const T = ET[e.type]; return `<div class="arule ${cur?.id === e.id ? 'now' : ''}" style="--c:${T.c}">${icon(T.ic)}<span><b>${esc(N[e.a]?.name || '?')} → ${esc(N[e.b]?.name || '?')}</b>${esc(edgeRule(e))}${e.note ? ` · <i>${esc(e.note)}</i>` : ''}</span></div>`; }).join('') || '<p class="hint">No special zones on this map: drive the route, scan every checkpoint.</p>'}</div>`;
       const facts = `<div class="arfacts"><span>${icon('i-clock')}${fmtT(m.limit)}</span><span>${icon('i-flag')}${m.finishPts} for the END</span><span>${icon('i-pin')}${m.cpPts} per checkpoint</span><span>${icon('i-warn')}−${m.hitPts} per hit</span></div>`;
       if (this.phase === 'ready') h = who + head + map + facts + legend + (m.active ? `<button class="btn btn--grad btn--xl btn--block" data-arstart>${icon('i-play')}I'm ready: find the START QR</button>` : `<div class="arwait">${icon('i-lock')}<span><b>Waiting for the organiser</b><small>This mission is not active yet. It unlocks by itself.</small></span></div>`) + `<button class="btn btn--sm btn--ghost arx" data-arclose>Use another code</button>`;
       else if (this.phase === 'start') h = who + head + `<div class="arscan"><div class="radar">${icon('i-qr')}</div><b>Drive to the START QR</b><p class="hint">The clock starts when the robot camera reads it.</p><button class="btn btn--sm" data-arcancel>Back</button></div>` + map;

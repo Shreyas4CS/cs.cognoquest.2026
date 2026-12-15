@@ -11,7 +11,8 @@ const Page = {
     if (typeof Gest !== 'undefined') Gest.stopRec();
     if (p !== 'mission' && Drive.moving()) Drive.stopAll();
     if (p !== 'calib') Calib.stop(true);
-    const changed = p !== this.cur || force; this.cur = p; LS.set('page', p);
+    const changed = p !== this.cur || force, moved = p !== this.cur; this.cur = p; LS.set('page', p);
+    if (moved && Source.camOff()) toast('Camera turned off · turn it on again with the camera button');
     const ids = {collect:'#pCollect', rules:'#pRules', code:'#pCode', calib:'#pCalib', train:'#pTrain', mission:'#pMission'};
     if (p !== 'mission') Rules.clear(true);
     for (const [k, id] of Object.entries(ids)) $(id).hidden = k !== p;

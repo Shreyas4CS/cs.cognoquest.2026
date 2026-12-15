@@ -335,3 +335,55 @@
 @keyframes arFade{from{opacity:0}to{opacity:1}}
 .gerr{width:100%;padding:.65rem .8rem;border-radius:12px;background:#FFF0F2;border:1px solid #FFC9D2;color:#B4233F!important;font-size:.84rem!important;font-weight:700;margin:0!important}
 .gerr[hidden]{display:none}
+
+/* Live + map editor use the whole width */
+.amain:has(#aLive:not([hidden])),.amain:has(#aArena:not([hidden])){max-width:none}
+.lgrid{grid-template-columns:minmax(260px,320px) minmax(0,1fr)}
+.ldmap .amap{max-height:calc(100vh - 330px);width:auto;max-width:100%;aspect-ratio:1000/560;margin:0 auto}
+.lfs-only{display:none}
+.lfs-only:first-of-type .i{transform:rotate(90deg)}
+.lfs-only + .lfs-only .i{transform:rotate(-90deg)}
+/* full screen live map */
+#aLive:fullscreen{background:var(--bg);padding:1.2rem 1.6rem;overflow:auto}
+#aLive:fullscreen .phead,#aLive:fullscreen .llist{display:none}
+#aLive:fullscreen .lgrid{grid-template-columns:1fr}
+#aLive:fullscreen .ldet{min-height:calc(100vh - 2.4rem);border-radius:24px}
+#aLive:fullscreen .ldhead h2{font-size:2rem}
+#aLive:fullscreen .ldmap .amap{max-height:calc(100vh - 300px)}
+#aLive:fullscreen .lsb b{font-size:2.1rem}
+#aLive:fullscreen .lfs-only{display:inline-grid}
+
+/* ---------- map, polished ---------- */
+.amap{background:radial-gradient(900px 420px at 15% 110%,rgba(16,192,138,.07),transparent 60%),radial-gradient(800px 400px at 100% 0%,rgba(124,92,255,.08),transparent 60%),linear-gradient(160deg,#FCFBFF,#F4F6FF 55%,#FFF8F1)}
+.amap .abgv{fill:none;stroke:rgba(20,27,52,.06);stroke-width:2}
+.amap .acase{stroke:#DDE2F0;stroke-width:30;stroke-linecap:round;fill:none}
+.aedge .base{stroke-width:22;opacity:.16}
+.aedge .road{stroke:#fff;stroke-width:16;stroke-linecap:round;opacity:.95}
+.aedge .flow{stroke-width:6}
+.aedge.t-path .flow{stroke-width:6;stroke-dasharray:1 13}
+.aedge.t-bridge .base{stroke-width:30;opacity:.22}
+.aedge.t-bridge .road{stroke:#FFF3E6}
+.aedge.t-bridge .flow{stroke-dasharray:3 6;stroke-width:14}
+.aedge.done .road{stroke:color-mix(in srgb,var(--c) 18%,#fff)}
+.aedge.cur .road{stroke:color-mix(in srgb,var(--c) 12%,#fff)}
+.aedge .arr{fill:none;stroke:var(--c);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.aedge .chip{stroke-width:2;filter:drop-shadow(0 6px 10px rgba(20,27,52,.14))}
+.aedge .cdot{fill:color-mix(in srgb,var(--c) 15%,#fff)}
+.aedge .cico{color:var(--c);fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.aedge.sel .cdot{fill:rgba(255,255,255,.25)}
+.aedge.sel .cico{color:#fff}
+.anode .dot{stroke-width:6}
+.anode .nm{font-size:18px}
+.anode .tag rect{fill:#fff;stroke:var(--c);stroke-width:1.5;filter:drop-shadow(0 3px 6px rgba(20,27,52,.12))}
+.anode .tag text{font-size:11px;font-weight:800;letter-spacing:.04em;text-anchor:middle;fill:var(--ink)}
+.anode.k-start .tag rect,.anode.k-end .tag rect{fill:var(--c);stroke:none}
+.anode.k-start .tag text,.anode.k-end .tag text{fill:#fff}
+.anode{pointer-events:all}
+.anode .tag{pointer-events:none}
+.amap.mini .anode .tag{display:none}
+/* map hidden for teams after the admin's time */
+.armask{position:relative;display:grid;place-items:center;text-align:center;gap:.4rem;aspect-ratio:1000/560;border-radius:22px;background:repeating-linear-gradient(135deg,#F4F2FF 0 14px,#FBFAFF 14px 28px);border:1.5px dashed #D9D2FF;color:var(--muted);padding:1rem}
+.armask .i{width:40px;height:40px;padding:9px;border-radius:14px;background:var(--violet);color:#fff}
+.armask b{font-family:var(--f-d);font-size:1.15rem;color:var(--ink)}
+.arpeek{display:flex;align-items:center;gap:.5rem;font-size:.8rem;font-weight:800;color:#B5610C;background:#FFF4E5;border:1px solid #FFE0B8;padding:.4rem .75rem;border-radius:99px;justify-self:start}
+.arpeek .i{width:16px;height:16px}

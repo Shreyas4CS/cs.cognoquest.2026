@@ -30,7 +30,7 @@ const Cloud = {
     if (this.ready) return this.ready;
     if (this.cid()) this.gis().catch(() => {});
     this.ready = (async () => {
-      const cfg = window.CQ_FIREBASE || LS.get('cq.fbcfg', null);
+      const cfg = /[?&]local\b/.test(location.search) ? null : (window.CQ_FIREBASE || LS.get('cq.fbcfg', null));   // ?local = demo mode (safe for testing)
       if (cfg && cfg.apiKey && cfg.projectId){
         try {
           if (cfg.databaseURL){                                          // Realtime Database

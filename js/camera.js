@@ -85,6 +85,14 @@ const Source = {
       this.show('none'); toast(this.remote ? 'Camera off · the robot camera is paused, still connected' : 'Camera off');
     } else { this.off = false; this.want === 'phone' ? this.phone() : await this.laptop(); if (this.kind !== 'none') toast('Camera on', 'ok'); }
   },
+  /* quietly off (switching tabs): the laptop camera stops, the robot camera pauses and stays paired */
+  camOff(){
+    if (this.kind === 'none') return false;
+    this.off = true; if (Shoot.on) Shoot.stop();
+    if (this.kind === 'laptop') this.stopLocal();
+    if (this.kind === 'phone') Link.send({t:'camOff'});
+    this.show('none'); return true;
+  },
   stopLocal(){ this.local?.getTracks().forEach(t => t.stop()); this.local = null; },
   async switchCam(){
     if (this.kind === 'phone'){ Link.send({t:'switch'}); return; }
