@@ -1,0 +1,46 @@
+rules_version = '2';
+// Cogno AI-Vision Mission · Arena
+// Paste this in Firebase console → Firestore Database → Rules → Publish.
+// Put the organisers' Gmail addresses (lower case) in isAdmin().
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function email() { return request.auth.token.email.lower(); }
+    function isAdmin() { return signedIn() && email() in ['organiser@gmail.com']; }
+
+    // mission maps: every signed-in team can read them, only admins change them
+    match /arenaMissions/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    // teams: document id = the team's Gmail
+    match /teams/{mail} {
+      allow read: if isAdmin() || (signedIn() && mail == email());
+      allow write: if isAdmin();
+      // a team edits its own profile (name, photo, colour, members, school), nothing else
+      allow create, update: if signedIn() && mail == email()
+        && request.resource.data.keys().hasOnly(['name', 'email', 'code', 'avatar', 'color', 'members', 'school', 'updatedBy', 'updated', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30
+        && (!('avatar' in request.resource.data) || request.resource.data.avatar.size() < 60000);
+    }
+    // 4-digit codes: a team reads and updates only its own code
+    match /assignments/{code} {
+      allow read: if isAdmin() || (signedIn() && resource.data.team == email());
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (signedIn() && resource.data.team == email()
+                     && request.resource.data.team == resource.data.team
+                     && request.resource.data.missionId == resource.data.missionId);
+    }
+    // finished runs (leaderboard): teams add their own result, everybody signed in can read
+    match /results/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.team == email();
+      allow update, delete: if isAdmin();
+    }
+    // who is online
+    match /presence/{mail} {
+      allow read: if isAdmin();
+      allow write: if signedIn() && mail == email();
+    }
+  }
+}

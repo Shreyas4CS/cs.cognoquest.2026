@@ -27,7 +27,7 @@ function buildStart(m, withUrl){
 }
 const Mission = {
   state:'idle', m:null, t0:0, sT0:0, searchSec:0, revealEnd:0, remaining:0, captures:[], peeks:0, peekUntil:0, endQR:false, reason:'', judge:{push:{}}, run:null, tickT:0, lastAuto:0, awaitCP:null,
-  scanning(){ return this.state === 'search' || this.state === 'run'; },
+  scanning(){ return this.state === 'search' || this.state === 'run' || (typeof ArenaTeam !== 'undefined' && ['start', 'run'].includes(ArenaTeam.phase)); },
   start(){
     if (Source.kind === 'none'){ toast('Turn on a camera first', 'warn'); return; }
     if (!Brain.model){ toast('Train the model first (Step 5)', 'warn'); return; }
@@ -71,6 +71,7 @@ const Mission = {
     renderHud();
   },
   onQR(text){
+    if (typeof ArenaTeam !== 'undefined' && ArenaTeam.onQR(text)) return;   // arena missions (START / checkpoints / END)
     const q = parseQR(text);
     if (!q){ if (this.state === 'search') toast('That QR is not a mission card', 'warn'); return; }
     if (q.kind === 'START' && this.state === 'search'){ toast(`START found: mission ${q.id}`, 'ok'); this.begin(q); }

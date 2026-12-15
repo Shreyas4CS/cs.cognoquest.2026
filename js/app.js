@@ -78,10 +78,11 @@ async function hashPw(s){
 }
 const SAMPLE = {id:'M01', title:'City tour', show:20, limit:300, peek:true, cap:'key', steps:[{type:'cap', obj:'Traffic signal'}, {type:'cap', obj:'School'}, {type:'push', from:'Park', to:'City Central'}, {type:'cap', obj:'Hospital'}], rules:['Do not touch the robot during the mission', 'Stay inside the track lines'], route:[{name:'Home', sign:false}, {name:'Red signal', sign:true}, {name:'School zone', sign:true}, {name:'School zone end', sign:true}, {name:'School', sign:false}], url:true};
 const Admin = {
-  missions:LS.get('adm.missions', null) || [SAMPLE], ed:null, edIdx:-1, tab:'missions',
+  missions:LS.get('adm.missions', null) || [], ed:null, edIdx:-1, tab:'arena',
   save(){ LS.set('adm.missions', this.missions); },
   enter(){
-    const has = !!LS.get('adm.hash', null), ok = sessionStorage.getItem('cq.adm') === '1' && has;
+    const has = !!LS.get('adm.hash', null), ok = sessionStorage.getItem('cq.adm') === '1';
+    const g = !!(window.CQ_ADMINS || []).length; $('#admOr').hidden = $('#admGoogle').hidden = !g;
     $('#admLogin').hidden = ok; $('#admApp').hidden = !ok;
     if (!ok){
       $('#admTitle').textContent = has ? 'Admin sign in' : 'Create admin password';
@@ -89,6 +90,12 @@ const Admin = {
       $('#admPw2').hidden = has; $('#admGo').textContent = has ? 'Sign in' : 'Create & sign in'; $('#admPw').value = ''; $('#admPw2').value = '';
       setTimeout(() => $('#admPw').focus(), 50);
     } else this.show(this.tab);
+  },
+  async googleLogin(){
+    const u = await Cloud.signIn(); if (!u) return;
+    const admins = (window.CQ_ADMINS || []).map(x => String(x).trim().toLowerCase());
+    if (!admins.includes(u.email)){ toast(`${u.email} is not an admin Gmail (see CQ_ADMINS in js/firebase-config.js)`, 'bad'); return; }
+    sessionStorage.setItem('cq.adm', '1'); this.enter(); toast(`Signed in as admin: ${u.email}`, 'ok');
   },
   async login(){
     const has = LS.get('adm.hash', null), pw = $('#admPw').value;
@@ -103,7 +110,8 @@ const Admin = {
   show(t){
     this.tab = t;
     $$('.aside [data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === t));
-    for (const s of ['missions', 'objects', 'results', 'settings']) $('#a' + s[0].toUpperCase() + s.slice(1)).hidden = s !== t;
+    for (const s of ['missions', 'objects', 'results', 'settings', 'arena', 'teams', 'live', 'board']) $('#a' + s[0].toUpperCase() + s.slice(1)).hidden = s !== t;
+    if (['arena', 'teams', 'live', 'board'].includes(t)) ArenaAdmin.show(t);
     $('#aEditor').hidden = true;
     if (t === 'missions') this.renderList();
     if (t === 'objects'){ const l = LS.get('adm.objects', []); $('#offTxt').value = l.join('\n'); $('#offCount').textContent = `${l.length} objects`; }
@@ -302,7 +310,7 @@ $('#selCard').addEventListener('change', async e => {
 $('#upFile').onchange = e => Upload.files([...e.target.files]);
 $('#toTrain').onclick = () => Page.set('code');
 $('#toTrain2').onclick = () => Page.set('train');
-rulesEvents(); obsEvents(); codeEvents(); calibEvents(); CodeMode.init(); renderKeys(); GestUI.init();
+rulesEvents(); obsEvents(); codeEvents(); calibEvents(); CodeMode.init(); renderKeys(); GestUI.init(); ArenaAdmin.init(); ArenaTeam.init();
 // train
 $('#trainBtn').onclick = () => Brain.train();
 $('#sendBtn').onclick = () => Brain.send();
@@ -348,6 +356,7 @@ addEventListener('blur', () => { if (Drive.keys.size) Drive.stopAll(); if (Shoot
 document.addEventListener('visibilitychange', () => { if (document.hidden && Drive.moving()) Drive.stopAll(); });
 // admin
 $('#admGo').onclick = () => Admin.login();
+$('#admGoogle').onclick = () => Admin.googleLogin();
 $('#admPw').addEventListener('keydown', e => { if (e.key === 'Enter') ($('#admPw2').hidden ? Admin.login() : $('#admPw2').focus()); });
 $('#admPw2').addEventListener('keydown', e => { if (e.key === 'Enter') Admin.login(); });
 $('#admBack').onclick = $('#admHome').onclick = () => go('home');
