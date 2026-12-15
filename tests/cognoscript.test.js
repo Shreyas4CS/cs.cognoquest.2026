@@ -180,9 +180,9 @@ test('key(), timer(), elapsed() and reset_timer()', () => {
   assert.equal(sim.log.at(-1).vars.laps, 2);
 });
 
-test('repeat is capped at 20', () => {
+test('repeat is capped at 1000', () => {
   const sim = run({ script: 'var n = 0\nvar k = 50\nloop:\n    repeat k:\n        n += 1\n' }, [{ t: 0 }]);
-  assert.equal(sim.log[0].vars.n, 20);
+  assert.equal(sim.log[0].vars.n, 50);
 });
 
 test('speed() keeps the robot going the same way at the new speed', () => {
@@ -247,4 +247,16 @@ test('less indenting: one-line rules and when/do without indents', () => {
   assert.ok(CS.compile('when see(cone) do stop(2)\n', 'rule', o).ok);
   assert.ok(CS.compile('when:\nsee("red light")\ndo:\nstop(2)\nhonk(1)\n', 'rule', o).ok);
   assert.ok(CS.compile('when: see(cone)\ndo:\n    beep(1)\n    forward(40, 2)\n', 'rule', o).ok);
+});
+
+test('repeat with { } and forever', () => {
+  const o = { labels: ['cone'], noVars: true };
+  assert.ok(CS.compile('repeat 3 {\n    forward(50, 1)\n    turn_left(90)\n}\n', 'rule', o).ok);
+  assert.ok(CS.compile('repeat 3 times { forward(50, 1); turn_left(90) }\n', 'rule', o).ok);
+  assert.ok(CS.compile('repeat forever {\n  if sensor("front") < 20 { stop() } else { go }\n}\n', 'rule', { ...o, sensors: ['front'] }).ok);
+  assert.ok(CS.compile('forever {\n    beep(1)\n}\n', 'rule', o).ok);
+  assert.ok(CS.compile('repeat forever:\n    beep(1)\n', 'rule', o).ok);
+  assert.match(CS.compile('repeat 3 {\n    beep(1)\n', 'rule', o).diags[0].msg, /missing its closing }/);
+  assert.match(CS.compile('beep(1) }\n', 'rule', o).diags[0].msg, /has no {/);
+  assert.ok(CS.compile('repeat 200 { beep(1) }\n', 'rule', o).ok);                       // no 20-times limit any more
 });

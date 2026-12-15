@@ -35,7 +35,7 @@ const ACT = {
   parked:{g:'zone', t:'Parked!', sh:'Parked!', ic:'i-check', c:'#08946A', d:'Stops the robot, ends parking mode and shows your parking time.'},
   end:  {g:'zone', t:'End the zone', sh:'End zone', ic:'i-flag', c:'#08946A', d:'For a "zone end" board. Ends any auto or speed zone.'},
   wait: {g:'flow', t:'Wait', sh:'Wait', ic:'i-clock', c:'#636D8C', d:'Waits before the next action. The robot is NOT stopped: you keep driving.', secs:[.5, 9999, .5], def:{secs:2}},
-  repeat:{g:'flow', t:'Repeat the actions above', sh:'Repeat', ic:'i-rot', c:'#636D8C', d:'Runs the actions above it again (since the last Repeat). E.g. a zig-zag.', times:1, def:{times:2}},
+  repeat:{g:'flow', t:'Repeat the actions above', sh:'Repeat', ic:'i-rot', c:'#636D8C', d:'Runs the actions above it again (since the last Repeat), some times or forever. E.g. a zig-zag. Forever keeps going until another condition takes over.', times:1, def:{times:2}},
   ignore:{g:'flow', t:'Ignore it for a while', sh:'Ignore', ic:'i-eye', c:'#636D8C', d:'This condition will not fire again for some seconds, so one sign is not counted twice.', secs:[1, 9999, 1], def:{secs:8}},
   honk: {g:'signal', t:'Honk', sh:'Honk', ic:'i-bell', c:'#E07A1F', d:'Sounds the horn and keeps going.', def:{beeps:2}},
   say:  {g:'signal', t:'Say it', sh:'Say', ic:'i-speak', c:'#E07A1F', d:'The laptop speaks your sentence out loud.', def:{text:''}},
@@ -104,7 +104,7 @@ function stepText(s, b, trig){
     curvel:`${b('curve left')} at ${s.speed}% ${D}`, curver:`${b('curve right')} at ${s.speed}% ${D}`,
     lane:`${b('change lane to the ' + (s.side === 'r' ? 'right' : 'left'))}`, around:`${b('go around it on the ' + (s.side === 'l' ? 'left' : 'right'))}`, dance:b('do a victory dance'),
     faster:`${b('speed up')} by ${s.by}%`, slower:`${b('slow down')} by ${s.by}%`, boost:`${b('boost to ' + s.speed + '%')} ${D}`,
-    wait:`${b('wait')} ${D} (you keep driving)`, repeat:`${b('repeat the actions above')} ${s.times} more time${s.times > 1 ? 's' : ''}`, ignore:`${b('ignore it')} for ${fmtS(s.secs)}`,
+    wait:`${b('wait')} ${D} (you keep driving)`, repeat:s.forever ? `${b('repeat the actions above forever')} (until another condition takes over)` : `${b('repeat the actions above')} ${s.times} more time${s.times > 1 ? 's' : ''}`, ignore:`${b('ignore it')} for ${fmtS(s.secs)}`,
     sound:`${b('play the ' + (SOUNDS[s.snd] || 'chime').toLowerCase())}`, show:`${b('show')} “${esc(s.text || '…')}” on screen`, checkpoint:b('mark a checkpoint')}[s.k];
 }
 function actsText(acts, b, trig){ return acts.length ? acts.map(s => stepText(s, b, trig)).join(', then ') : '<i>nothing yet</i>'; }
@@ -124,7 +124,7 @@ function stepShort(s){
   if (s.k === 'honk') return `Honk ×${s.beeps}${W}`;
   if (s.k === 'faster' || s.k === 'slower') return `${A.sh} ${s.k === 'faster' ? '+' : '−'}${s.by}%`;
   if (s.k === 'boost') return `Boost ${s.speed}%${W || ' · ' + fmtS(s.secs)}`;
-  if (s.k === 'repeat') return `Repeat ×${s.times}`;
+  if (s.k === 'repeat') return s.forever ? 'Repeat forever' : `Repeat ×${s.times}`;
   if (s.k === 'lane' || s.k === 'around') return `${A.sh} ${s.side === 'l' ? 'L' : 'R'}`;
   if (s.k === 'sound') return SOUNDS[s.snd] || 'Sound';
   return A.sh + t;
@@ -185,7 +185,7 @@ const Rules = {
     if (!cur) return;
     const z = this.zone;
     if (z && z.st.until === 'label' && z.st.endLabel && n === norm(z.st.endLabel) && conf >= z.min*.9){ this.handled(cur.name); this.endZone(`${cur.name} seen`); }
-    if (this.seq) return;                                              // finish the running actions first
+    if (this.seq && !this.seq.forever) return;                         // finish the running actions first (a forever loop can be taken over)
     const ready = r => isAI(r) && n === norm(r.label) && this.armed[r.id] !== false && !(r.once && this.done[r.id]) && !(this.cool[r.id] > now);
     const inZone = (this.zone?.subs || []).filter(x => ready(x) && x.acts.length && conf >= this.zone.min);
     if (inZone.length){ this.fire(inZone[0], true); return; }          // a rule inside the zone wins over the normal one
@@ -209,7 +209,7 @@ const Rules = {
       if (seen) this.gone[r.id] = 0; else if (!this.gone[r.id]) this.gone[r.id] = now;
       if (!seen && this.armed[r.id] === false && now - this.gone[r.id] > 1500) this.armed[r.id] = true;   // re-arm once the way is clear
     }
-    if (this.seq) return;
+    if (this.seq && !this.seq.forever) return;
     const ready = r => this.near(r, now) && this.armed[r.id] !== false && !(r.once && this.done[r.id]) && !(this.cool[r.id] > now);
     const z = subs.find(x => isUS(x) && x.acts.length && ready(x));
     if (z){ this.fire(z, true); return; }
@@ -231,7 +231,7 @@ const Rules = {
     const ready = r => isG(r) && n === norm(r.label) && r.acts?.length && this.armed[r.id] !== false && !(r.once && this.done[r.id]) && !(this.cool[r.id] > now);
     /* a new gesture takes over from the actions of the last one (stop → forward right away) */
     if (this.seq?.r && isG(this.seq.r) && norm(this.seq.r.label) !== n && ([...subs, ...this.on()].some(ready))){ const c = this.seq.cur; this.seq = null; if (c?.kind === 'move' && BLE.connected){ BLE.latest = null; BLE.send('S'); } }
-    if (this.seq) return;
+    if (this.seq && !this.seq.forever) return;
     const z = subs.find(ready);
     if (z){ this.fire(z, true); return; }
     for (const r of this.on()) if (ready(r)){ this.fire(r); if (this.seq) return; }
@@ -259,6 +259,7 @@ const Rules = {
   },
   exec(r, sub){
     if (!r.acts?.length){ this.note(r, 'seen, but it has no actions yet', 'warn'); return; }
+    if (this.seq?.forever && this.seq.r !== r){ const c = this.seq.cur; this.log(this.seq.label, 'Forever loop ended: another condition took over'); this.seq = null; if (c?.kind === 'move' && BLE.connected){ BLE.latest = null; BLE.send('S'); } }
     if (this.seq) return;
     const first = r.acts[0], k = first.k;
     this.note(r, `${sub ? 'in zone · ' : ''}${stepShort(first)}${r.acts.length > 1 ? ` +${r.acts.length - 1} more` : ''}`, k === 'stop' || k === 'stopw' ? 'bad' : k === 'slow' || k === 'speed' ? 'warn' : 'ok');
@@ -276,6 +277,10 @@ const Rules = {
       if (A.combo){ q.acts = [...q.acts.slice(0, q.i), ...this.expand(s), ...q.acts.slice(q.i + 1)]; this.log(q.label, A.t); q.i--; continue; }
       if (s.k === 'repeat'){
         q.rep = q.rep || {}; const n = q.rep[q.i] || 0;
+        if (s.forever){ let j = q.i - 1; while (j >= 0 && q.acts[j].k !== 'repeat') j--;
+          const part = q.acts.slice(j + 1, q.i), timed = part.some(x => x.k === '_mv' || ACT[x.k]?.move || ACT[x.k]?.combo || ['stop', 'stopw', 'wait'].includes(x.k) || (canWait(x) && x.w));
+          if (timed){ q.forever = true; q.i = j; } else if (!q.warnedF){ q.warnedF = true; this.log(q.label, 'Repeat forever needs a move, stop or wait above it'); }   // only quick actions: looping them would never pause
+          continue; }   // forever: back to the top of this part (another condition can take over)
         if (n < s.times){ q.rep[q.i] = n + 1; let j = q.i - 1; while (j >= 0 && q.acts[j].k !== 'repeat') j--; this.log(q.label, `Repeat ${n + 1}/${s.times}`); q.i = j; }
         continue;
       }
@@ -496,7 +501,7 @@ const parentOf = p => { const i = p.lastIndexOf('.'); return [getPath(p.slice(0,
 /* safety stop: a tick box (on unless unticked) + the seconds */
 const safeOn = v => v !== false;
 function safeBox(path, onF, secF, on, secs, lim){ return `<label class="csafe ${on ? 'on' : ''}"><input type="checkbox" data-path="${path}" data-f="${onF}" ${on ? 'checked' : ''}><span>safety stop</span></label>${on ? `after${numIn(path, secF, secs, lim, 's')}` : '<small class="hint">off: no time limit</small>'}`; }
-const LIMITS = {cm:[3, 200, 1], speed:[15, 100, 5], beeps:[1, 5, 1], maxSecs:[1, 9999, 1], zsecs:[1, 9999, 1], wmax:[1, 9999, 1], by:[5, 50, 5], times:[1, 10, 1], at:[1, 9999, 1]};
+const LIMITS = {cm:[3, 200, 1], speed:[15, 100, 5], beeps:[1, 5, 1], maxSecs:[1, 9999, 1], zsecs:[1, 9999, 1], wmax:[1, 9999, 1], by:[5, 50, 5], times:[1, 1000, 1], at:[1, 9999, 1]};
 
 function renderRules(){
   const n = Rules.list.length;
@@ -520,7 +525,7 @@ function stepRow(s, path, i, len, inZone, trig){
   if (s.k === 'honk') f += numIn(path, 'beeps', s.beeps, LIMITS.beeps, '×');
   if (A.side) f += `<div class="seg3"><button data-side="${path}" data-v="l" class="${s.side === 'l' ? 'on' : ''}">left</button><button data-side="${path}" data-v="r" class="${s.side === 'r' ? 'on' : ''}">right</button></div>${s.k === 'lane' ? 'drive' : 'side'}`;
   if (A.by) f += numIn(path, 'by', s.by, LIMITS.by, '%');
-  if (A.times) f += numIn(path, 'times', s.times, LIMITS.times, 'more times');
+  if (A.times) f += `<div class="seg3"><button data-rep="${path}" data-v="n" class="${s.forever ? '' : 'on'}">times</button><button data-rep="${path}" data-v="f" class="${s.forever ? 'on' : ''}">forever</button></div>${s.forever ? '<small class="hint">until another condition takes over</small>' : numIn(path, 'times', s.times, LIMITS.times, 'more times')}`;
   if (s.k === 'sound') f += `<select class="inp cobj" data-path="${path}" data-f="snd">${Object.entries(SOUNDS).map(([k, v]) => `<option value="${k}" ${k === s.snd ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="ibtn" data-hear="${s.snd}" title="Listen" aria-label="Listen">${icon('i-play')}</button>`;
   if (s.k === 'show') f += `<input class="inp csay" data-path="${path}" data-f="text" maxlength="40" placeholder="e.g. ${esc(trigger || 'School zone')}!" value="${esc(s.text)}">`;
   if (s.k === 'say') f += `<input class="inp csay" data-path="${path}" data-f="text" maxlength="80" placeholder="What to say, e.g. ${esc(trigger || 'School')} ahead" value="${esc(s.text)}">`;
@@ -735,6 +740,7 @@ function rulesEvents(){
     else if (g('[data-far]')){ const b = g('[data-far]'); getPath(b.dataset.path).far = b.dataset.far === '1'; renderRuleEdit(); }
     else if (g('[data-every]')){ F.every = g('[data-every]').dataset.every === '1'; renderRuleEdit(); }
     else if (g('[data-dir]')){ const b = g('[data-dir]'); getPath(b.dataset.dir).dir = b.dataset.v; renderRuleEdit(); }
+    else if (g('[data-rep]')){ const b = g('[data-rep]'); getPath(b.dataset.rep).forever = b.dataset.v === 'f'; renderRuleEdit(); }
     else if (g('[data-side]')){ const b = g('[data-side]'); getPath(b.dataset.side).side = b.dataset.v; renderRuleEdit(); }
     else if (g('[data-hear]')){ playSound(g('[data-hear]').dataset.hear); }
     else if (g('[data-us]')){ const b = g('[data-us]'); getPath(b.dataset.path).s = b.dataset.us; renderRuleEdit(); }

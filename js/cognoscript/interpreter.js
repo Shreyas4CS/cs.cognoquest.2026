@@ -234,7 +234,9 @@
         case 'Repeat': {
           let k = this.eval(n.count);
           if (typeof k !== 'number') throw new CSRuntimeError(`repeat needs a number, but got ${typeName(k)}`, n.line);
-          k = Math.max(0, Math.min(20, Math.floor(k)));
+          /* forever: the card runs again every tick, so its body runs once now and again and again (checks stay live, moves loop) */
+          if (k === Infinity) { this.execBlock(n.body, ctx); return; }
+          k = Math.max(0, Math.min(1000, Math.floor(k)));
           for (let i = 0; i < k; i++) this.execBlock(n.body, ctx);
           return;
         }

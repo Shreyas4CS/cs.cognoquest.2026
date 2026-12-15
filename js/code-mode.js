@@ -119,7 +119,7 @@ function ruleToCode(r){
       case 'boost': lines.push(`boost(${s.speed || 90}, ${s.secs || 3})`); break;
       case 'slow': lines.push(`slow_for(${s.speed || 40}, ${s.secs || 4})`); break;
       case 'wait': lines.push(`wait(${s.secs || 2})`); break;
-      case 'repeat': { const body = lines.splice(seg); if (body.length) lines.push(`repeat ${(s.times || 1) + 1}:`, ...body.map(l => '    ' + l)); seg = lines.length; continue; }
+      case 'repeat': { const body = lines.splice(seg); if (body.length) lines.push(s.forever ? 'repeat forever {' : `repeat ${(s.times || 1) + 1} {`, ...body.map(l => '    ' + l), '}'); seg = lines.length; continue; }
       case 'ignore': lines.push(`ignore_for(${s.secs || 8})`); break;
       case 'auto': case 'zone': case 'park': {
         const timed = s.until !== 'label', fn = s.k === 'auto' ? 'auto_zone' : s.k === 'zone' ? 'speed_zone' : 'parking_mode';
@@ -168,7 +168,7 @@ const CSEditor = {
   },
   makeCM(host, cm){
     const {state:St, view:V, language:Lg, autocomplete:Ac, lint:Li, commands:Cmd, highlight:H} = cm, CS = window.CognoScript, B = CS.BUILTINS;
-    const KW = new Set(['var', 'if', 'elif', 'else', 'and', 'or', 'not', 'loop', 'repeat', 'when', 'do', 'pass']), ATOM = /^(true|false|null|none)$/i;
+    const KW = new Set(['var', 'if', 'elif', 'else', 'and', 'or', 'not', 'loop', 'repeat', 'forever', 'when', 'do', 'pass']), ATOM = /^(true|false|null|none)$/i;
     const lang = Lg.StreamLanguage.define({
       name:'cognoscript',
       token(s){
@@ -200,7 +200,7 @@ const CSEditor = {
       const call = (name) => (view, c, from, to) => { view.dispatch({changes:{from, to, insert:name + '()'}, selection:{anchor:from + name.length + 1}}); };
       return {from:w.from, validFor:/^\w*$/, options:[
         ...Object.entries(B).map(([k, b]) => ({label:k, type:'function', detail:b.sig, info:b.doc, apply:call(k), boost:b.group === 'Perception' ? 2 : b.group === 'Actions' ? 1 : 0})),
-        ...['if', 'elif', 'else', 'and', 'or', 'not', 'repeat', 'when', 'do', 'true', 'false', 'pass'].map(k => ({label:k, type:'keyword'})),
+        ...['if', 'elif', 'else', 'and', 'or', 'not', 'repeat', 'forever', 'when', 'do', 'true', 'false', 'pass'].map(k => ({label:k, type:'keyword'})),
         ...CodeMode.vars().map(v => ({label:v, type:'variable', detail:'your variable'}))]};
     };
     /* Enter keeps the indent, and adds 4 spaces after a line ending in ':' */
@@ -648,7 +648,10 @@ elif not see("cone") or sensor("front") &lt; 20:
     stop(1)
 else:
     forward()
-repeat 3:              # up to 20 times
+repeat 3 {             # up to 1000 times · or  repeat forever { … }
+    beep(1)
+}
+repeat 3:              # the same, with an indent instead of { }
     beep(1)
 # compare: == != &lt; &gt; &lt;= &gt;=   maths: + - * / %   words: and or not
 # no variables: functions remember things for you (count, between, last_seen, seen_ever, elapsed)

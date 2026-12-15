@@ -3,7 +3,7 @@
   const CS = root.CognoScript = root.CognoScript || {};
   const { CSError } = CS;
 
-  const KEYWORDS = new Set(['var', 'if', 'elif', 'else', 'and', 'or', 'not', 'loop', 'repeat', 'when', 'do', 'pass',
+  const KEYWORDS = new Set(['var', 'if', 'elif', 'else', 'and', 'or', 'not', 'loop', 'repeat', 'forever', 'when', 'do', 'pass',
     'true', 'false', 'True', 'False', 'null', 'None']);
   const OPS = ['===', '==', '!=', '<=', '>=', '+=', '-=', '=', '<', '>', '+', '-', '*', '/', '%', '(', ')', ',', ':'];
 
@@ -11,7 +11,8 @@
   /* Forgiving on purpose: names and words ignore UPPER/lower case (If, IF, Forward, MY_SPEED all work),
      curly quotes pasted from a PDF become normal quotes, and && || ! mean and / or / not. */
   function tokenize(src) {
-    const out = [], stack = [0], alias = new Map(), lines = String(src ?? '').replace(/\r\n?/g, '\n').replace(/[\u201C\u201D\u201E\u2033]/g, '"').replace(/[\u2018\u2019\u2032]/g, "'").replace(/\u00A0/g, ' ').split('\n');
+    const out = [], stack = [0], alias = new Map(); let depth = 0, braceTk = null; const last = () => out[out.length - 1];
+    const lines = String(src ?? '').replace(/\r\n?/g, '\n').replace(/[\u201C\u201D\u201E\u2033]/g, '"').replace(/[\u2018\u2019\u2032]/g, "'").replace(/\u00A0/g, ' ').split('\n');
     let lastLine = 1;
     lines.forEach((text, li) => {
       const line = li + 1;
@@ -20,7 +21,8 @@
       if (i >= text.length || text[i] === '#') return;                    // blank line or only a comment
       lastLine = line;
       if (alias.has(ind)) ind = alias.get(ind);                             // the same odd indent again: same block as before
-      const top = stack[stack.length - 1];
+      const top = depth ? ind : stack[stack.length - 1];                   // inside { } the spaces at the start do not matter
+      if (!depth) {
       if (ind > top) { stack.push(ind); out.push({ t: 'INDENT', v: '', line, col: 1, end: i + 1 }); }
       else if (ind < top) {
         while (stack[stack.length - 1] > ind) { stack.pop(); out.push({ t: 'DEDENT', v: '', line, col: 1, end: i + 1 }); }
@@ -29,10 +31,15 @@
           alias.set(ind, to); ind = to;
         }
       }
+      }
       while (i < text.length) {
         const c = text[i], col = i + 1;
         if (c === ' ' || c === '\t') { i++; continue; }
         if (c === '#') break;
+        /* curly brackets make a block too:  repeat 3 { forward(50, 1); turn_left(90) }   (; = a new line) */
+        if (c === '{') { if (last() && last().t !== 'NEWLINE' && last().t !== 'INDENT' && last().t !== 'DEDENT') out.push({ t: 'NEWLINE', v: '', line, col, end: col }); out.push({ t: 'INDENT', v: '', line, col, end: col + 1 }); if (!depth) braceTk = { line, col }; depth++; i++; continue; }
+        if (c === '}') { if (!depth) throw new CSError('this } has no { before it', line, col, col + 1); if (!['NEWLINE', 'INDENT', 'DEDENT'].includes(last().t)) out.push({ t: 'NEWLINE', v: '', line, col, end: col }); out.push({ t: 'DEDENT', v: '', line, col, end: col + 1 }); depth--; i++; continue; }
+        if (c === ';') { if (last() && !['NEWLINE', 'INDENT', 'DEDENT'].includes(last().t)) out.push({ t: 'NEWLINE', v: '', line, col, end: col + 1 }); i++; continue; }
         if (c === '"' || c === "'") {
           let j = i + 1, s = '';
           while (j < text.length && text[j] !== c) { if (text[j] === '\\' && j + 1 < text.length) { j++; s += text[j] === 'n' ? '\n' : text[j]; } else s += text[j]; j++; }
@@ -59,8 +66,9 @@
         if (op) { out.push({ t: 'OP', v: op === '===' ? '==' : op, line, col, end: col + op.length }); i += op.length; continue; }
         throw new CSError(`"${c}" is not allowed here`, line, col, col + 1);
       }
-      out.push({ t: 'NEWLINE', v: '', line, col: text.length + 1, end: text.length + 2 });
+      if (!['NEWLINE', 'INDENT', 'DEDENT'].includes(last()?.t)) out.push({ t: 'NEWLINE', v: '', line, col: text.length + 1, end: text.length + 2 });
     });
+    if (depth) throw new CSError('a { is missing its closing }', braceTk.line, braceTk.col, braceTk.col + 1);
     while (stack.length > 1) { stack.pop(); out.push({ t: 'DEDENT', v: '', line: lastLine, col: 1, end: 2 }); }
     out.push({ t: 'EOF', v: '', line: lastLine, col: 1, end: 2 });
     return out;

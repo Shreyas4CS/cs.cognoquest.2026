@@ -10,7 +10,7 @@
 
   const BANNED = {
     while: 'while loops are not allowed (the robot could get stuck). Your rules already run about 10 times a second; use repeat N: for a few repeats.',
-    for: 'for loops are not allowed. Use repeat N: (up to 20 times).',
+    for: 'for loops are not allowed. Use repeat 3 { … } or repeat forever { … }.',
     def: 'you cannot make your own functions in CognoScript. Use the built-in ones.',
     function: 'you cannot make your own functions in CognoScript. Use the built-in ones.',
     import: 'import is not allowed in CognoScript.',
@@ -75,8 +75,12 @@
         }
         if (tk.v === 'elif') fail('elif must come right after an if block (at the same indent)');
         if (tk.v === 'else') fail('else must come right after an if or elif block (at the same indent)');
-        if (tk.v === 'repeat') {
-          next(); const count = expr(); expectColon('repeat');
+        if (tk.v === 'repeat' || tk.v === 'forever') {                    // repeat 3 { }  ·  repeat forever { }  ·  forever { }  ·  repeat 3:
+          next(); let count;
+          if (tk.v === 'forever' || is('KW', 'forever')) { if (tk.v === 'repeat') next(); count = { type: 'Lit', v: Infinity, forever: true, line: tk.line, col: tk.col, end: tk.end }; }
+          else { if (is('NEWLINE') || is('OP', ':')) fail('write how many times, e.g. repeat 3 { … }, or repeat forever { … }'); count = expr(); }
+          if (is('NAME', 'times') || is('NAME', 'time')) next();          // repeat 3 times { }
+          expectColon('repeat');
           return { type: 'Repeat', count, body: block('repeat'), line: tk.line };
         }
         if (tk.v === 'pass') { next(); expectEnd(); return { type: 'Pass', line: tk.line }; }
@@ -283,7 +287,7 @@
         } else if (n.type === 'If') { n.branches.forEach(b => { visitE(b.test, 'cond'); visit(b.body, depth + 1); }); visit(n.orelse, depth + 1); }
         else if (n.type === 'Repeat') {
           visitE(n.count);
-          if (n.count.type === 'Lit' && (typeof n.count.v !== 'number' || n.count.v > 20 || n.count.v < 0)) add(n.count, typeof n.count.v !== 'number' ? 'repeat needs a number' : 'repeat can run at most 20 times (it will stop at 20)', typeof n.count.v !== 'number' ? 'error' : 'warning');
+          if (n.count.type === 'Lit' && !n.count.forever && (typeof n.count.v !== 'number' || n.count.v > 1000 || n.count.v < 0)) add(n.count, typeof n.count.v !== 'number' ? 'repeat needs a number, or forever' : 'repeat can run at most 1000 times (it will stop at 1000). For no end, write repeat forever', typeof n.count.v !== 'number' ? 'error' : 'warning');
           visit(n.body, depth + 1);
         } else if (n.type === 'Expr') visitE(n.expr);
       }
