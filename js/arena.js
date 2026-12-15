@@ -40,7 +40,7 @@ const smallPhoto = (file, px = 128) => new Promise((ok, bad) => {
   img.onerror = () => bad(new Error('That file is not a picture')); img.src = URL.createObjectURL(file);
 });
 /* teams written in js/firebase-config.js (CQ_TEAMS) */
-const cfgTeams = () => (window.CQ_TEAMS || []).filter(t => t && t.email).map(t => ({id:String(t.email).trim().toLowerCase(), email:String(t.email).trim().toLowerCase(), name:t.name || t.email, code:t.code || '', cfg:true}));
+const cfgTeams = () => (window.CQ_TEAMS || []).map(t => typeof t === 'string' ? {email:t} : t).filter(t => t && t.email).map(t => ({id:String(t.email).trim().toLowerCase(), email:String(t.email).trim().toLowerCase(), name:t.name || t.email, code:t.code || '', cfg:true}));
 const edgeLabel = e => { const T = ET[e.type] || ET.path; return [T.sh, e.name, T.speed && e.speed ? e.speed + '%' : '', T.control ? (e.control === 'gesture' ? '✋ gesture' : '⌨ manual') : '', T.push ? `${e.from || '?'} → ${e.to || '?'}` : ''].filter(Boolean).join(' · '); };
 const edgeRule = e => { const T = ET[e.type] || ET.path; return T.speed ? `${T.t}${e.name ? ' “' + e.name + '”' : ''}: ${e.type === 'auto' ? 'the robot drives itself at' : 'speed limit'} ${e.speed || 30}%` : T.control ? `Maze${e.name ? ' “' + e.name + '”' : ''}: ${e.control === 'gesture' ? 'gesture control (your hand drives)' : 'manual control (keyboard)'}` : T.push ? `Move the block from ${e.from || '?'} to ${e.to || '?'}` : `${T.t}: ${T.d}`; };
 
