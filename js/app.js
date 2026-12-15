@@ -49,8 +49,8 @@ function renderStepper(){
 function renderNext(){
   const objs = Data.ready().filter(c => !c.bg).length, a = $('#toTrain'), b = $('#toMission');
   a.classList.toggle('dim', objs < 2);
-  a.innerHTML = `<span class="ni">${icon('i-code')}</span><span><b>${objs >= 2 ? 'Next: code your robot' : 'Collect 2+ objects, then code your robot'}</b><small>${objs} object${objs === 1 ? '' : 's'} ready (${MIN_PICS}+ photos each)</small></span><span class="go">Code${icon('i-next')}</span>`;
-  const t2 = $('#toTrain2'); if (t2){ t2.innerHTML = `<span class="ni">${icon('i-brain')}</span><span><b>Next: train the AI</b><small>${Rules.list.length ? `${Rules.list.length} condition${Rules.list.length > 1 ? 's' : ''} set` : 'You can add conditions later too'}</small></span><span class="go">Train${icon('i-next')}</span>`; }
+  a.innerHTML = `<span class="ni">${icon('i-key')}</span><span><b>${objs >= 2 ? 'Next: set up your commands' : 'Collect 2+ objects, then set up your commands'}</b><small>${objs} object${objs === 1 ? '' : 's'} ready (${MIN_PICS}+ photos each)</small></span><span class="go">Commands${icon('i-next')}</span>`;
+  const t2 = $('#toTrain2'); if (t2){ t2.innerHTML = `<span class="ni">${icon('i-brain')}</span><span><b>Next: train the AI</b><small>${Rules.list.length ? `${Rules.list.length} rule${Rules.list.length > 1 ? 's' : ''} set` : 'You can add rules later too'}</small></span><span class="go">Train${icon('i-next')}</span>`; }
   const M = Brain.model; b.classList.toggle('dim', !M);
   b.innerHTML = `<span class="ni">${icon('i-flag')}</span><span><b>${M ? 'Next: start the mission' : 'Train a model first'}</b><small>${M ? 'Drive, find the START QR, capture in order' : 'Then the mission unlocks'}</small></span><span class="go">Mission${icon('i-next')}</span>`;
 }

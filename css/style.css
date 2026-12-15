@@ -1313,3 +1313,38 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
 .csens>label{display:flex;flex-direction:column;gap:.15rem;font-size:.68rem;font-weight:800;color:var(--muted);letter-spacing:.04em}
 .csetup .hint{display:flex;align-items:center;gap:.35rem}.csetup .hint .i{width:15px;height:15px;color:#0EA5B7}
 @media (max-width:560px){.cmdh{display:none}.cmdr{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) 36px}.cmda{display:none}}
+
+/* ===== Collect: compact object list + compact selected card, photos / AI options fold away ===== */
+.olist{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:.4rem}
+.obj{gap:.45rem;padding:.3rem .45rem;border-radius:11px;min-height:0}
+.obj .th{width:28px;height:28px;border-radius:8px}
+.obj .th .i{width:15px;height:15px}
+.obj b{font-size:.8rem}
+.obj small{font-size:.68rem}
+.obj.sel{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 16%,transparent)}
+.selhead{gap:.6rem;padding:.65rem .9rem .2rem}
+.selhead .sw{width:8px;height:28px;border-radius:5px}
+.selhead input{font-size:1.05rem}
+.selhead .ibtn{width:34px;height:34px}
+.capzone{gap:.8rem;padding:.35rem .9rem .6rem}
+.capbtn{width:56px;height:56px;border-width:4px;box-shadow:0 6px 16px -8px var(--c)}
+.capbtn::after{width:38px;height:38px}
+.capinfo b{font-size:1.4rem}
+.capinfo small{font-size:.76rem}
+.selbg{padding:0 .9rem .6rem;font-size:.76rem}
+.seldd{border-top:1px solid var(--line)}
+.seldd>summary{display:flex;align-items:center;gap:.45rem;padding:.55rem .9rem;cursor:pointer;list-style:none;font-weight:800;font-size:.84rem;user-select:none}
+.seldd>summary::-webkit-details-marker{display:none}
+.seldd>summary:hover{background:var(--bg)}
+.seldd>summary .i{width:16px;height:16px;color:var(--muted);flex:none}
+.seldd>summary small{color:var(--muted);font-weight:600;font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.seldd>summary b{font-size:.72rem;padding:.05rem .45rem;border-radius:99px;background:var(--bg2);color:var(--muted)}
+.seldd>summary .i:last-child{margin-left:auto;transition:transform .2s}
+.seldd[open]>summary .i:last-child{transform:rotate(180deg)}
+.seldd .aiopts{padding:.1rem .9rem .8rem}
+.seldd .gallery{padding:.1rem .9rem .8rem;max-height:200px}
+@media (min-width:1000px) and (min-height:560px){
+  #pCollect>#selCard{flex:0 1 auto}
+  #pCollect>.panel:has(#objList){flex:1 1 auto;max-height:none;min-height:7rem}
+}
+@media (max-width:760px){.capbtn{width:56px;height:56px}.capbtn::after{width:38px;height:38px}.capinfo b{font-size:1.4rem}}
