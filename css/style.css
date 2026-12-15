@@ -1357,3 +1357,18 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
   .agrid{grid-template-columns:minmax(0,1.6fr) minmax(560px,1fr)}
   html{font-size:18px}
 }
+
+/* Collect: compact "Gesture + Add" box */
+#pCollect>.panel:has(.gswitch)>.pb{padding:.7rem .85rem!important}
+#pCollect .gswitch{padding:.35rem .55rem;margin-bottom:.5rem;gap:.55rem;border-radius:11px}
+#pCollect .gswitch .gsw-i{width:28px;height:28px;border-radius:8px}
+#pCollect .gswitch .gsw-i .i{width:15px;height:15px}
+#pCollect .gswitch b{font-size:.86rem}
+#pCollect .gswitch small{font-size:.7rem}
+#pCollect .gswitch .toggle{transform:scale(.85)}
+#pCollect .addrow .inp{padding:.5rem .75rem;font-size:.88rem}
+#pCollect .addrow .btn{padding:.5rem .85rem;font-size:.86rem}
+#pCollect .olist{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+#pCollect .panel:has(#objList)>.ph{padding-top:.6rem;padding-bottom:.4rem}
+#pCollect .panel:has(#objList)>.ph h2{font-size:.95rem}
+#pCollect .panel:has(#objList)>.pb{padding-top:.2rem;padding-bottom:.7rem}
