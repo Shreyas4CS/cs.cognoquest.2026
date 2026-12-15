@@ -265,7 +265,7 @@ const ArenaAdmin = {
   renderTeams(){
     const el = $('#aTeams'); if (!el) return;
     const P = Object.fromEntries(this.pres.map(p => [p.id, p]));
-    el.innerHTML = `<div class="phead"><div><span class="k">Admin</span><h1>Teams</h1><p>Add each team with the Gmail it signs in with. When that Gmail signs in, the team sees its name.</p></div><div class="row">${this.modePill()}<span class="tag violet">${this.teams.length} teams</span></div></div>
+    el.innerHTML = `<div class="phead"><div><span class="k">Admin</span><h1>Teams</h1><p>${window.CQ_ONLY_LISTED === false ? 'Add each team with the Gmail it signs in with. When that Gmail signs in, the team sees its name.' : 'Only Gmails written in <b>js/firebase-config.js</b> (CQ_TEAMS, CQ_ADMINS) can sign in. Teams added here show up in Live, but they can only sign in once their Gmail is in CQ_TEAMS too.'}</p></div><div class="row">${this.modePill()}<span class="tag violet">${this.teams.length} teams</span></div></div>
       <div class="panel"><div class="pb" style="padding-top:1.1rem"><div class="tform"><input class="inp" id="tName" maxlength="30" placeholder="Team name, e.g. Robo Rangers"><input class="inp" id="tMail" type="email" maxlength="80" placeholder="Gmail, e.g. rangers@gmail.com"><input class="inp mono" id="tCode" maxlength="8" placeholder="Team code (auto)"><button class="btn btn--brand" id="tAdd">${icon('i-plus')}Add team</button></div></div></div>
       <div class="tgrid">${this.teams.length ? this.teams.map((t, i) => { const on = online(P[t.id]);
         return `<div class="tcard" style="animation-delay:${i*35}ms">${teamAv(t, i, '', on)}

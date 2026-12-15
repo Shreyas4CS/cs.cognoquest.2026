@@ -26,8 +26,8 @@ window.CQ_ADMINS = [
   'shreyas.proddutoori@cognospace.in',
 ];
 
-/* TEAMS: team name + the Gmail the team signs in with. They show in Admin → Teams / Live
-   and the team sees its name after signing in. (Teams can also be added in Admin → Teams.) */
+/* TEAMS: tteam name + the Gmail the team signs in with. They show in Admin → Teams / Live
+   and the team sees its name after signing in. Only Gmails written here (or in CQ_ADMINS) can sign in. */
 window.CQ_TEAMS = [
   // { name: 'Robo Rangers', email: 'roborangers@gmail.com' },
   // { name: 'Tech Titans',  email: 'techtitans@gmail.com' },
