@@ -203,3 +203,33 @@
   .agrid.nocam #pRules.mix .cstools{flex:0 0 auto;height:clamp(190px,30vh,340px)}
   .agrid.nocam #pRules.mix .cstoolsb{flex:1 1 auto;max-height:none;min-height:0;overflow-y:auto}
 }
+
+/* ---------- Rule builder (Code mode): rules list folds into a small bar, console + syntax + functions on the right ---------- */
+#pRules:not(.code):not(.mix) #rFold{display:none}
+#pRules.code #rFoldH,#pRules.mix #rFoldH{cursor:pointer;user-select:none}
+#rFold .i{transition:transform .2s}
+#pRules .rlistp:not(.fold) #rFold .i{transform:rotate(180deg)}
+#pRules.code .rlistp.fold>:not(.ph),#pRules.mix .rlistp.fold>:not(.ph){display:none!important}
+#pRules.code .rlistp.fold,#pRules.mix .rlistp.fold{flex:none!important}
+#pRules.code .rlistp.fold>.ph,#pRules.mix .rlistp.fold>.ph{border-bottom:0}
+.cstools .ph{flex-wrap:wrap;gap:.4rem;padding-top:.7rem;padding-bottom:.7rem}
+.cstools .cstabs button{padding:.35rem .5rem}
+.cstools .ph .r{display:flex;gap:.35rem}
+@media (min-width:1000px) and (min-height:560px){
+  .agrid.nocam #pRules.code>.rside,.agrid.nocam #pRules.mix>.rside{display:flex;flex-direction:column}
+  .agrid.nocam #pRules.code>.rside>.cstools,.agrid.nocam #pRules.mix>.rside>.cstools{flex:1 1 0;height:auto;min-height:240px}
+  .agrid.nocam #pRules.code>.rside>.rlistp:not(.fold),.agrid.nocam #pRules.mix>.rside>.rlistp:not(.fold){flex:1 1 0}
+}
+.cscomp{display:flex;gap:.6rem;align-items:flex-start;width:100%;text-align:left;padding:.7rem .85rem;border-radius:12px;margin-bottom:.6rem;font-size:.84rem;line-height:1.45;font-family:var(--f-b)}
+.cscomp .i{width:20px;height:20px;flex:none;margin-top:1px}
+.cscomp .ct{display:block;font-size:.92rem}
+.cscomp.ok{background:var(--mint-s);color:var(--mint-d);border:1.5px solid color-mix(in srgb,var(--mint) 45%,transparent)}
+.cscomp.bad{background:#FFE9EB;color:#B4162A;border:1.5px solid #F7B5BC;cursor:pointer}
+.cscomp.bad u{font-weight:800}
+.cscomp.idle{background:var(--bg2);color:var(--muted);border:1.5px dashed var(--line)}
+.cshelp{font-size:.8rem;color:var(--muted);line-height:1.5;margin:.1rem 0 .6rem}
+.cshelp code,.cssyn code{font-family:var(--f-m);background:var(--bg2);padding:0 .3rem;border-radius:5px;color:var(--ink)}
+.cssyn{border:1px solid var(--line);border-radius:12px;padding:.6rem .75rem;margin-bottom:.55rem}
+.cssyn b{font-size:.86rem}
+.cssyn p{font-size:.78rem;color:var(--muted);margin:.15rem 0 .4rem;line-height:1.45}
+.cssyn pre{margin:0;background:#1F2540;color:#E6E9F5;border-radius:9px;padding:.5rem .7rem;font-family:var(--f-m);font-size:12px;line-height:1.5;overflow-x:auto}

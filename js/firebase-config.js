@@ -33,6 +33,13 @@ window.CQ_TEAMS = [
   // { name: 'Robo Rangers', email: 'roborangers@gmail.com' },
   // { name: 'Tech Titans',  email: 'techtitans@gmail.com' },
   'rnd@cognospace.in',          // no name yet: just the Gmail (the team sets its name itself)
+  'obaid.md@cognospace.in',
+  'kiran.kesavarapu@cognospace.in',
+  'syed.shajiuddin@cognospace.in',
+  'uday.kiran@cognospace.in',
+  'deepthi.siripuram@cognospace.in',
+  'chandana.battula@cognospace.in',
+  'pradeep.chinthakuntla@cognospace.in',
 ];
 window.CQ_FIREBASE = {
   apiKey: "AIzaSyCVf_kvPjRrATqLxSbDhWUZN1-w9pJZNK4",

@@ -106,7 +106,7 @@
   <header class="lnav" id="lnav"><div>
     <a href="https://www.cognospace.in" target="_blank" rel="noopener"><img data-logo alt="CognoSpace"></a>
     <nav><a href="#how">How it works</a><a href="#mission">The mission</a><a href="#scoring">Scoring</a><a href="#kit">Kit</a><a href="#faq">FAQ</a></nav>
-    <div class="acts"><button class="btn btn--sm btn--ghost" id="hAdmin" aria-label="Admin"><svg class="i"><use href="#i-lock"/></svg><span class="hide-sm">Admin</span></button><button class="btn btn--sm btn--dark" id="hLaunch">Launch<span class="hide-sm">&nbsp;app</span><svg class="i"><use href="#i-next"/></svg></button></div>
+    <div class="acts"><button class="btn btn--sm btn--ghost" id="hAdmin" aria-label="Admin mode" title="Organisers: missions, teams, live map"><svg class="i"><use href="#i-shield"/></svg>Admin<span class="hide-sm">&nbsp;mode</span></button><button class="btn btn--sm btn--dark" id="hLaunch" aria-label="User mode" title="Teams: build, train and drive your robot"><svg class="i"><use href="#i-robot"/></svg>User<span class="hide-sm">&nbsp;mode</span><svg class="i"><use href="#i-next"/></svg></button></div>
   </div></header>
 
   <section class="wrap hero">
@@ -176,7 +176,7 @@
         <ul><li><svg class="i"><use href="#i-check"/></svg>Rotate, flip, mirror, switch camera</li><li><svg class="i"><use href="#i-check"/></svg>Hold to shoot a burst of photos</li><li><svg class="i"><use href="#i-check"/></svg>Saved on your device only</li></ul></div>
       <div class="jcard rv" style="--d:120ms;--c:var(--violet);--cs:var(--violet-s)"><span class="jn">02</span>
         <div class="mock m2" style="--c:var(--violet)"><span class="layer" style="top:26px"><i style="--w:92%;--ld:0s"></i></span><span class="layer" style="top:56px"><i style="--w:78%;--ld:.3s;background:#FF4F87"></i></span><span class="layer" style="top:86px"><i style="--w:96%;--ld:.6s;background:#10C08A"></i></span><span class="layer" style="top:116px"><i style="--w:64%;--ld:.9s;background:#1E9BFF"></i></span></div>
-        <h3>Conditions &amp; train</h3><p>Set what the robot does when it sees a sign (stop at red, auto-drive through a school zone), then train the AI and send it to the robot camera.</p>
+        <h3>Rule builder &amp; train</h3><p>Set what the robot does when it sees a sign (stop at red, auto-drive through a school zone), then train the AI and send it to the robot camera.</p>
         <ul><li><svg class="i"><use href="#i-check"/></svg>If-this-then-that conditions</li><li><svg class="i"><use href="#i-check"/></svg>Accuracy score and mix-ups</li><li><svg class="i"><use href="#i-check"/></svg>Live test on the camera</li><li><svg class="i"><use href="#i-check"/></svg>One tap to send to the robot</li></ul></div>
       <div class="jcard rv" style="--d:240ms;--c:var(--mint);--cs:var(--mint-s)"><span class="jn">03</span>
         <div class="mock m3" style="--c:var(--mint)"><span class="road"></span><span class="car"></span><span class="qr"><i></i></span></div>
@@ -278,11 +278,11 @@
     <nav class="stepper" id="stepper">
       <button class="stp" data-p="collect"><span class="sn">1</span><span><b>Collect<span class="hide-sm"> data</span></b><small id="s1sub">0 objects</small></span></button>
       <span class="sline" id="l1"><i></i></span>
-      <button class="stp" data-p="code"><span class="sn">2</span><span><b>Code</b><small id="s17sub">Not uploaded</small></span></button>
+      <button class="stp" data-p="code"><span class="sn">2</span><span><b><span class="hide-sm">Commands</span><span class="show-sm">Keys</span></b><small id="s17sub">Not uploaded</small></span></button>
       <span class="sline" id="l17"><i></i></span>
       <button class="stp" data-p="calib"><span class="sn">3</span><span><b><span class="hide-sm">Calibrate</span><span class="show-sm">Check</span></b><small id="s25sub">Motors &amp; sensors</small></span></button>
       <span class="sline" id="l25"><i></i></span>
-      <button class="stp" data-p="rules"><span class="sn">4</span><span><b><span class="hide-sm">Conditions</span><span class="show-sm">Rules</span></b><small id="s15sub">None yet</small></span></button>
+      <button class="stp" data-p="rules"><span class="sn">4</span><span><b><span class="hide-sm">Rule builder</span><span class="show-sm">Rules</span></b><small id="s15sub">None yet</small></span></button>
       <span class="sline" id="l15"><i></i></span>
       <button class="stp" data-p="train"><span class="sn">5</span><span><b>Train</b><small id="s2sub">Not trained</small></span></button>
       <span class="sline" id="l2"><i></i></span>
@@ -396,33 +396,33 @@
 
     <!-- ===== 3 CONDITIONS ===== -->
     <aside class="side" id="pRules" hidden>
-      <div class="phead"><div><span class="k">Step 4</span><h1>Conditions</h1><p>When the AI sees something, the robot does what you tell it. Build each condition like a sentence: <b>WHEN</b> it sees… <b>DO</b>…</p></div><div class="csmode" id="csMode" role="tablist"><button data-m="rules"><svg class="i"><use href="#i-rules"/></svg>Rule Builder</button><button data-m="code"><svg class="i"><use href="#i-code"/></svg>Code</button><button data-m="mix"><svg class="i"><use href="#i-sparkle"/></svg>All together</button></div><span class="tag violet" id="rTag">0 conditions</span></div>
+      <div class="phead"><div><span class="k">Step 4</span><h1>Rule builder</h1><p>When the AI sees something, the robot does what you tell it. Build each condition like a sentence: <b>WHEN</b> it sees… <b>DO</b>…</p></div><div class="csmode" id="csMode" role="tablist"><button data-m="rules"><svg class="i"><use href="#i-rules"/></svg>Rule Builder</button><button data-m="code"><svg class="i"><use href="#i-code"/></svg>Code</button><button data-m="mix"><svg class="i"><use href="#i-sparkle"/></svg>All together</button></div><span class="tag violet" id="rTag">0 conditions</span></div>
       <div class="pcol rmain">
       <div class="panel cedit" id="rEdit" hidden></div>
        <div class="panel csedit" id="csEdit">
          <div class="ph"><h2><svg class="i"><use href="#i-code"/></svg><input class="csname" id="csName" maxlength="40" aria-label="Rule name"><span id="csKind"></span></h2><div class="r"><select class="inp cstpl" id="csTpl" aria-label="Templates"><option value="">Templates…</option><option value="traffic">Traffic rules</option><option value="counter">Counter example</option><option value="timers">Timers example</option><option value="gestures">Hand gestures</option></select><button class="btn btn--sm" id="csConv1" hidden><svg class="i"><use href="#i-code"/></svg>Convert to code</button><button class="btn btn--sm btn--dark" id="csSave"><svg class="i"><use href="#i-check"/></svg>Save</button></div></div>
-         <div class="csbar"><button class="btn btn--sm" id="csCheck"><svg class="i"><use href="#i-check"/></svg>Check</button><button class="btn btn--sm" id="csTest"></button><button class="btn btn--sm btn--brand" id="csRun"><svg class="i"><use href="#i-play"/></svg>Run</button><button class="btn btn--sm btn--danger" id="csStop"><svg class="i"><use href="#i-stop"/></svg>Stop</button><span class="csrunst" id="csRunSt"></span><button class="btn btn--sm btn--ghost" id="csConvAll" title="Make code cards from your Rule Builder conditions"><svg class="i"><use href="#i-switch"/></svg>Convert my rules</button></div>
+         <div class="csbar"><button class="btn btn--sm" id="csCheck"><svg class="i"><use href="#i-check"/></svg>Compile</button><button class="btn btn--sm" id="csTest"></button><button class="btn btn--sm btn--brand" id="csRun"><svg class="i"><use href="#i-play"/></svg>Run</button><button class="btn btn--sm btn--danger" id="csStop"><svg class="i"><use href="#i-stop"/></svg>Stop</button><span class="csrunst" id="csRunSt"></span><button class="btn btn--sm btn--ghost" id="csConvAll" title="Make code cards from your Rule Builder conditions"><svg class="i"><use href="#i-switch"/></svg>Convert my rules</button></div>
          <p class="cshint" id="csHint"></p>
          <div class="cscm" id="csCM"><div class="gempty">Loading the code editor…</div></div>
          <div class="csstat" id="csStat"></div>
        </div>
-       <div class="panel cstools"><div class="ph"><div class="cstabs" id="csTabs"><button data-tab="console"><svg class="i"><use href="#i-list"/></svg>Console</button><button data-tab="tick"><svg class="i"><use href="#i-eye"/></svg>Last tick</button><button data-tab="ref"><svg class="i"><use href="#i-sparkle"/></svg>Reference</button></div><div class="r"><button class="btn btn--sm btn--ghost" id="csClear">Clear</button></div></div><div class="pb cstoolsb" id="csToolsBody"></div></div>
 
       <div class="panel" id="rLivePanel"><div class="ph"><h2><svg class="i"><use href="#i-eye"/></svg>Live check</h2></div><div class="pb" id="rLive"></div></div>
       <div class="panel" id="oPanel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Obstacle rules · ultrasonic</h2><div class="r"><span class="tag" id="oOn">0 on</span><button class="ibtn" id="oClose" title="Close" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div></div><div class="pb" id="oBody"></div></div>
       </div>
       <div class="pcol rside">
-      <div class="panel rlistp"><div class="ph"><h2><svg class="i"><use href="#i-rules"/></svg>Your conditions</h2><div class="r"><span class="tag" id="rCount">0 on</span></div></div><div class="pb rlbody"><div class="rlist" id="rList"></div></div><div class="pb cslbody"><div class="cslist" id="csList"></div></div><div class="csfoot"><div class="row"><button class="cadd big" id="csNew"><svg class="i"><use href="#i-plus"/></svg>New code rule</button><button class="cadd" id="csNewFree" title="A rule written as plain if / elif / else code"><svg class="i"><use href="#i-code"/></svg>Free-form</button><button class="ibtn" id="csExport" title="Export all rules (.json)" aria-label="Export all rules"><svg class="i"><use href="#i-down"/></svg></button><button class="ibtn" id="csImport" title="Import rules (.json)" aria-label="Import rules"><svg class="i"><use href="#i-upload"/></svg></button></div></div><div class="rlfoot"><button class="cadd obsbtn" id="oOpen"><svg class="i"><use href="#i-sonar"/></svg>Obstacle conditions<span class="tag" id="oOn2">0 on</span></button><button class="cadd big" id="rNew"><svg class="i"><use href="#i-plus"/></svg>New condition</button></div></div>
+      <div class="panel rlistp"><div class="ph" id="rFoldH"><h2><svg class="i"><use href="#i-rules"/></svg>Your conditions</h2><div class="r"><span class="tag" id="rCount">0 on</span><button class="ibtn" id="rFold" title="Show / hide your rules" aria-label="Show or hide your rules"><svg class="i"><use href="#i-chev"/></svg></button></div></div><div class="pb rlbody"><div class="rlist" id="rList"></div></div><div class="pb cslbody"><div class="cslist" id="csList"></div></div><div class="csfoot"><div class="row"><button class="cadd big" id="csNew"><svg class="i"><use href="#i-plus"/></svg>New code rule</button><button class="cadd" id="csNewFree" title="A rule written as plain if / elif / else code"><svg class="i"><use href="#i-code"/></svg>Free-form</button><button class="ibtn" id="csExport" title="Export all rules (.json)" aria-label="Export all rules"><svg class="i"><use href="#i-down"/></svg></button><button class="ibtn" id="csImport" title="Import rules (.json)" aria-label="Import rules"><svg class="i"><use href="#i-upload"/></svg></button></div></div><div class="rlfoot"><button class="cadd obsbtn" id="oOpen"><svg class="i"><use href="#i-sonar"/></svg>Obstacle conditions<span class="tag" id="oOn2">0 on</span></button><button class="cadd big" id="rNew"><svg class="i"><use href="#i-plus"/></svg>New condition</button></div></div>
+      <div class="panel cstools"><div class="ph"><div class="cstabs" id="csTabs"><button data-tab="console"><svg class="i"><use href="#i-list"/></svg>Console</button><button data-tab="syntax"><svg class="i"><use href="#i-code"/></svg>Syntax</button><button data-tab="fns"><svg class="i"><use href="#i-sparkle"/></svg>Functions</button><button data-tab="tick"><svg class="i"><use href="#i-eye"/></svg>Live tick</button></div><div class="r"><button class="btn btn--sm btn--brand" id="csCompile"><svg class="i"><use href="#i-check"/></svg>Compile code</button><button class="ibtn" id="csClear" title="Clear the console" aria-label="Clear the console"><svg class="i"><use href="#i-trash"/></svg></button></div></div><div class="pb cstoolsb" id="csToolsBody"></div></div>
       </div>
       <button class="nextcta" id="toTrain2"></button>
     </aside>
 
     <!-- ===== 2 CODE ===== -->
     <aside class="side" id="pCode" hidden>
-      <div class="phead"><div><span class="k">Step 2</span><h1>Code your robot</h1><p>Snap blocks together, then upload them to the robot over Bluetooth. The robot keeps your program, even after you switch it off.</p></div><span class="tag violet" id="cTag">Not uploaded</span></div>
+      <div class="phead"><div><span class="k">Step 2</span><h1>Commands</h1><p>Configure your commands for manual control: choose what each key does, set up the robot, then send it over Bluetooth. The robot remembers them, even after you switch it off.</p></div><span class="tag violet" id="cTag">Not uploaded</span></div>
       <div class="panel" id="cRobot"></div>
-      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-code"/></svg>Your program</h2><div class="r"><button class="btn btn--sm btn--ghost" id="cReset">Reset</button></div></div><div class="pb"><div class="bprog" id="cProg"></div></div></div>
-      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-plus"/></svg>Add a block</h2><div class="r"><small class="hint">Drag into your program, or tap</small></div></div><div class="pb"><div class="bpal" id="cPal"></div></div></div>
+      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-key"/></svg>Manual control keys</h2><div class="r"><button class="btn btn--sm btn--ghost" id="cReset">Reset</button></div></div><div class="pb"><div class="cmdl" id="cKeys"></div><div class="cmdadd" id="cPal"></div></div></div>
+      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-gear"/></svg>Robot setup</h2></div><div class="pb csetup" id="cProg"></div></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Sensors live</h2></div><div class="pb" id="cLive"></div></div>
       <button class="nextcta" id="toTrain3"></button>
     </aside>
@@ -438,7 +438,7 @@
         <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-compass"/></svg>Drive straight &amp; turn</h2></div><div class="pb" id="calTune"></div></div>
         <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Ultrasonic sensors</h2></div><div class="pb" id="calSens"></div></div>
       </div>
-      <button class="nextcta" id="toRules4"><span class="ni"><svg class="i"><use href="#i-rules"/></svg></span><span><b>Next: set the conditions</b><small>Your robot is checked and tuned</small></span><span class="go">Conditions<svg class="i"><use href="#i-next"/></svg></span></button>
+      <button class="nextcta" id="toRules4"><span class="ni"><svg class="i"><use href="#i-rules"/></svg></span><span><b>Next: build your rules</b><small>Your robot is checked and tuned</small></span><span class="go">Rule builder<svg class="i"><use href="#i-next"/></svg></span></button>
     </aside>
 
     <!-- ===== 4 TRAIN ===== -->

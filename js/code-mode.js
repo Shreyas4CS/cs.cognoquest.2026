@@ -402,7 +402,7 @@ const CodeMode = {
   onQR(q){
     if (!this.on()){ toast('That is an autonomous zone card: it only works in Code mode', 'warn'); return; }
     const on = q.on !== '0';
-    if (on && !this.running()){ toast('Autonomous zone, but your code is not running (press Run on the Conditions page)', 'warn'); return; }
+    if (on && !this.running()){ toast('Autonomous zone, but your code is not running (press Run on the Rule builder page)', 'warn'); return; }
     this.zone(on ? (q.name || 'Autonomous zone') : false);
   },
 
@@ -419,7 +419,7 @@ const CodeMode = {
     if (this.sel !== id){ const cur = CSEditor.get(); if (this.sel && !this.sel.startsWith('rb:') && cur !== this.saved(this.sel)) this.drafts[this.sel] = cur; }
     this.sel = id; this.renderAll(); if (line) setTimeout(() => CSEditor.goto(line), 30);
   },
-  edited(src){ if (this.sel.startsWith('rb:')) return; if (src === this.saved(this.sel)) delete this.drafts[this.sel]; else this.drafts[this.sel] = src; this.renderList(); this.renderStat(); },
+  edited(src){ if (this.sel.startsWith('rb:')) return; if (src === this.saved(this.sel)) delete this.drafts[this.sel]; else this.drafts[this.sel] = src; this.renderList(); this.renderStat(); if (this.comp && this.tab === 'console') this.renderTools(); },
   save(id = this.sel, quiet){
     if (id.startsWith('rb:')) return;
     if (id === this.sel){ const v = CSEditor.get(); if (v !== this.saved(id)) this.drafts[id] = v; }
@@ -483,12 +483,20 @@ const CodeMode = {
     d.order = [...CodeStore.items().map(x => x.id).filter(x => !ids.includes(x)), ...ids];
     CodeStore.save(); this.open(ids[0]); toast(`${T.name} added: change "object_name"s to your own objects`, 'ok');
   },
+  sig(){ return [...CodeStore.items().filter(x => x.r.on !== false).map(x => x.id), 'default'].map(id => id + '\u0001' + (id === this.sel && CSEditor.view ? CSEditor.get() : this.src(id))).join('\u0002'); },
+  compBanner(){
+    const c = this.comp; if (!c) return `<div class="cscomp idle">${icon('i-check')}<span><b class="ct">Not compiled yet</b>Press <b>Compile code</b> to check all your rules for mistakes.</span></div>`;
+    if (c.sig !== this.sig()) return `<div class="cscomp idle">${icon('i-edit')}<span><b class="ct">Code changed</b>Press <b>Compile code</b> again to check it.</span></div>`;
+    if (c.ok) return `<div class="cscomp ok">${icon('i-check')}<span><b class="ct">No errors · clean code, good to go!</b>${c.n} rule${c.n > 1 ? 's' : ''} compiled${c.warns ? ` · ${c.warns} warning${c.warns > 1 ? 's' : ''} (it still runs)` : ''}${this.dirty() ? ' · remember to <b>Save</b>' : ''}</span></div>`;
+    return `<button class="cscomp bad" data-jump="${esc(c.first.id)}" data-line="${c.first.d.line}">${icon('i-warn')}<span><b class="ct">${c.errs} error${c.errs > 1 ? 's' : ''} · fix before running</b>${esc(this.cardName(c.first.id))}, line ${c.first.d.line}: ${esc(c.first.d.msg)} <u>Show me</u></span></button>`;
+  },
   check(){
     if (this.sel && !this.sel.startsWith('rb:')){ const v = CSEditor.get(); if (v !== this.saved(this.sel)) this.drafts[this.sel] = v; }
     const all = [...CodeStore.items().filter(x => x.r.on !== false).map(x => x.id), 'default'];
     let errs = 0, warns = 0, first = null;
     for (const id of all){ for (const d of this.lint(id)){ if (d.sev === 'error'){ errs++; first = first || {id, d}; } else warns++; } }
-    this.say(errs ? 'error' : 'ok', errs ? `Check: ${errs} problem${errs > 1 ? 's' : ''}${warns ? `, ${warns} warning${warns > 1 ? 's' : ''}` : ''}. First: ${this.cardName(first.id)}, line ${first.d.line}: ${first.d.msg}` : `Check: all ${all.length} cards look good${warns ? ` (${warns} warning${warns > 1 ? 's' : ''})` : ''}${this.dirty() ? '. Remember to Save.' : ''}`);
+    this.comp = {ok:!errs, errs, warns, n:all.length, first, sig:this.sig()};
+    this.say(errs ? 'error' : 'ok', errs ? `Compile: ${errs} problem${errs > 1 ? 's' : ''}${warns ? `, ${warns} warning${warns > 1 ? 's' : ''}` : ''}. First: ${this.cardName(first.id)}, line ${first.d.line}: ${first.d.msg}` : `Compile: all ${all.length} cards look good${warns ? ` (${warns} warning${warns > 1 ? 's' : ''})` : ''}${this.dirty() ? '. Remember to Save.' : ''}`);
     if (first) this.open(first.id, first.d.line); else this.renderAll();
     this.tab = 'console'; this.renderTools();
     return !errs;
@@ -629,39 +637,45 @@ const CodeMode = {
   },
   renderTools(){
     const el = $('#csToolsBody'); if (!el) return;
-    if (this.tab === 'vars') this.tab = 'console';
+    if (this.tab === 'vars') this.tab = 'console'; if (this.tab === 'ref') this.tab = 'fns';
     $$('#csTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     const r = this.last; let h = '';
     if (this.tab === 'console'){
-      h = this.log.length ? this.log.slice(-120).map(l => `<div class="csl ${l.kind}">${l.t ? `<span class="t">${(+l.t).toFixed(1)}s</span>` : '<span class="t"></span>'}${l.card ? `<button class="c" data-jump="${esc(l.card)}" data-line="${l.line || 1}">${esc(this.cardName(l.card))}${l.line ? ':' + l.line : ''}</button>` : ''}<span>${esc(l.text)}</span></div>`).join('') : '<div class="gempty">Messages from <code>print()</code>, warnings and errors show here.</div>';
+      h = this.compBanner() + (this.log.length ? this.log.slice(-120).map(l => `<div class="csl ${l.kind}">${l.t ? `<span class="t">${(+l.t).toFixed(1)}s</span>` : '<span class="t"></span>'}${l.card ? `<button class="c" data-jump="${esc(l.card)}" data-line="${l.line || 1}">${esc(this.cardName(l.card))}${l.line ? ':' + l.line : ''}</button>` : ''}<span>${esc(l.text)}</span></div>`).join('') : '<div class="gempty">Messages from <code>print()</code>, warnings and errors show here.</div>');
     } else if (this.tab === 'tick'){
       h = r && this.rt ? `<div class="cstick">${[...CodeStore.items().filter(x => x.r.on !== false), {id:'default'}].map(it => { const c = r.cards[it.id] || {}, ctrl = r.controller === it.id;
         return `<div class="${ctrl ? 'ctrl' : c.fired ? 'fire' : ''}"><button class="c" data-jump="${esc(it.id)}" data-line="${c.motor?.line || c.lines?.[0] || 1}">${esc(this.cardName(it.id))}</button><span>${ctrl ? `${icon('i-robot')}<b>drives: ${esc(this.cmdText(r.cmd))}</b>` : c.motor ? `wanted ${esc(this.cmdText(c.motor))}, but a higher rule${r.held ? ' (or a timed action)' : ''} wins` : c.fired ? 'condition true · no motor action' : 'not true'}${c.lines?.length ? ` <small class="hint">lines ${c.lines.join(', ')}</small>` : ''}</span></div>`; }).join('')}</div>` : '<div class="gempty">Press <b>Test</b> to see which rule fires each tick, live from the camera (motors stay off).</div>';
+    } else if (this.tab === 'syntax'){
+      const ex = (t, d, c) => `<div class="cssyn"><b>${t}</b><p>${d}</p><pre>${c}</pre></div>`;
+      h = `<p class="cshelp">Your code reads like an English sentence. Indent (4 spaces) the lines that belong to a rule.</p>`
+        + ex('1 · If … do', 'When the condition is true, the robot does the indented line.', `if see("cone"):
+    stop()`)
+        + ex('2 · Otherwise if … / otherwise', '<code>elif</code> = otherwise if, <code>else</code> = otherwise. Only the first true one runs.', `if see("red light"):
+    stop()
+elif see("school zone"):
+    forward(30)
+else:
+    forward()`)
+        + ex('3 · Compare numbers', '<code>==</code> equal · <code>!=</code> not equal · <code>&lt;</code> less · <code>&gt;</code> more · <code>&lt;=</code> <code>&gt;=</code>', `if sensor("front") &lt; 20:
+    stop()`)
+        + ex('4 · Join conditions', '<code>and</code> both true · <code>or</code> one is true · <code>not</code> the opposite', `if see("cone") and confidence("cone") &gt; 0.8:
+    turn_left(90)`)
+        + ex('5 · Repeat', 'Do something many times, or <code>repeat forever</code>.', `repeat 3 {
+    beep(1)
+}`)
+        + ex('6 · Hand gestures', 'Works inside a gesture zone, with the laptop camera.', `if gesture("Fist"):
+    stop()
+elif gesture("Open hand"):
+    forward(50)`)
+        + ex('7 · Notes', 'Anything after <code>#</code> is a note for you. The robot ignores it.', `# slow down near the school
+forward(30)   # 30% speed`)
+        + `<p class="cshelp">Top rule wins: rules run from top to bottom, and the first one that moves the motors drives the robot. There are no variables: functions like <code>count()</code> and <code>elapsed()</code> remember things for you.</p>`;
     } else {
       const B = window.CognoScript.BUILTINS, groups = {};
       for (const [k, b] of Object.entries(B)) (groups[b.group] = groups[b.group] || []).push([k, b]);
-      h = `<details class="csref" open><summary>Syntax</summary><pre>if see("cone") and count("cone") &gt;= 3:
-    turn_left(90)
-elif between("School zone", "School zone end"):
-    forward(30)
-elif not see("cone") or sensor("front") &lt; 20:
-    stop(1)
-else:
-    forward()
-repeat 3 {             # up to 1000 times · or  repeat forever { … }
-    beep(1)
-}
-repeat 3:              # the same, with an indent instead of { }
-    beep(1)
-# compare: == != &lt; &gt; &lt;= &gt;=   maths: + - * / %   words: and or not
-# no variables: functions remember things for you (count, between, last_seen, seen_ever, elapsed)
-# hand gestures (laptop camera, inside gesture_zone()):
-if gesture("Fist"):
-    stop()
-elif gesture("Open hand"):
-    forward(50)</pre></details>`
-        + Object.entries(groups).map(([g, l]) => `<details class="csref" ${g === 'Perception' || g === 'Move' ? 'open' : ''}><summary>${esc(g)}${['Stop', 'Move', 'Speed'].includes(g) ? ' <small class="hint">(motor actions: top rule wins)</small>' : g === 'Zones' ? ' <small class="hint">(auto_zone, parking_mode and gesture_zone turn the keyboard OFF)</small>' : g === 'Gestures' ? ` <small class="hint">(laptop camera · switch on Gesture control${CodeMode.gestures().length ? ` · yours: ${esc(CodeMode.gestures().join(', '))}` : ' · record gestures in Step 1'})</small>` : ''}</summary>${l.map(([k, b]) => `<div class="csfn"><button data-ins="${esc(b.sig)}" title="Insert">${esc(b.sig)}</button><span>${esc(b.doc)}${b.motor ? ' <i class="csb code">motor</i>' : ''}</span></div>`).join('')}</details>`).join('')
-        + `<details class="csref"><summary>Sensors</summary>${Object.entries(CS_SENSORS).map(([k, s]) => `<div class="csfn"><button data-ins='sensor("${k}")'>sensor("${k}")</button><span>${esc(s.doc)}${s.coded() ? '' : ' · <i>not in Code yet</i>'}</span></div>`).join('')}</details>`;
+      h = `<p class="cshelp">Click a function to add it to your code. <i class="csb code">motor</i> = it moves the robot.</p>`
+        + Object.entries(groups).map(([g, l]) => `<details class="csref" ${g === 'Perception' || g === 'Move' ? 'open' : ''}><summary>${esc(g)}${['Stop', 'Move', 'Speed'].includes(g) ? ' <small class="hint">(top rule wins)</small>' : g === 'Zones' ? ' <small class="hint">(auto_zone, parking_mode and gesture_zone turn the keyboard OFF)</small>' : g === 'Gestures' ? ` <small class="hint">(laptop camera${CodeMode.gestures().length ? ` · yours: ${esc(CodeMode.gestures().join(', '))}` : ' · record gestures in Step 1'})</small>` : ''}</summary>${l.map(([k, b]) => `<div class="csfn"><button data-ins="${esc(b.sig)}" title="Insert">${esc(b.sig)}</button><span>${esc(b.doc)}${b.motor ? ' <i class="csb code">motor</i>' : ''}</span></div>`).join('')}</details>`).join('')
+        + `<details class="csref"><summary>Sensors</summary>${Object.entries(CS_SENSORS).map(([k, s]) => `<div class="csfn"><button data-ins='sensor("${k}")'>sensor("${k}")</button><span>${esc(s.doc)}${s.coded() ? '' : ' · <i>not in Step 2 · Commands yet</i>'}</span></div>`).join('')}</details>`;
     }
     if (el.dataset.h !== h){ const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8; el.dataset.h = h; el.innerHTML = h; if (this.tab === 'console' && atEnd) el.scrollTop = el.scrollHeight; }
   },
@@ -670,7 +684,7 @@ elif gesture("Open hand"):
     const r = this.last, live = this.rt && r, z = this.zoneLock;
     const stop = `<button class="btn btn--sm btn--danger" id="csKill">${icon('i-stop')}STOP <kbd>Space</kbd></button>`;
     let cls = 'idle', head, right = '', sub = '';
-    if (!this.armed){ head = `${icon('i-code')}<b>CODE · stopped</b><span>${this.rtErr ? 'fix the error on the Conditions page' : 'it starts again with the next mission'}</span>`; }
+    if (!this.armed){ head = `${icon('i-code')}<b>CODE · stopped</b><span>${this.rtErr ? 'fix the error on the Rule builder page' : 'it starts again with the next mission'}</span>`; }
     else if (!live){ head = `${icon('i-code')}<b>CODE ARMED</b><span>${Mission.state === 'idle' ? 'it drives when the mission starts (or switch on Practise)' : Mission.state === 'reveal' ? 'memorise the mission' : 'starting…'}</span>`; right = (Mission.state === 'idle' ? `<label class="tgl">Practise now<span class="toggle ${S.practice ? 'on' : ''}" id="practT" role="switch"></span></label>` : '') + stop; }
     else {
       const who = r.controller ? this.cardName(r.controller) : '';
@@ -685,7 +699,7 @@ elif gesture("Open hand"):
     const html = `<div class="mb-l">${head}</div>${right ? `<div class="mb-r">${right}</div>` : ''}${sub ? `<div class="mb-s">${sub}</div>` : ''}`;
     if (el.dataset.k !== cls + html){ el.dataset.k = cls + html; el.className = 'panel modebar ' + cls; el.innerHTML = html;
       $('#csKill')?.addEventListener('click', () => this.kill('STOP pressed'));
-      $('#csArm')?.addEventListener('click', () => { const rt = this.makeRt(); if (!rt.ok){ toast('Fix the code first (Conditions page)', 'bad'); return; } this.armed = true; this.renderAll(); Rules.renderBar(); });
+      $('#csArm')?.addEventListener('click', () => { const rt = this.makeRt(); if (!rt.ok){ toast('Fix the code first (Rule builder page)', 'bad'); return; } this.armed = true; this.renderAll(); Rules.renderBar(); });
       $('#practT')?.addEventListener('click', () => { S.practice = !S.practice; saveS(); toast(S.practice ? 'Practice: your code drives while you practise' : 'Practice off', 'ok'); if (!S.practice) this.halt(); el.dataset.k = ''; Rules.renderBar(); }); }
   },
 
@@ -704,7 +718,10 @@ elif gesture("Open hand"):
     window.addEventListener('beforeunload', e => { if (this.dirty()){ e.preventDefault(); e.returnValue = ''; } });
     $('#csMode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b && !b.disabled) this.setMode(b.dataset.m); });
     $('#csSave').onclick = () => this.save();
-    $('#csCheck').onclick = () => this.check();
+    $('#csCheck').onclick = $('#csCompile').onclick = () => this.check();
+    const fold = v => { LS.set('cs.fold', v); $('#pRules .rlistp').classList.toggle('fold', v); };
+    fold(LS.get('cs.fold', true));
+    $('#rFoldH').addEventListener('click', e => { if (!e.target.closest('button:not(#rFold)')) fold(!$('#pRules .rlistp').classList.contains('fold')); });
     $('#csTest').onclick = () => this.test();
     $('#csRun').onclick = () => this.run();
     $('#csStop').onclick = () => this.kill('Stop pressed');
@@ -758,7 +775,7 @@ function renderCsAdmin(){
   const el = $('#sCode'); if (!el) return;
   const c = {...CS_DEF, ...(LS.get('adm.cs', null) || {})};
   el.innerHTML = `<div class="csadm">
-    <label class="csadm-on"><input type="checkbox" data-cs="enabled" ${c.enabled ? 'checked' : ''}><span><b>Allow Code mode</b><small>Teams can write CognoScript rules on the Conditions page</small></span></label>
+    <label class="csadm-on"><input type="checkbox" data-cs="enabled" ${c.enabled ? 'checked' : ''}><span><b>Allow Code mode</b><small>Teams can write CognoScript rules on the Rule builder page</small></span></label>
     <label class="field">Score multiplier for Code mode<input class="inp" type="number" step="0.1" min="1" max="5" data-cs="mult" value="${c.mult}"><small class="hint">Only when the team finishes the mission (END QR) in Code mode</small></label>
     <label class="field">Minimum confidence for see()<input class="inp" type="number" step="0.05" min="0.1" max="0.99" data-cs="minConf" value="${c.minConf}"></label>
     <label class="field">Ticks per second<input class="inp" type="number" step="1" min="2" max="30" data-cs="rate" value="${c.rate}"></label>
