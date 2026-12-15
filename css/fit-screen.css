@@ -64,13 +64,12 @@
 @media (min-width:1181px) and (min-height:560px){
   #vApp .agrid:not(.nocam)>.side{gap:.8rem}
   /* Collect: the selected object and the object list share the height */
-  #pCollect>#selCard{flex:1 1 auto;min-height:0;overflow-y:auto}
-  #pCollect>.panel:has(#objList){flex:0 1 auto;min-height:7.5rem;max-height:30%;overflow-y:auto}
-  #pCollect>.nextcta{flex:none;margin-top:auto}
+  /* Collect: the camera stays put; the whole right column scrolls (no small scroll boxes inside) */
+  #pCollect>*{flex:none}
   /* Mission: status on top, the drive panel takes what is left */
   /* Mission: Drive is always fully visible; a long mission card scrolls inside itself */
   #pMission>#modeBar,#pMission>.phead,#pMission>#drivePanel{flex:none}
-  #pMission>#mBox{flex:0 1 auto;min-height:0;overflow-y:auto}
+  #pMission>#mBox{flex:none}
 }
 
 /* shorter laptop screens (e.g. 1366 × 768): tighter Mission checklist */

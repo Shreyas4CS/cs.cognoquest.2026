@@ -44,7 +44,7 @@
 
 /* page layout: robot bar on top, motors left, tuning + sensors right, Next at the bottom */
 @media (min-width:1000px){
-  .agrid.nocam #pCalib{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:1rem 1.2rem;max-width:1500px;width:100%;margin:0 auto}
+  .agrid.nocam #pCalib{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:1rem 1.2rem;max-width:none;width:100%;margin:0 auto}
   .agrid.nocam #pCalib>.phead,.agrid.nocam #pCalib>#calRobot,.agrid.nocam #pCalib>.nextcta{grid-column:1/-1}
   .agrid.nocam #pCalib>.pcol{display:flex;flex-direction:column;gap:1rem;min-width:0}
 }

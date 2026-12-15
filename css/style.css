@@ -212,7 +212,7 @@ kbd{font-family:var(--f-m);font-size:.72rem;font-weight:700;background:#fff;bord
 
 /* ================= TEAM APP ================= */
 .ahead{position:sticky;top:0;z-index:40;height:var(--hh);background:rgba(255,255,255,.86);backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid var(--line)}
-.ahead>div{height:100%;max-width:1560px;margin:0 auto;padding:0 1.1rem;display:flex;align-items:center;gap:1rem}
+.ahead>div{height:100%;max-width:none;margin:0 auto;padding:0 1.1rem;display:flex;align-items:center;gap:1rem}
 .ahead .logo{height:36px;cursor:pointer;display:block}
 .stepper{display:flex;align-items:center;gap:.35rem;margin:0 auto;background:var(--bg2);border-radius:18px;padding:5px}
 .stp{display:flex;align-items:center;gap:.6rem;padding:.42rem .9rem .42rem .45rem;border-radius:14px;transition:background .25s,box-shadow .25s;text-align:left}
@@ -236,7 +236,7 @@ kbd{font-family:var(--f-m);font-size:.72rem;font-weight:700;background:#fff;bord
 .htimer{font-family:var(--f-m);font-size:1rem;background:var(--ink);color:#fff;border-color:var(--ink)}
 .htimer.low{background:var(--red);border-color:var(--red);animation:blink 1s infinite}
 
-.agrid{max-width:1560px;margin:0 auto;padding:1.1rem;display:grid;grid-template-columns:minmax(0,1.32fr) minmax(370px,1fr);gap:1.1rem;align-items:start}
+.agrid{max-width:none;margin:0 auto;padding:1.1rem;display:grid;grid-template-columns:minmax(0,1.32fr) minmax(370px,1fr);gap:1.1rem;align-items:start}
 .stagecol{position:sticky;top:calc(var(--hh) + 1.1rem)}
 .stage{position:relative;aspect-ratio:4/3;border-radius:26px;overflow:hidden;background:#0D1326;box-shadow:var(--sh2)}
 .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -328,7 +328,7 @@ select.inp{cursor:pointer}
 .offl{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.7rem;max-height:96px;overflow:auto}
 .offl button{font-size:.76rem;font-weight:700;padding:.3rem .6rem;border-radius:99px;background:var(--bg2);color:var(--ink2);border:1px dashed #C9D1E8;transition:.15s}
 .offl button:hover{background:var(--brand-s);border-color:var(--brand-m);color:var(--brand-d)}
-.olist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.55rem;max-height:330px;overflow:auto;padding:.2rem}
+.olist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.55rem;padding:.2rem}
 .obj{--c:#999;position:relative;display:flex;align-items:center;gap:.55rem;padding:.5rem;border-radius:14px;border:1.5px solid var(--line);background:#fff;text-align:left;transition:.2s;animation:rise .35s both;min-width:0}
 .obj:hover{border-color:#D1D8EC;transform:translateY(-1px)}
 .obj.sel{border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 16%,transparent)}
@@ -1189,14 +1189,14 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
 .agrid.nocam{grid-template-columns:minmax(0,1fr)}
 .agrid.nocam .stagecol,.agrid.nocam .stage,.agrid.nocam .toolbar{display:none!important}
 @media (min-width:1000px){
-  .agrid.nocam #pCode{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);align-content:start;align-items:start;gap:1rem 1.2rem;max-width:1500px;width:100%;margin:0 auto}
+  .agrid.nocam #pCode{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);align-content:start;align-items:start;gap:1rem 1.2rem;max-width:none;width:100%;margin:0 auto}
   .agrid.nocam #pCode>*{min-width:0}
   .agrid.nocam #pCode>.phead,.agrid.nocam #pCode>#cRobot,.agrid.nocam #pCode>.nextcta{grid-column:1/-1}
   .agrid.nocam #pCode>:nth-child(3){grid-column:1;grid-row:span 2}
   .agrid.nocam #pCode>:nth-child(n+4):not(.nextcta){grid-column:2}
   .agrid.nocam #pCode>:nth-child(4){position:sticky;top:0;z-index:5}
   .agrid.nocam .bprog{min-height:420px}
-  .agrid.nocam #pRules,.agrid.nocam #pTrain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:1rem 1.2rem;max-width:1500px;width:100%;margin:0 auto}
+  .agrid.nocam #pRules,.agrid.nocam #pTrain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:1rem 1.2rem;max-width:none;width:100%;margin:0 auto}
   .agrid.nocam #pRules>.phead,.agrid.nocam #pTrain>.phead,.agrid.nocam #pRules>.nextcta,.agrid.nocam #pTrain>.nextcta{grid-column:1/-1}
 }
 /* two-column groups inside Conditions / Train (stack on small screens) */
@@ -1344,7 +1344,16 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
 .seldd .aiopts{padding:.1rem .9rem .8rem}
 .seldd .gallery{padding:.1rem .9rem .8rem;max-height:200px}
 @media (min-width:1000px) and (min-height:560px){
-  #pCollect>#selCard{flex:0 1 auto}
-  #pCollect>.panel:has(#objList){flex:1 1 auto;max-height:none;min-height:7rem}
+  #pCollect>#selCard,#pCollect>.panel:has(#objList){flex:none;max-height:none;overflow:visible}
 }
 @media (max-width:760px){.capbtn{width:56px;height:56px}.capbtn::after{width:38px;height:38px}.capinfo b{font-size:1.4rem}}
+
+/* fill the whole screen on any monitor: no centred max-width, columns grow with the screen */
+@media (min-width:1700px){
+  .agrid{grid-template-columns:minmax(0,1.45fr) minmax(440px,1fr);gap:1.4rem;padding-left:1.4rem;padding-right:1.4rem}
+  .ahead>div{padding:0 1.4rem}
+}
+@media (min-width:2400px){
+  .agrid{grid-template-columns:minmax(0,1.6fr) minmax(560px,1fr)}
+  html{font-size:18px}
+}
