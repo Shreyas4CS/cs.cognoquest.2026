@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F5821F">
+<title>Cogno AI-Vision Mission · CognoSpace</title>
+<meta name="description" content="Collect data, train an AI, then drive your robot through a QR mission. A phone on the robot streams to the master laptop over Wi-Fi, the ESP32 drives over Bluetooth. By CognoSpace for CognoQuest.">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAKNGlDQ1BJQ0MgUHJvZmlsZQAAeJydU2dYVNcW3ffe6YU2wwhIGXqTLjCA1KEXKSJNFIaZAYYyjMMMCHZFVDCiqEixIlERA0YjILEiioWgYK8BCSJKDEYRFUu+ke9LfHl57+Vl/bh3ffvsfc7Za+0DQAsMFYlzUBWAbLFMGhXgw46LT2ATuwEFMhDADoDHz5WEzfKPBgAI8uOyc6MCfOBf8PomIIr/NavACDYb/j+o8iVSGQASAQAOAmEuHwApAoCsfJlEER8FAGZKpoKjOAWXxsUnAKAaCp42yad9zpnkXgouyBYLAFDFnSWCbIGCdwDAmjy5UACAhQJAcZ5ImA+AXQcAoyx5tggAe6OozRbycgFwNEVcJuSnA+BsAYAmjY7iAuBmAJBoaV/wlC+4TLhApmiKmyMpkIrS0mVsM745287FhcMOFOZnCWUyqwgeP5MnFbC5OdkSnrgAYLLnz1BTaMsO8uM62bk4OVnZW9t9IdR/XfybUHg7yV5GfvYMYXX9EfurvJxaAM4YALbhj1hKFUDLKgCNu3/EjHYBKBcBNF/5oh+WYl7SZTKJq41Nfn6+tUjIt1YI+jv+Z8LfwBfnWSu2+10etq8wlSfPkrEVuvFzsnLkUnauhMcXsq3+PMT/uPCv7zEtSpgqlArFfCE7RiTMF4nT2NwcsUAkE+WI2SLxfzLxH5b9CZNzDQCMuo/ATLIGlStMwH7uAhyDCljiDoXrv/sWSo4BxcuL1RuanPvPQP59V7RM8ckVpX2u40ZFs/lyad7kmuJZAh4ooAxM0ARdMAQzsAJ7cAY38AI/CIZwiIZ4mAd8SIdskEI+LILlUAylsAG2QDXshDqoh0Y4DC1wHM7AebgMV+EG3IM+GIRnMAqvYQJBECJCRxiIJqKHGCOWiD3CQTwQPyQUiULikWQkDREjcmQRshIpRcqRamQ3Uo98ixxDziAXkR7kDtKPDCO/Iu9QDKWhTFQHNUFtUA7qjYag0ehcNA2djxaiReh6tBKtRQ+izegZ9DJ6A+1Dn6FjGGBUjIXpY1YYB+Ni4VgClopJsSVYCVaB1WKNWBvWiV3D+rAR7C2OgGPg2DgrnBsuEDcbx8fNxy3BrcNV4/bjmnEduGu4ftwo7iOejtfGW+Jd8UH4OHwaPh9fjK/A78UfxZ/D38AP4l8TCAQWwZTgTAgkxBMyCAsJ6wjbCU2E04QewgBhjEgkahItie7EcCKPKCMWE6uIB4mniL3EQeIbEpWkR7In+ZMSSGLSClIF6QDpJKmXNESaIKuQjcmu5HCygFxALiPXkdvIV8iD5AmKKsWU4k6JpmRQllMqKY2Uc5T7lJdUKtWA6kKNpIqoy6iV1EPUC9R+6luaGs2CxqUl0uS09bR9tNO0O7SXdDrdhO5FT6DL6Ovp9fSz9If0N0oMJWulICWB0lKlGqVmpV6l58pkZWNlb+V5yoXKFcpHlK8oj6iQVUxUuCo8lSUqNSrHVG6pjKkyVO1Uw1WzVdepHlC9qPpEjahmouanJlArUtujdlZtgIExDBlcBp+xklHHOMcYZBKYpswgZgazlPkNs5s5qq6mPl09Rn2Beo36CfU+FsYyYQWxslhlrMOsm6x3U3SmeE8RTlk7pXFK75RxjakaXhpCjRKNJo0bGu802Zp+mpmaGzVbNB9o4bQstCK18rV2aJ3TGpnKnOo2lT+1ZOrhqXe1UW0L7Sjthdp7tLu0x3R0dQJ0JDpVOmd1RnRZul66GbqbdU/qDusx9Dz0RHqb9U7pPWWrs73ZWexKdgd7VF9bP1Bfrr9bv1t/wsDUYLbBCoMmgweGFEOOYarhZsN2w1EjPaMwo0VGDUZ3jcnGHON0463GncbjJqYmsSarTVpMnphqmAaZFpo2mN43o5t5ms03qzW7bk4w55hnmm83v2qBWjhapFvUWFyxRC2dLEWW2y17puGnuUwTT6uddsuKZuVtlWfVYNVvzbIOtV5h3WL93MbIJsFmo02nzUdbR9ss2zrbe3ZqdsF2K+za7H61t7Dn29fYX3egO/g7LHVodXgx3XK6cPqO6bcdGY5hjqsd2x0/ODk7SZ0anYadjZyTnbc53+IwORGcdZwLLngXH5elLsdd3ro6ucpcD7v+4mbllul2wO3JDNMZwhl1MwbcDdx57rvd+zzYHskeuzz6PPU9eZ61no+8DL0EXnu9hrzNvTO8D3o/97H1kfoc9RnnunIXc0/7Yr4BviW+3X5qfrP9qv0e+hv4p/k3+I8GOAYsDDgdiA8MCdwYeCtIJ4gfVB80GuwcvDi4I4QWMiukOuRRqEWoNLQtDA0LDtsUdn+m8UzxzJZwCA8K3xT+IMI0Yn7E95GEyIjImsjHUXZRi6I6ZzFmJc06MOt1tE90WfS92Waz5bPbY5RjEmPqY8ZjfWPLY/vibOIWx12O14oXxbcmEBNiEvYmjM3xm7NlzmCiY2Jx4s25pnMXzL04T2te1rwTScpJvKQjyfjk2OQDye954bxa3lhKUMq2lFE+l7+V/0zgJdgsGBa6C8uFQ6nuqeWpT9Lc0zalDad7plekj4i4omrRi4zAjJ0Z45nhmfsyP2XFZjVlk7KTs4+J1cSZ4o4c3ZwFOT0SS0mxpG++6/wt80elIdK9uUju3NxWGVMmkXXJzeSr5P15Hnk1eW/yY/KPLFBdIF7QVWBRsLZgqNC/8OuFuIX8he2L9BctX9S/2Hvx7iXIkpQl7UsNlxYtHVwWsGz/csryzOU/rLBdUb7i1crYlW1FOkXLigZWBaxqKFYqlhbfWu22euca3BrRmu61Dmur1n4sEZRcKrUtrSh9v46/7tJXdl9VfvVpfer67jKnsh0bCBvEG25u9Ny4v1y1vLB8YFPYpubN7M0lm19tSdpysWJ6xc6tlK3yrX2VoZWtVUZVG6reV6dX36jxqWnapr1t7bbx7YLtvTu8djTu1NlZuvPdLtGu27sDdjfXmtRW7CHsydvzuC6mrvNrztf1e7X2lu79sE+8r29/1P6Oeuf6+gPaB8oa0AZ5w/DBxINXv/H9prXRqnF3E6up9BAckh96+m3ytzcPhxxuP8I50vid8XfbjjKOljQjzQXNoy3pLX2t8a09x4KPtbe5tR393vr7fcf1j9ecUD9RdpJysujkp1OFp8ZOS06PnEk7M9Ce1H7vbNzZ6x2RHd3nQs5dOO9//mynd+epC+4Xjl90vXjsEudSy2Wny81djl1Hf3D84Wi3U3fzFecrrVddrrb1zOg52evZe+aa77Xz14OuX74x80bPzdk3b99KvNV3W3D7yZ2sOy/u5t2duLfsPv5+yQOVBxUPtR/W/mj+Y1OfU9+Jft/+rkezHt0b4A88+yn3p/eDRY/pjyuG9Ibqn9g/OT7sP3z16Zyng88kzyZGin9W/Xnbc7Pn3/3i9UvXaNzo4Avpi0+/rnup+XLfq+mv2scixh6+zn49MV7yRvPN/rect53vYt8NTeS/J76v/GD+oe1jyMf7n7I/ffoN94Tz+5lGCeEAADBUSURBVHja3Z13uFTltf8/6313mTmNfgREUFTEGrEbS9BYEkwxKpqi6Y1UC8SYXAWSaIo9iTdVTUyixsQkei03lkSCETQRFKQoFkCkt3M458zM3vt91++P2TMcECkH9N77288zDzDnMLP3Wu9q39WE/6FLFeEPGOYgMplsk59NJKI3eyMcgONAlL2BPRBaUXoDjUCMYKv/gQwoI3QgrMGzAliE5QVgHpb5rGGRTMZv9j0B4Dd//6285C0n/EQMByJyLq7+3l1YlnIgcDzKCXhGIQwjoICp/RLg8z9rr82fRADT7e8ADsjoQFiIYQbCVDxT5SKe3/yeOBcvr//k/z8YsDnh9WoaiTgB5T14TkbYn0JO2Cx/KR7NCSL5vWr9b5vfe/U3Jf99rRPSYHNZCfN3SjiEmSj3An+Si5mziVRMwom8NYyQt4TwQE3M9UYOwPNJlLMJ2ZMASPMXZDmBZbNzvNO3UZeh6udbIiAAymQIj6L8mox7ZQKddakci3+zGSFvto6vn/gbOBL4EsoHKRCRABk+Vywmf71lAtlNqQXEOSUSXsJwM8otciEr6hIxGfdmqaY3hQF6F7ZO+Os4AuHrCGcRIZTyk/7WE/2NmaG5EQ5zyaiwEuFnJPxYJrBy82f6X8sAVYRJiEzG6/cZTMwVwKcJsTnhHVI3k/8br6pEGgIKQIVleK6mjZtkMsmboZbkTTn11/NJDFcRsRtdgOLqLuP/hUtRBIfN1VOFmXi+JhfzyK6WBtlFhjaQyWT6AwYScRMRZ5EAjiw3df83rxojIgIUcPwnFb4hX6et9sz/owxQEO6qGlr9AacQcwshe1AiQ7F1h/H/+qV4BGjEUGE+GZ+XS5iiEzFMQndGJZmd0vcTq369XstXKPBXYA+68lP//wvxq8e06jB0kCGMJOBvej2XyeSqPdC7eq5epcfEB0RQvZ4bKPBVSnh8/Wb/f7pqLqvpJg1CI0KZv9DFp+UbrOmpSjI9CqwEOBej13E7Rb5KF1l+W+bNpoRXwavgur1q7+mb8YUGIcSgudGtPWMHGTFn0sATeg2jZDJZji29eRJQczMBQy/+QANn0kGK1IP8TT/a2E1BG+/Z0XhGAdXqbRqjG/GerYRWPv99kY3IRI/IbxEyVgHLaeBgunA5S6QOAsYEKO2UOVu+xiM6EbMj4J7sEPHPxXAAmhP/rDckvgioQmUTjEaqEWf+s+0kvDFaF36XGbei0uiXlZpZnxZ92QVhZLKsd1Smf9wl/aIuaQkrBpMTyYN6QRVEdNOHldrhkOo9Afhs05ggxJAyVy7hQL2Om2nkk3TW0VebI0+OAIuQkPB5mcCtO8IE2W5vZyJWJpPptfyKRj62VeJnCmHRcfDHM3YfraiDRf8tPHdbgGAxZqtM8JqfdgtZZrJZbbu56WuGMq99gFmVNJmSs8arqd2/GpTQet9sK9pa6PDDG9bqgb1WMLJ5telf6LIYDB68yyVJtIY9ObT6s/oB2fTBHUUsJb4l45mo1zMBw+WENG8S0SsOQ0hfYDUfkPH8ZXtjBdkhP/8arqKJy+gk7YYtdvs0A06hcXDmz3nAmwGHhLXv8KAsejQxf3pvgCvZN/xmU/3kciVOH1o+3D+yYrhZXOptPcbExhGIw2x2mmvS4hAyb0nVgKr2CituRPNqf/yA1/Tw3ktMS9RV9c7KwDFfq7DPmUp5naFzmbJihjLrpzF46SYhinpPA5YOLpYJXK/fZz9ivgl8iJigDqqkZAg3U+ZavsaLNSdlpxlQ46RezSdo5BbKZOgbGBsxkHjPuf+dstfpsaZlkGCjcg5idPYtFfPIxdYH3hrNBFVFFY+qEbSUen//K/3dvSsODdrMbkFsHKEkNTWIbuWW63h1TaNgKTtLe0eXDihU3Im7r3cnt74oI3uth88sE4p96ofIOzLzs35Qbg8wQCWrfmBoFXGOkIAuLpCv8VsA/REH4zkfZTTCSjK+LZfw1C41wjoWK3/A6TUcTsgTeCyumxHanPiZhz57Zv4TL4kRtbo5oqwetVbpWOGNT0RVjfdeFfGqqiJoRylxDz31Ms8+Pd3Onz3DIsYUGxpzPukb2CfdgiYUnHOoS93555+fvbZijfzhLw+GRhOO27epfMV1t0YmiK16XzUxxjp+c0jG4jkxFmX/MSnlNnj5nxFFqxinWFIyjqeNGVvS8T3BimQ7jG6RXjxNyAgq+Dd0NcVA6mH3IzP/kaeseC9skU+yierYygnwTz31VPqnu++WefPmBSJigiB4HZGNMVhrN2GCiJBlGcaYbMKEr7nDjzg8AvS+e/6cLly4mJNOf4/Zf8TegZC7S6pgBF23IGXGTUqhF+b4b1kPmEe/mvLUD2Ni44m9pcJc4AjacysyGcfEPC7qQWpTtql6ruEnNPH5PAp8Yz9XpKr/m1oz/6nFGBsEqt08DPUgoOV1GUv+ifo0s1LRrkrgHl7YGJU7N2SZy4wRo4N3390ec8yxNi7EFnD/fPzx7B9Tp7Jq5SrjstSLqZ4B5xydnZ1Be3u7iaJIujNBVf348ePTI448Mk6TFGstxpo639XrFg9H7V2puczGev/Y+NRMvzYmthkNLqCDr8h4frQr8CDZht4/kQJTSLei9zd37cpO/ZifJvK2z8WSpRsfyBi8sZ77PpTy7zsj04AkGem35h7u/71uSFywWd1/B9Vhw/bMxo4915/4jhPD3MwpHvXqvRGDV0+WZZQrZW695Vb/2GN/jxoaGgAolUocdNBBlW99+9uhy5wxOcO895sS21fVmohUX2h+UKT6LOoRAW+sM7/a37NyvqXRCGX/L8ZzDLp9hnZrl92iywkyaSyWAndjGZQnCrcvyrVGZOEjon33S7X1YCPGCsaiqs5M+3YqM26KpDkwFQmzKxe8U58rj4j7NlYfOI5jGhsbieOCrFu3zj7++ONm3ty5WVNzc9andx/COESMiHNObGCNDayN49ig+ClTHjNxHIv3niiKWLp0qe3V0jsdsd+IwDu/kchStfvWVCXCWIMxBjGC94oYW1WntfSADWDBPZk8e2uAcblnBBzLj+QkvIJM3gkGvP5U1/z9axhHL0axfhuqZ3P2GQVfsuaeseKHvSPTIScK3mFevk/9a7NiaTCSpuqunHucn9UxKAqSVSTa4FpbWymXy6xatcqEYSiFQoE4js3s2bOjWbNm+UGDBrnm5mbnnMM5T5qmfPrTn5ZDRx0apWmqIrKJDSgUCnLbb35tjzjyiLT/gP5hjQmqig0sznk3Y85LfuXK1aapqckfdtC+prmpYF3mMaYaLIoJ8Gk54+HPCL5kCAKllzOscU/KZLKak8KuYkCeQPd6Df2B79DBYwjH7TB2IAIhxiycEvHSlI3fVAwQyfxPXjw2e2bD0DhKV3PYEcdWzr/gfBm428AgTRP/3Jw5yW9uu80sX748jOOYXK2YNWvWmJUrVyIiBEHAunXreOWVl8ujDhtFlqWBtVaCICBJEjo7O0mShNbWVu1uG1QVYw3PPrcg+c3NP3b92p9gULwueDEruvvDUel7zr8wOPHYw6KNzPJgQ2N67ZmyapVSSLpYzh8pNl6qdAp35TD1LpOAvGxEr+FGhKVkPEkDo+na0YyWVhkR2boR9l4xNuOBJSPSR1ePiGK3lv0POjT5xje/YaGa8IjiyBx99NHB3nvvnVx04YVZuVwOwjCsnlprsdYiIlhrCcOQcrkMQKVSkba2NpxztLS0uGPf/nYfx7GedupptPRqCb3zVUfHCi8tXJrefM1F7stDHw73HZ7Uchbh2o7n3I9+9nzS0PCb5Ii3jYhc5jACYq3xp92iDPtDapoHPs/bxv2niKzQiRONyGS/yxIyOhbLH/Bcy0FEzCLl4yiTCRhG2q0apyeJVhVMoCze0CsZP3uMDS22XCr5737v+9mI/UZEaZISBAGqinOOMAr5+9/+Xvn5z39mVNWKiFobeBFwzpncx/fjxo3L3jF6dPGF51/wjz32GKre77//AS433AKIuqpV895jA8u1N/yodPry8cFBw5Iw6zKYPO1lY2XdOnU/TSdUJkz8QdGIl3oBkqnCSqbqx0GanUAY/hMwIrLrVFAOk/2QhEdQhCaG0bEL8rkC3ov7yctHkRFYk3bSOnCgGzp0qEXBWlvX3UEQ4J3npJNPio844oisvb1dg8BqGEYKaJIkOOekV69e0tTcVFCvjNhvhBmx34gakBG4bCNNjDF1vd9VwbH8X3pA3yTwZUMgfmPKq2Lo04zt88qTsnxNRzaktWmj3XAOUS9eyUwYBt7Y71qRE1RVd1YCgu6nX2/gECJGU+ZUlCvrZVI7U2agggmVh17bO5vdPjDqEyWUMgiDQDcPrDa/mluabXNLs6jXTQK4KnTgXXcJTiqJOueI4xjN8eua+9mt5EELUjEi3U12t9Mn0GRLkrpNgwRFai5yoM55K/a4JEneLiJP5BLqdi4lOTaXrZTJlJiJw1PkKCrdMkE7euTFohJgAktnEme/X3KIbbSZOA9hGLJy5Uq7evVqT1Wt1KGGLMsw1vDk9OmVz3z60+5LX/win/3sZ/WKy6+odHV2ZeqVh/76UOWCC853Lzz/fCpGWLRwUTJhwnj3pS990T/00F/LQRgQhEEt8EJE8M7RFGNN//1dR1mdN9STOAqoCJIqlebhrrVvS1CNAXL01Bpqn2nFKgaxxl64K3I+RjU3vDcygJgzgRsQzsfWK8d2kPZSfaTEoV0ZlDPuXTzMr057BaHJqhw1hkqlYm+77dcecGEU1n3yMApZvHhx8qMf/9iuWbMmWLlyJevXr5PZs2eFq1atRIzo3Llz7OLFi6OXXnrJArz22mtuwYIFZv369fa+++4L7r3nnso/pkyprFyxMq25nrmykENHnxs8sGxQYgKPCQWxBgkMNnY8saRQ3uP4z5nGGOMyX4c3ujo73eNTH688+sijpXKlrFVI27xLVQeKiKtJXM9U0CRsXiR4AUIZwyw8P6KEbClQ2ybxMwXBMXx0Rr+DLTbSufdu8FnXcrSlAVTx3tPQ0MC0adPiKy6/Ihk79pxsz732ClRVZ86c6X516622Ui4HDQ0NeJ8HUaBpkrjqPUlWKMSBMdYBplAsUHNZV65cGd58882UyyU96qijk29/6zu+ynODd55jDz8gXrr4J6XfPXJJ19v7vhT1jqAzhWfaBqelY67yH3jnSQ3eeYy1eO8x1uhvf/vb7O67745AOfvsc5LPfu5ziqEZx9nATTmdsp7aAJ+nJj6P8F8II2ikZYeNby0X0Lx7yvv+4P3gY0PAeOCyo8ry61turjz08MNxc3MzzlVVZlNTE3PmPBfNnTvH9+vXz3vvZc2aNVEcx1IoFHLiG4wRRIzkhkCMEeO94rxzQGiq4JB47wmCgCiKaG5ulvnz54dr1qx2/Qb0NzWD6p3n7A+8v/jM/ocm0//998R1rEijpgHhPqNOsocduFdRvc+rDaqGu2NDRzZlyhTbt29fCYKARx5+OBgzZky6+5AhoVd/AXATk3reXxDIZLxezTAa2ZcuLkUZk9sd7UFhn+c9t3sGHxubHAdSlIZiIRj3xS/KKwsXJrNmzYqKxWJdvHMvxSxdutTUvKBSqUT34Kn6pyeMQgMQBEGgqvjcWBojQU1f12zJhg0bOPWU09JevXvXvZnu9uDQkcOiQ0d+PNrUsDtEutsNT0NjQ/D+95+Z/O53v7O9erVIqVy2jzzySPbxT3zCi8iRWtFREsvMnhrjmhvyblIUxywMV5O8YeqbrULRg0dlfsiJoXEZaoJ6oOGyDGOt/eIXv+Tvuuv3qRiTuSzbBOMXMVUMrAoxi4iRILA2sIEJwjDp3bu39uvbL/beUygUMiCqSZKp/gdRVYwxlEoljjjiiOTLX/1yoF5N7Sh5X9Xrxhhc5qpwg8jGpLVIHbAzxtSgCzn3vHPDBQteSJ9++umooaGBJ5980n7kI+cnYRQWvPjzgZk9LfGpUem9JMzGEBIwnHQHvR8x4Dz0GWkFbzYXHWMs6pVhew4LJ3zta2xnuWL3Byp09wpLpZKIgPdVBkRRlElVXZoagTs7O+no6NSmpsac2GAD2y03pK/7ou6ursuqnlkQBqxcsdItWrTIhGFIGIYsW7bMPvfcc9mow0bhnT9XVS8XkS5VFRHZIc0R6ESCHO+5Cc9BFBE6drCmU/PKhY5XvWLEbMaEGuSbJqlfvHixd845770652SjBNTcVzBitDt6aQRBjImiyCxbtiybOXNm0NjYRJqmuUoKvbWBqX1XHMfMmzcvuuo730kmTp6UxXEcADrj6RnpqlWr9Ni3H2ubm5uDzZVsUknczJkzXBhGetjhh0WArF+/Pr3yyitZtWpV0NDQUJNamTp1qhl12CgXhMEQ4GTgvvzQuh2TgN7sTUQvKkzBcHrPKmgcRAYWT7Nm6RMpg98e+yRBjYUcABMj/trrrk2nT5sWRmEoWa4+cgZI7opvcvC76W3JmSFpmkaFQkE6Ojro6uoy+c+1XC7T2NhYVzUtLS3MmTsnmjxpUnLhRRclc+fO1R/98IdBqVQyDz74QPr97//ARXFka5JgrHHXXXdd8o9/TIkLhYJ+8pOfTPY/4ABuuP56s2TJkrC7R1YoFJg5c4ZpW9+W9urdy2RZdmrOANlxFeQ5HA84FiD8R55o61mFm3jDX86xnHN/YltHda+a8Pfec2/2z8cfj1paWqQq2iFbiEe3mN81xqJa1d+5l+PGjRuXHnfc8dY5x6DBg8J3jB6dPT51qi0Wi3Vd39LSwvz586NLLr7YlcvlOsy9cuXKoL293Q9oHYBXX4NCZPnyZUFTU6MJgpBbbrnFhGHonXO2Rvza/eVorHnttdfo1buX4Dm6W0vgDjJAOZIK6wnpwrF/3hy34wCEerACncsCd/sJ6V3NV3ZVbF9JKl120aJF8sILL0QtLS3SPSu1LSilFkS1t7cRxzHFYpGuri722msvP/bcc0PAZmlGoVCwZ4w5wz0+daoaY0RV6ejoqMIZzc2kaWrDMKx/Z5IkrFmzxg1oHWBVVRBYtnRZtnbtWmtM1U4Ui0VRVWvzeKA7tlQulxk6dKjbc689DaDGmqadwYLehjAPRzOW/rhuHYk76oV6MLGwcF3Abx95tGhFTT2cN0a99zWsZtshujGkaYq11n3oQx9KZ8yYYZ9//vmwXC7R2NjovfdBd/cyiiJJksSrqvXe+7PPPictl0ty3333BU1NTaY7w6MoMldddWUwbtwX3DHHHhOUurrS73//e9rZ2Wlr8ccb3aP3HmuMu/DCi3xDQ4MFRNGru0E7bkcZsDfwCJ7BNACdPUc/a/2hczsH+6ChX9gnrlCqZAwePDj72Mc+7h955BH++c/Ho+4i/UYnP01TwjB0l37969khhxwSv/d978t+9tOfVpqbmxlzxhnV0KzmKnplyJAh5rLLLsv++te/Zscddzynv+v0CNAhQ/ZIf/7zn4XFYtF0Z+6qVavs6tWrExEhSVJdv369qeUetnYoNmzYoF8YNy4bvvfwALA+8z8JwuDXOxMHDAReBIbl3Vs9hlglrwRd2NFLUIf3SqlUYs8999JDRx0aDRgwIH3qqSe9995s3alSRMRfdtll2UEHHxynSUpTU1N4yfjx9Ry/et3EhoRhaI87/nh73PHHe8DkbqSMOWNMlCSV5LbbbouKxWJdBYZhiKAZENWSPNsifqlU4uCDD07fNWZMNU+h8jcTmK+qqu0RbgYYAiKEJQhDdxrZq+JwurLSJFY8XpUwDHn11VfJssy3traa1tZWl2XZFg0wVHMDnZ2dnH766WmN+LUcgXdeXOakmuGqYko1daGquMzhnTfeOYypJtu993LmBz5gd9tttyxJErpHzJUkrcPWtbzB1lWsp6mpOQdPBZS7RSTNHTXtGQOqRcJrgIE7XWAvCh7fnsViRPFKXqHwmlm1cpUPo9AMHjxY0zR9QwbkkS5PPfWUXbF8RVpTC/WYICeUsQYbWGxQrW7YpLxETL0s2xijd9x+h1u+fHkQRdEmRE6SSpCrPGutNdsifrFY5JlnZoZLXl2iAE7dhGXLljUCPUZEa2F6CaFfDt5Iz/U/VLyl4mw1/s9zuR0dHWbBggVeVeWAAw5U59wbMqAWSC1fvjy46aabtFpkvunPbWDpKHv379mvJFOffK68YNHKzFijNUbUjaW1PDd7dvL7398RNjU1ve4LkySxNSjDWivbkgBrLV1dXeb+++8HyGxg9xw4cOD789Nve8aAamesA5p3RYtJ6q3N1AaboQkyd+4cRITDDhtlisWifyMj7L2nq6uLzs5OevfuXZWrTasa9OEpT5Z/fvmHKgt/+U637vbT9cHvvSf9/vevLq9dvyHrLg0Affv2M9YG2tbWVk/i12tHvU9ze+CiKE63xQDnHI2NjUyd+o9g7Zq1WbVnwV36wgsvxIDviRQEeYW8BeJtFWtuvyKSukzUCqXmzZsvaZL6ocOG2X333TebN29eVAuauhO/sbHR7bPPvq6hoejPOutsW5PIWlL9r48+UVl0+0f0S/svLES1WSq6VJ94ZVZ6zVXL029OukoaCpFVVdQrg3cfHIwbNy559tlns7Vr18rChQvDXGdTLpU9QGACiaJwu9zjIAhoa2uzDz74QPaR88/3NrCH7LvvvqeLyL2qGuxoXqBa2W6Ieqp6Xm+IvbfiXL1YXJUoiliy5FX78ssvZYA57rjjXmcHcvHmlFNOyb7xzW8EF150UTx02NCwBq5Za2jrzNzcB67xnz1gYSEKrXEVg68IWWLk7ftVolFtt5l7H3w0q1a5+RroJqecemp8yfjx0ZVXXWWGDh2abtiwwXvvfQ5dKBYTBEHYXXK2ZgsaGhp4+OGHbXtbewqoS91F3TrtdzgnXCGjEUh3BQsi8S40znWXgmpQlZgnnnhCAY455ljbr18/l6bp6/5/a+tuVlVNUknEO7+xplOEhUuWu5EyQ4hEXKZY8Rip/unLwjsGrw6WPP+kA7R7Qt5lDpc5Ua/Bl7/8leAHP/hBdv31N7hzzz03TtOqJ1QsFt32SIDmnt2aNWuC+++/r9qhE5jRqnqciPjcJd0hBmwAeiF0dqNZT2MAAuNtbJzxurlnU2T69Om2q7Mr69uvrz3yyKOyUqlUL0mpgWpBYOu++uanUb2j2ZZFt5AvMgqxhcCX/EZ0dVNQzznH4N0Hm/1Gjoz22XefsNhQNDlE4Ts7O19XRbE1W9DQ0MBDDz1kN7RvSPI6pUt7BkUoa3MPaN3OSoAiiFGagor3eTerdlNDy5Yts//611PJO0aPDk4++WR59NFHvKqaboySjo6OzFavaoFdN7UwaOBA81QwNBVdkfeJOATwXrARLNlgtTh8vwCQWl63WmFe/wr9x5R/pEuXviZRFAf5aUsWL17Myy+/HEVRtNUIvfsVhhFr164NHnnkYfeBs87ygoxR1UNEZNaORMUBsARhELAqb2jRneieRwTpG5ardTTdJCovL5RHH31U3jF6tN9vv/2CESNGuAULFpg4jut+9t/+9jfTu0+fpF+/frrP3vuEQRAYEcFnGbv1iYPKAZ+vvPjsv5J9hruISrWYx0YKqer9a49Mzvz8GWEtSVSLF9auXZsuWrhQV61a7W+95Zawvb3Nmo2SF1trKRaL2682jMG5DO899957rx0z5ow0LsSxd/7yapHPjkiAsADYA/gHu6CvGUFa445q3fYWApl58+YFL7/0cjZ87+HRCSecmM6ZM4disVgtSaxGzeG111yjpVLJf+UrX03HnDEmztKsGoB5z+lnfbTw61dfLO8z58d6eOsGWzDKsi70r+uOSo+44EY7Yq+BoXd5hTNQLpXd5EmT9MUXXwyCIDCNjY306dv3dXp9e0++iNDZ2UlLS0t2+OGHuyFDhmTOudB7nwEf0ER3qGArAGajHImyEtdDKHqza3CxfYuClEO55vHHp+rwvYdz1FFHmTvvvMOlaWpr0HMYhhQKBRER+7e/PerHnDHG16JUVaW5GNjPXHJV8aFHTk3+OHdqan1Jm4buz7vf8a5wn6Gt9QR8zW2dM+e5bMGCBVH//v3FOYf3vl6VscMeSxUP0hNOOCG94KMfldbW1hg2bW714k8Dnthehz7Ih9e1YmjPe8DsToJxDCm2S2Sc9xs7HepSEMcxTz89w3zwQx/yA1oHBPvuOyKdOXNGPenR7TTqaaed7oHAe19PknvniQMx7333SQXefdKmxjFzdUNaQ0n3229kcOCBB6Uvv/xSVCgUeh7ciJAkCYMHD3aXjB8vQJilWRvwsjEmMGIaPH6Jc+6hPCDz2+cFtTE3hyQiHEsJNpk4uIM3qeBhcHGD9ArL3nmzaT9vboxfe22JfXXx4gyQ/UfuR3dwzhhDV1cXhx9+eHLa6aeFLnPSvcWoyiDFZRk+c6hzuDTD5Se/VuZYk4Km5iY7YcIEoihy26tm3ogBWZYxoH9/gCBLM6/oKWEUHmaseRuG/a21o6MoekJEVES2jwEymS7gNYQ9EZ6hWtjteyoBqkJDmJo9ius1Uft6d7FalmgWvPgiAEOHDRNjjHbHcAqFAvPmzQ/mz5+f2cCSZVldpdjA5qCcRYwBMRhrMSL1Gk5jTZVZ1e/WJ5+crkmSmG0FWdvy/4MgYNnyFZRL5TQIAyMiQ+t0FElVVbp7ddtfnCv8EzgCeKI+i7aHnQa+WtBiDmpZpZkX3uiZVyxfrgD9+vXXMAz95m2mlUrJfveqK82LL75YCaMQG1h9bvZzldmzZidiXn+6xAilrlI27Ylp5fXr1qc2sARB4B984IHKL3/5y3DzLsqeMmDd+rWydu3aNH/voI01ttWSlO09+ZvWBXnuR/gx8EeSHiTlqxqvUi1SI0RhVJ+l3LHkYO83+6yaeiiVyw4gjmOtNWdsqqpiurpKweX/8R98+jOfqbStX89tt90WJEki559/QXreB8+LvKuOFTDWsHr56nTSpEl+0aJXon33HeE+/ZnPVP711L/4y1/+HDc1NcnOlvLXbMDAgQN93759gyrVzfzaLfc0HxAoCB1Mp4UCiqfCYkKG7kBXjGIQPOuAVyTUY32C7tW4zu7ZsN4tLPUxsWR1qKmmBhqKRQtQLpckyzLZHKv33hOGId774Ic33mhFRJqamujq6uL55+eLtVattfX7K5fLsnTpa1H//gNk6dKlZuIVV3hVNU1NTeyCPoo6A9797jG+UCzEWZqtD6Lg7z2thtgoAdWuyESv4UngSAz3ETOODLfdFWxVRLU/nv8i40gQawK17xjwSvbCK/0phhluUxronnvuKarK8uUrSJJEtpSsrwFxNSy/hqwuWrQoePCBB7NBgwZpEFhfLpfttGnTCMPQZllGXsFmupca7opLRHTAgP41pq8B1rHTHTIH1hAzbkX5Np6r8XwBxWwyOHtbQ+2KBHTRC+UJU9ATqaAn9X/F/Om1A7OSDwObdzWnaUpra6s7dNQoIyLMnTtHa/DwG+neze1DqVQyP/nJf0bGGJ8TWYwx0r3od3vKXnrgBckrr7zijzr6aFS1FegPLN859PhcnE7E0MZjKAXA08kLxBiUDjzpNuEJweS24ySUB3HgVLS5WAlP3e1F15WFVdSymh3T8847z7W0tARt69uyJ5980m6eF9iegKilpYXGxkbT0NBgmpqapFY2+GZc0u3gjB59ksnvQeoTr3eGAd3cUY9wF/AeDLfkk8wrCNOoepO6VRZkOBoZAPQn5W+2qAaHf8/A503fQpI5CVmzZjXvec97k1NPOS0E9O6773arV68OtlUO8kaIZC0pX3u9WVctNnnXu96V7TZwt8A7nyF8QUTWqKrpqQHeyIDJVJs5E34OHI3yDBvYQIF+wHpSFhJugwmCoYJiOB/LH8nwXkV7Fcvhqc3T/er21H3wvHMr474wLsBgpk+fnvzXf90bNjU19Rga4K1bNoGI6O67D3H5iJ35QRD8Jnc9/U5LgIAyESuXsQ7hUeAkPL/OUY5jgL9vB1IqZHga2I2MUSTcZhqxZEF6xuknuR9ec2X20Y9/MgLszBkzkx/eeGMQx/H/6IjL2qib2qsGd2xuj2o1wqtXr5a8HKVzZ/rCtjy2chJOFcHyfYR3Aw/TQZkCrQj9SPg3cXWUwVZYYOnCEfMJooaprNGXOW6S7XPmrdH+I/eOXZpIuVR2v/jFz3XdunU2CAJ2JjrdGZ0O0NnZSVtbG21tbbS3t9PZ2UmlUiHLsk3mEVXhZ8eaNWtyp1971WqBdpYRQTcuaz7/ZoVex19RTiLjVhoYh3Aq8EtSDkEItioHtQUJrnIRJS6nc9mvfNIuPmpRG0YSB9grrrjc3/n7uyr/mDIlVFXT2Ni41XrMN8OgBkHg3n7ccdmwoUOdtVbb29vtmjVrWLlypVm3bp10dXWZSqVCrYqvoaHBjRo1CsAJEu+quduyxbmgRZoJeDz/180U6EUn0xGW0sBZ25wdoTiasHTJr+jQFxm2x3fY+2OdfuipIbsdbkzUGAA6e/bs5Pd33imzZs0K4ziWOI7fVHtQI37fPn3SS79+mR++9/BwC1F/1tnR6TZs2OA7OjpcR8eGSBXdfffdfeturWFe0n+VWPnmzjZpb3FgU7dJWeOAdwIzaeI7VICUHyO8j5ChJNuMlDMaCei0k8nc3hQ433eSMmBPXtz320n/w8YW+jbHFvBTpkxJ/3DXXWbRokVhc3MzuzqA2iya9Vdd9d10xH4jYvWKy9w0j98gyFARGRKEQdM2GhFvwfC52kqhnfGAtj0x61r+ivIXhE/RwOF0sRS4jZCvk+K2WQ0mOEIsSfB1AvkAoTuaTu+XtON+3v6x9Mh3fyJ47+knWDC2s6Mz+9Of/pT91733hFneFLErpcEYQ0dHByeddHJy4UUXWlW14mWcBPLTPGgTYDdgEBl7OHV7ee+bPT4FXBAEG6y1s0Rk2pu+QaM2lp2rGY7htxj+E8PNRIR08WeUjGbGsgGXF3W98fx9CxjKJFxDxMcxZg8Uv6Ld+stnHOsb9jlJvvyp83TvEftHAAteWJDceustzJ49O2xqahRj7C6RhtyX18mTv1U++JCDiy51/wzj8PhaGcn2qpKeNOLt7NC+jwOnAq/SxKVUUFImYvgwISO3OkmxxoTquNQ2ytxGzJlY2YNMtawF952Zh/p/tw23Hx37ruycc8baqFAIXObcfffdl9555x1BpVIJdlYaasmUvn37ZDfc8CNXKMaxc+7j1trbACsiWTdvZmsbnHRndf52T0/PIYpAxvMrhDUIGR38nQKCZRzKTXhKeXX11gI0oToiohcFziflT3hd4EWkQNl+5/Cn7EeGz8tu/u3d4YSvf0PnzHq2YgNr3n/m+wvf+973/MiRI5O2tra6j74zSOZeew13hWIcucxVkiR5LD/Jvga01fB8EXEikm3h9dYu8altyGAdhg3cjfAMhk/QyBDa+TvwEI18N9+YEWyzjz7A4OnE8yiGd3pPg4BIgP577bDk+ucOtmuSBnP2mNHpeR/6kGnp1TvMsszdeccd2R//+McwjmMTBMEOqyRrLW1tbXz0go+Vxp43tpil2dwgDA7e2Sj2TZWAeoQ8B5XPkRLyBZRTcTxAF2VaOAllKF3cSCPbU5Rq8gbwRizvw1EwecLMpyJH9F0U//iov+spuy/P7rznofCrF18q/35yWiUIAnP+BRdEl112WRqGYVapVDapptvebJYxRgfvPrj271d6UkaoiuhdWJ1IsDNbM3ZogYNMxutYrHyVJQRMQDiRlFspU6GZcSgr6eROmgjyse5sVR15FFedElZTXEYUnwp9os5w/Mh/BN876pm0UHpVL518bfC72+9MAD36mGPiq666yre2tqYbNmxgW8OetmCEtaWlpXYfq+qV3BMxOpFAdev2UO/CiqByLk4mk8m5OL0LqzsZkMkOb0q6lg8D41H+RsyXESK6uIiQUykyZpsTdrcBeiGCWCVxYXbf8pHud/MG2VEnvt9d/OVPBw2FyK5fuya99vob/MwZM+JevXptdaZ0dw+os7NTJ02aXD501KHFNE1/EV4ZfYGxdxk56Nyku8rtvjFv8xH0eiMtwNuxvJMKz8ol1UHevFVblLox4XPAZ1AeI+YruaN5OQGnUuCk+iIfdmLMWXV/gLYnjdnvnh+oawa8L/vwly4Phg/uE/ksdb/93e3Zn//85zAIAhPHMeqzN3xAYwzt7Ru48KKLukaf/M6GNPV3RFHwYTDoD4O9fOA/47r0vmh89kRtmWdtIR2A/pBTcHwYOI2A3QlzhZtyOb25hoUkTEZ7su5wh8VHP0soPyfVa/kEyidQnqbIOISYTq4m4nAKnLyzw/7qGzSsQoiuXINbGY2qjPzwjcYMPaFggJkznk5+8YubzeLFi8OwsS8eA+ryktR8HJlCYK22ta3j4x/9aPmjHz6rmHaum+9v6vvLII7eY0MdTUGorGdi3J78QCZTb6PR6zgHwwQsR2Eh343m62utWgho5/dyCR/c0dUlO7dFaaMkjAEuRVlExGkU2I02foRlCEU+QFe9acHsNCPCvOYlA3/kpZ4TrjTGWLo62rN77rk3fXXKT1xBOwMXteAVteqJbBb0jUq+f6FCMV1vdj/kZB12we0RWQX503Gki57u0ELDbzSp/Hds3SnEvI8Sn8fxDBE/I+J9OCDJG7m670ZTHDFKhXkynkPqk2/eqkVudSZczdEYforyLCEjaeFo1vMbHG1EfBYhorLToy/Vg0fMCgMZXT7iwDODbMztxSAqNgLKiqkVHhsPi54KsXnPz+YLDHxQ8Z9a7EzzoKLf8Fqb3nLQdTbp7E+YnUOsg3FAhQrCBor0z5f2bHk7lJLSREgHV8h4vt3TSeqyS1YYXss+wJ8R5gAd9OJTdDKdCvcT8WEi9t8F0qC5EliPDZbTlW1g8GHt/vjvHOv3fncvC8Y575l3e6rTrzSyYn4gEeKDGEQVZL3prKzind9qssdcPsiDminjDTOuhTCESuryTcbVYoRsK4dGcURYMl5DOYSLq9URb6kEvA6yuJ7eCH/I9/L+mSLjUQaR8BMMu2E4B0tEub4yR3rkMtRXlltIXHXc4L7vTf0x3xAGHxMaEJKOzD/3a8fT14muejk0BtEQTFjAlxM48+6KGXFmjPcpf3lvwvwHGmgIJN+itHHr0xuhvJYgb+06WcbzxM4M8d5VyzxNt43Z12E4mQo3YNmXkC/jeYGUxzEcTcgx+Lpe7Qkjum2Ur45youLBivOHfj4zx15haBpYbdKobMj8vDscL/4FXT7N0r7eGhAfBxmfWoDtvWdAWsr4/cmeJdMjYlNVdltb7BkT4Omki7HydR7c2c2q8qbsEr6OUwiZgDKXhOkUOB0YjWM6jhUY3kXIyNzA1RyWnueHJR/VUFLoPTD1R33Nm5EfNNo0KKzv72h71THrF45VM9FSu5UTJnnZY3QkIviu1am5bRR0vBZiZXMmVKt8IywhkPAkZb4glzJjV6y1lTd1m/YNvBNPIhczVa9hDyJuJOQAyvx3HqyNxnAgJtfufrNNdTsc11vIXJWpLX0z9jrDs/95+CEnBSZqsDUjVOtjwKXgMyQq4hc+lJg7Tg8pWsG72pZtQyE3wQnPALfRye3yTVb8r1hnu9V9k93WvOqNxPJVKvo9jmEg0+gAUuYjPI7QhfI24AhCGnF5uZPWZ/ObHX4kY8C5KlMNnn7DHfue5Rn6TvEDjzYU+5japkMFNS5x/PuGjCmXBoTGYLwhzg+FMg3lHgIMjtF4LmMaz3IA2hO//y1hwGYLIWAyyl0YXqKFiK9j+BKNNJAAKUuBJxEWIfTHMwplJBE2H6VGjh3pZnj99jFCtbpeKwUs3re0OjPgYEfT7krYZEjalaXTQ9a/aGnIJ/86XgWmYvgXKc1EXAAMwnGBXMRfehp0veUMeEPGXM1BhEwEzqaYt4OUyIDnEOYibAAGoOyDMgxDL+zGfXD4uinuzpgtZyWqExerW4TEV8d6dR/JUP28MqF5CfxsYAGQoeyHcBp96c86prGOD8pkFu+KtSX/owzorjv1Bo4HPo/nNAoMqGMsXVQQXkZYhGF9vu+xH9AfZQDQC6WhvjbadB/++bosRPVVnYVXQmQ9xqwGswwrS0BW4F0FzXqh7ItyCAWG0gSsZz2O/5CLuWlX75L/n5WAXDXVXdf/pJWU0/G8H+VEYgYQ5eqnAmS0o6zGsBqhAyXN9xdL3lDlMFSAMkqCkKAkuRZPESo5EC5AiNKEoS+e3am26O5OkZA4Z1YnKzDczAZ+LP/Bsu4e3luaEXvTGTEWy9hq+rP+XpUZJ+J5F3ACMIKGbuPwsvrLIZRRKjmbKjnhXbdcR5DvSC2gNCAUCXL/y3azJh7oIkV4EuUuHL+XCax8s079/xoGbBJD/AHDnE09C51IRG8OQDgGz7HA23Kb0JuN691eF55t9Uk1Z6CnHXgNyyyEKXgek4uYtzN7If/PMmALAZ3NVVT2up/dxFAc+5FxAMIIlD2BQUA/oAklzs+3z9VPF7AeZQWwCMM8YDaW+azlVZlM8rrvnoR7swlfu/4fJw/BY79pAQsAAAAASUVORK5CYII=">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/conditions.css">
+<link rel="stylesheet" href="css/fit-screen.css">
+<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/calibrate.css">
+<link rel="stylesheet" href="css/code-mode.css">
+</head>
+<body>
+<div class="bgfx" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F5821F"/><stop offset=".55" stop-color="#FF4F87"/><stop offset="1" stop-color="#7C5CFF"/></linearGradient>
+    <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A3E"/><stop offset="1" stop-color="#F06A0C"/></linearGradient>
+    <linearGradient id="beamG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFBE2E" stop-opacity=".7"/><stop offset="1" stop-color="#FFBE2E" stop-opacity="0"/></linearGradient>
+    <linearGradient id="scrG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E9BFF"/><stop offset="1" stop-color="#7C5CFF"/></linearGradient>
+  </defs>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="11" rx="2"/><path d="M2 19h20"/></symbol>
+  <symbol id="i-robot" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="10" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/><circle cx="12" cy="3" r="1"/><path d="M3 12v3M21 12v3"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r=".8" fill="currentColor"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h1V4z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3h-1V4z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h3M21 18v3M17 17h4"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></symbol>
+  <symbol id="i-rot" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-mirror" viewBox="0 0 24 24"><path d="M12 3v18M8 7 3 12l5 5V7zM16 7l5 5-5 5V7z"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M3 12h18M7 8l5-5 5 5H7zM7 16l5 5 5-5H7z"/></symbol>
+  <symbol id="i-switch" viewBox="0 0 24 24"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2M14 9v2h-2M10 17v-2h2"/></symbol>
+  <symbol id="i-torch" viewBox="0 0 24 24"><path d="M8 2h8v5l-2 3v12h-4V10L8 7z"/><path d="M12 13v2"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-shot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M12 14l4-4M3.3 17a9 9 0 1 1 17.4 0"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol>
+  <symbol id="i-push" viewBox="0 0 24 24"><rect x="13" y="8" width="8" height="8" rx="1.5"/><path d="M3 12h7M7 9l3 3-3 3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+  <symbol id="i-motor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 4v5.5M12 14.5V20M4 12h5.5M14.5 12H20"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+  <symbol id="i-focus" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><circle cx="12" cy="12" r="3.3"/></symbol>
+  <symbol id="i-rules" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.6"/><circle cx="6" cy="6" r="2.6"/><circle cx="18" cy="8" r="2.6"/><path d="M6 8.6v6.8M18 10.6c0 4-6 3.4-10.4 6"/></symbol>
+  <symbol id="i-turnl" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></symbol>
+  <symbol id="i-turnr" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0-6 6v5"/></symbol>
+  <symbol id="i-uturn" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></symbol>
+  <symbol id="i-slow" viewBox="0 0 24 24"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17 7.5 12"/><circle cx="12" cy="17" r="1.2"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8a8 8 0 0 0 16 0v-3a2 2 0 0 0-4 0"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-sign" viewBox="0 0 24 24"><path d="M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17h.01"/></symbol>
+  <symbol id="i-horn" viewBox="0 0 24 24"><path d="M3 10v4h3l7 5V5L6 10H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-speak" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="i-sonar" viewBox="0 0 24 24"><rect x="3" y="9" width="5" height="6" rx="1"/><path d="M12 8.5a5 5 0 0 1 0 7M15.5 6a9 9 0 0 1 0 12M19 3.5a13 13 0 0 1 0 17"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-arrowup" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-arrowdown" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+</svg>
+
+<!-- ============================ LANDING ============================ -->
+<div id="vHome">
+  <header class="lnav" id="lnav"><div>
+    <a href="https://www.cognospace.in" target="_blank" rel="noopener"><img data-logo alt="CognoSpace"></a>
+    <nav><a href="#how">How it works</a><a href="#mission">The mission</a><a href="#scoring">Scoring</a><a href="#kit">Kit</a><a href="#faq">FAQ</a></nav>
+    <div class="acts"><button class="btn btn--sm btn--ghost" id="hAdmin" aria-label="Admin"><svg class="i"><use href="#i-lock"/></svg><span class="hide-sm">Admin</span></button><button class="btn btn--sm btn--dark" id="hLaunch">Launch<span class="hide-sm">&nbsp;app</span><svg class="i"><use href="#i-next"/></svg></button></div>
+  </div></header>
+
+  <section class="wrap hero">
+    <div>
+      <span class="eyebrow rv"><svg class="i"><use href="#i-sparkle"/></svg>Cogno AI-Vision Mission · CognoQuest 2026</span>
+      <h1 class="rv" style="--d:80ms">Teach your robot to <span class="ul grad-text">see<svg viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M3 14 C 50 4, 120 4, 197 12" fill="none" stroke="url(#rg)" stroke-width="5" stroke-linecap="round"/></svg></span>, then send it on a mission.</h1>
+      <p class="lede rv" style="--d:160ms">A phone rides on your robot and streams to your laptop over <b>Wi-Fi</b>. You <b>collect photos</b> of 50+ objects, <b>train an AI</b>, then drive over <b>Bluetooth</b> to find the START QR, read the mission and capture every target in the right order.</p>
+      <div class="ctas rv" style="--d:240ms">
+        <button class="btn btn--grad btn--xl" id="hTeam"><svg class="i"><use href="#i-laptop"/></svg>Start as a team</button>
+        <button class="btn btn--xl" id="hCam"><svg class="i"><use href="#i-phone"/></svg>I'm the robot camera</button>
+      </div>
+      <div class="hstats rv" style="--d:320ms">
+        <div><b class="grad-text" data-count="50">0</b><small>objects to learn</small></div><i></i>
+        <div><b>3</b><small>steps: collect · train · go</small></div><i></i>
+        <div><b>1</b><small>hidden mission</small></div>
+      </div>
+    </div>
+    <div class="scene rv" style="--d:200ms" aria-hidden="true">
+      <div class="disc"></div>
+      <svg class="bot" viewBox="0 0 520 330">
+        <ellipse cx="220" cy="312" rx="190" ry="14" fill="#141B34" opacity=".12"/>
+        <!-- QR card -->
+        <g transform="translate(410 120)">
+          <rect x="-6" y="0" width="100" height="120" rx="12" fill="#fff" stroke="#E4E8F4" stroke-width="2"/>
+          <rect x="6" y="12" width="76" height="76" rx="4" fill="#fff"/>
+          <path d="M8 14h22v22H8zM58 14h22v22H58zM8 64h22v22H8z" fill="#141B34"/>
+          <path d="M14 20h10v10H14zM64 20h10v10H64zM14 70h10v10H14z" fill="#fff"/>
+          <path d="M38 16h6v6h-6zM46 24h6v6h-6zM38 32h6v6h-6zM36 44h8v6h-8zM50 40h6v8h-6zM62 46h8v6h-8zM74 42h6v6h-6zM40 58h6v6h-6zM54 60h8v6h-8zM66 62h6v6h-6zM40 74h6v8h-6zM52 72h6v6h-6zM64 76h14v6H64zM10 44h8v6h-8zM22 48h8v6h-8z" fill="#141B34"/>
+          <rect class="scanl" x="4" y="14" width="80" height="3" rx="1.5" fill="#FFBE2E"/>
+          <text x="44" y="108" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="14" fill="#10C08A">START</text>
+        </g>
+        <path class="beam" d="M262 112 L404 86 L404 214 Z" fill="url(#beamG)"/>
+        <g class="botbody">
+          <!-- phone mount -->
+          <rect x="208" y="150" width="10" height="70" rx="4" fill="#2B3553"/>
+          <rect x="182" y="60" width="86" height="118" rx="16" fill="#141B34"/>
+          <rect x="189" y="70" width="72" height="98" rx="10" fill="url(#scrG)"/>
+          <circle cx="225" cy="64.5" r="2.5" fill="#3B4466"/>
+          <rect x="196" y="78" width="34" height="14" rx="7" fill="#F0434F"/><circle cx="203" cy="85" r="2.5" fill="#fff"/><text x="217" y="89" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="8" fill="#fff">LIVE</text>
+          <rect x="198" y="132" width="54" height="26" rx="8" fill="#fff" opacity=".95"/><rect x="204" y="138" width="8" height="14" rx="3" fill="#10C08A"/><rect x="216" y="139" width="30" height="5" rx="2.5" fill="#141B34"/><rect x="216" y="147" width="20" height="4" rx="2" fill="#9AA3BF"/>
+          <!-- chassis -->
+          <rect x="70" y="212" width="320" height="64" rx="22" fill="url(#bodyG)"/>
+          <rect x="70" y="212" width="320" height="16" rx="8" fill="#fff" opacity=".22"/>
+          <rect x="98" y="196" width="88" height="34" rx="7" fill="#1E3A8A"/><rect x="128" y="203" width="26" height="20" rx="3" fill="#D1D5DB"/><path d="M104 200v-6M114 200v-6M124 200v-6M160 200v-6M170 200v-6M180 200v-6" stroke="#FFD54A" stroke-width="3"/>
+          <rect x="268" y="192" width="76" height="40" rx="7" fill="#E11D48"/><path d="M278 192v-10M288 192v-10M298 192v-10M308 192v-10M318 192v-10M328 192v-10" stroke="#141B34" stroke-width="5"/>
+          <circle cx="368" cy="244" r="7" fill="#FFBE2E"><animate attributeName="opacity" values="1;.3;1" dur="1.2s" repeatCount="indefinite"/></circle>
+        </g>
+        <!-- wheels -->
+        <g transform="translate(122 282)"><circle r="38" fill="#141B34"/><g class="wheel"><circle r="22" fill="#2B3553"/><path d="M-22 0H22M0 -22V22M-15 -15L15 15M-15 15L15 -15" stroke="#9AA3BF" stroke-width="3"/></g><circle r="7" fill="#FFBE2E"/></g>
+        <g transform="translate(338 282)"><circle r="38" fill="#141B34"/><g class="wheel"><circle r="22" fill="#2B3553"/><path d="M-22 0H22M0 -22V22M-15 -15L15 15M-15 15L15 -15" stroke="#9AA3BF" stroke-width="3"/></g><circle r="7" fill="#FFBE2E"/></g>
+      </svg>
+      <div class="fcard fc1" style="--c:var(--sky);--cs:var(--sky-s)"><span class="fi"><svg class="i"><use href="#i-wifi"/></svg></span><span>Robot camera<small>Wi-Fi · 480p · 24 fps</small></span></div>
+      <div class="fcard fc2" style="--c:var(--mint);--cs:var(--mint-s)"><span class="fi"><svg class="i"><use href="#i-brain"/></svg></span><span>Traffic signal · 94%<span class="bar"><i></i></span></span></div>
+      <div class="fcard fc3" style="--c:var(--brand);--cs:var(--brand-s)"><span class="fi"><svg class="i"><use href="#i-qr"/></svg></span><span>START QR found<small>Mission M07 unlocked</small></span></div>
+      <div class="fcard fc4" style="--c:var(--violet);--cs:var(--violet-s)"><span class="fi"><svg class="i"><use href="#i-bt"/></svg></span><span>ESP32 connected<small>W A S D to drive</small></span></div>
+    </div>
+  </section>
+
+  <div class="marq" aria-hidden="true"><div id="marq"></div></div>
+
+  <section class="sec wrap" id="how">
+    <div class="sec-h rv"><span class="eyebrow"><svg class="i"><use href="#i-sparkle"/></svg>How it works</span><h2>Three steps, <span class="grad-text">one smart robot</span></h2><p>The same path real AI engineers follow: gather good data, train and test a model, then put it to work in the field.</p></div>
+    <div class="journey">
+      <div class="jcard rv" style="--c:var(--brand);--cs:var(--brand-s)"><span class="jn">01</span>
+        <div class="mock m1" style="--c:var(--brand)"><span class="ph" style="left:16px;top:16px;--c:#F5821F"><i></i></span><span class="ph" style="left:88px;top:30px;animation-delay:.2s;--c:#1E9BFF"><i style="background:#1E9BFF"></i></span><span class="ph" style="left:40px;top:80px;animation-delay:.4s"><i style="background:#10C08A"></i></span><span class="shutter"></span></div>
+        <h3>Collect data</h3><p>Name each object and snap photos from the laptop camera or the robot's phone camera.</p>
+        <ul><li><svg class="i"><use href="#i-check"/></svg>Rotate, flip, mirror, switch camera</li><li><svg class="i"><use href="#i-check"/></svg>Hold to shoot a burst of photos</li><li><svg class="i"><use href="#i-check"/></svg>Saved on your device only</li></ul></div>
+      <div class="jcard rv" style="--d:120ms;--c:var(--violet);--cs:var(--violet-s)"><span class="jn">02</span>
+        <div class="mock m2" style="--c:var(--violet)"><span class="layer" style="top:26px"><i style="--w:92%;--ld:0s"></i></span><span class="layer" style="top:56px"><i style="--w:78%;--ld:.3s;background:#FF4F87"></i></span><span class="layer" style="top:86px"><i style="--w:96%;--ld:.6s;background:#10C08A"></i></span><span class="layer" style="top:116px"><i style="--w:64%;--ld:.9s;background:#1E9BFF"></i></span></div>
+        <h3>Conditions &amp; train</h3><p>Set what the robot does when it sees a sign (stop at red, auto-drive through a school zone), then train the AI and send it to the robot camera.</p>
+        <ul><li><svg class="i"><use href="#i-check"/></svg>If-this-then-that conditions</li><li><svg class="i"><use href="#i-check"/></svg>Accuracy score and mix-ups</li><li><svg class="i"><use href="#i-check"/></svg>Live test on the camera</li><li><svg class="i"><use href="#i-check"/></svg>One tap to send to the robot</li></ul></div>
+      <div class="jcard rv" style="--d:240ms;--c:var(--mint);--cs:var(--mint-s)"><span class="jn">03</span>
+        <div class="mock m3" style="--c:var(--mint)"><span class="road"></span><span class="car"></span><span class="qr"><i></i></span></div>
+        <h3>Mission</h3><p>Drive with the keyboard to find the START QR, memorise the rules, capture targets in order and finish at END.</p>
+        <ul><li><svg class="i"><use href="#i-check"/></svg>W A S D driving over Bluetooth</li><li><svg class="i"><use href="#i-check"/></svg>The AI labels every capture</li><li><svg class="i"><use href="#i-check"/></svg>Instant score and upload</li></ul></div>
+    </div>
+  </section>
+
+  <section class="sec wrap" id="mission">
+    <div class="sec-h rv"><span class="eyebrow"><svg class="i"><use href="#i-flag"/></svg>The mission</span><h2>Find it. Remember it. <span class="grad-text">Prove it.</span></h2><p>Every team gets a different mission, hidden inside a QR card on the track.</p></div>
+    <div class="timeline rv" id="tline">
+      <div class="tstep" style="--c:var(--ink2)"><div class="tc"><svg class="i"><use href="#i-play"/></svg></div><b>Start</b><small>The clock begins</small></div>
+      <div class="tstep" style="--c:var(--brand)"><div class="tc"><svg class="i"><use href="#i-qr"/></svg></div><b>Find START QR</b><small>Drive the robot to it</small></div>
+      <div class="tstep" style="--c:var(--violet)"><div class="tc"><svg class="i"><use href="#i-eye"/></svg></div><b>Read the rules</b><small>Shown for a few seconds</small></div>
+      <div class="tstep" style="--c:var(--sky)"><div class="tc"><svg class="i"><use href="#i-cam"/></svg></div><b>Capture in order</b><small>Press C at each target</small></div>
+      <div class="tstep" style="--c:var(--pink)"><div class="tc"><svg class="i"><use href="#i-push"/></svg></div><b>Push tasks</b><small>Move blocks between zones</small></div>
+      <div class="tstep" style="--c:var(--mint)"><div class="tc"><svg class="i"><use href="#i-trophy"/></svg></div><b>Scan END QR</b><small>Score and upload</small></div>
+    </div>
+  </section>
+
+  <section class="sec wrap" id="scoring">
+    <div class="sec-h rv"><span class="eyebrow"><svg class="i"><use href="#i-target"/></svg>Scoring</span><h2>Same kit. <span class="grad-text">Different skill.</span></h2><p>Every team has identical hardware, so points reward training quality, driving and memory.</p></div>
+    <div class="scoregrid">
+      <div class="pts rv" id="ptsList"></div>
+      <div class="wins">
+        <div class="win rv" style="--c:var(--violet);--cs:var(--violet-s)"><span class="wi"><svg class="i"><use href="#i-brain"/></svg></span><div><b>Better data, better AI</b><p>Varied photos (angles, light, distance) make the AI sure of itself in the arena.</p></div></div>
+        <div class="win rv" style="--d:100ms;--c:var(--brand);--cs:var(--brand-s)"><span class="wi"><svg class="i"><use href="#i-eye"/></svg></span><div><b>Memory under pressure</b><p>The mission hides after a few seconds. Peeking costs points.</p></div></div>
+        <div class="win rv" style="--d:200ms;--c:var(--sky);--cs:var(--sky-s)"><span class="wi"><svg class="i"><use href="#i-key"/></svg></span><div><b>Smooth driving</b><p>Speed keys, trim and slow mode reward careful control. Every second saved is a bonus point.</p></div></div>
+        <div class="win rv" style="--d:300ms;--c:var(--mint);--cs:var(--mint-s)"><span class="wi"><svg class="i"><use href="#i-shield"/></svg></span><div><b>No faking</b><p>The AI, not the team, names every photo. Wrong captures lose points.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec wrap" id="kit">
+    <div class="sec-h rv"><span class="eyebrow"><svg class="i"><use href="#i-chip"/></svg>The kit</span><h2>What's on the robot</h2></div>
+    <div class="kit">
+      <div class="kitem rv" style="--c:var(--sky);--cs:var(--sky-s)"><span class="ki"><svg class="i"><use href="#i-chip"/></svg></span><b>ESP32</b><small>Bluetooth brain</small></div>
+      <div class="kitem rv" style="--d:80ms;--c:var(--red);--cs:var(--red-s)"><span class="ki"><svg class="i"><use href="#i-motor"/></svg></span><b>Motor driver</b><small>2 DC motors, PWM</small></div>
+      <div class="kitem rv" style="--d:160ms;--c:var(--brand);--cs:var(--brand-s)"><span class="ki"><svg class="i"><use href="#i-robot"/></svg></span><b>Chassis</b><small>Same for every team</small></div>
+      <div class="kitem rv" style="--d:240ms;--c:var(--violet);--cs:var(--violet-s)"><span class="ki"><svg class="i"><use href="#i-phone"/></svg></span><b>Phone</b><small>Robot camera on Wi-Fi</small></div>
+      <div class="kitem rv" style="--d:320ms;--c:var(--mint);--cs:var(--mint-s)"><span class="ki"><svg class="i"><use href="#i-laptop"/></svg></span><b>Laptop</b><small>AI + keyboard driving</small></div>
+    </div>
+  </section>
+
+  <section class="sec wrap" id="faq">
+    <div class="sec-h rv"><span class="eyebrow"><svg class="i"><use href="#i-list"/></svg>FAQ</span><h2>Good questions</h2></div>
+    <div class="faq">
+      <details class="rv"><summary>Do the phone and laptop need the same Wi-Fi?<svg class="i"><use href="#i-plus"/></svg></summary><p>Yes. The video goes straight across your local Wi-Fi. The internet is only used to load the app and to introduce the two devices the first time.</p></details>
+      <details class="rv"><summary>Which browser should we use?<svg class="i"><use href="#i-plus"/></svg></summary><p>Chrome or Edge on the laptop (Bluetooth needs it). Any modern browser on the phone. The page must be opened from an https:// link so the phone camera is allowed.</p></details>
+      <details class="rv"><summary>How many photos per object?<svg class="i"><use href="#i-plus"/></svg></summary><p>At least 10, ideally 30 or more from different angles, distances and light. Also add photos of the empty track to "Nothing / floor" so the robot knows what is not an object.</p></details>
+      <details class="rv"><summary>Where is our data stored?<svg class="i"><use href="#i-plus"/></svg></summary><p>Only in this browser on your laptop. The trash button in the top bar erases it all when you are done.</p></details>
+      <details class="rv"><summary>Who creates the missions?<svg class="i"><use href="#i-plus"/></svg></summary><p>Organisers sign in to Admin, build missions, and print START, END and checkpoint QR cards to place on the track.</p></details>
+    </div>
+  </section>
+
+  <div class="ctaband rv"><div><div><h2>Ready for your AI-Vision Mission?</h2><p>Switch on the robot, open the camera on the phone, and start collecting.</p></div><button class="btn btn--xl" id="hTeam2">Start as a team<svg class="i"><use href="#i-next"/></svg></button></div></div>
+  <footer class="lfoot"><div><img data-logo alt="CognoSpace"><span><b>Cogno AI-Vision Mission</b> · made by <b>CognoSpace</b> for <b>CognoQuest</b> · experiential learning in STEM, robotics, IoT &amp; AI</span><a href="https://www.cognospace.in" target="_blank" rel="noopener">www.cognospace.in →</a></div></footer>
+</div>
+
+<!-- ============================ ROBOT CAMERA (phone) ============================ -->
+<div id="vCam" hidden>
+  <video id="camLocal" playsinline muted autoplay></video>
+  <div class="cam-top"><img data-logo alt="CognoSpace"><div class="grow"></div><span class="tag violet" id="camModel" hidden></span><span class="livebadge" id="camLive" hidden><i></i>LIVE</span><button class="ibtn" id="camAdmin" title="Admin (organisers)" aria-label="Admin"><svg class="i"><use href="#i-lock"/></svg></button><button class="ibtn" id="camHome" title="Home"><svg class="i"><use href="#i-home"/></svg></button></div>
+  <div class="campaused" id="camPaused" hidden><div><span class="cpi"><svg class="i"><use href="#i-power"/></svg></span><b>Camera paused from the laptop</b><p>Still connected. It turns back on when the laptop switches the camera on.</p></div></div>
+  <div class="camdet" id="camDet" hidden><i id="camDetDot"></i><span id="camDetName">Looking…</span><small id="camDetPct"></small></div>
+  <div class="cam-bottom">
+    <div class="cam-tools">
+      <button class="ibtn" data-ct="switch" title="Switch camera"><svg class="i"><use href="#i-switch"/></svg></button>
+      <button class="ibtn" data-ct="torch" title="Torch"><svg class="i"><use href="#i-torch"/></svg></button>
+      <button class="ibtn" data-ct="horn" title="Horn"><svg class="i"><use href="#i-horn"/></svg></button>
+      <button class="ibtn" data-ct="wide" title="Ultrawide lens (0.5x)" hidden><b class="mono" style="font-size:.72rem">0.5x</b></button>
+      <button class="ibtn" data-ct="zoom" title="Zoom 1x / 2x / 3x"><b class="mono" style="font-size:.78rem" id="camZ">1x</b></button>
+      <button class="ibtn" data-ct="focus" title="Focus: auto / lock"><svg class="i"><use href="#i-focus"/></svg></button>
+      <button class="ibtn" data-ct="quality" title="Stream quality"><b class="mono" style="font-size:.72rem" id="camQ">480p</b></button>
+      <button class="ibtn" data-ct="full" title="Full screen"><svg class="i"><use href="#i-full"/></svg></button>
+    </div>
+    <div class="cam-status"><span class="dot" id="camDot"></span><div class="grow"><b id="camState">Not connected</b><small id="camSub">Enter the code from the laptop</small></div><span class="tag" id="camRtt">— ms</span></div>
+  </div>
+  <div class="camscan" id="camScan" hidden><div class="sframe"><i></i><i></i><i></i><i></i><span class="sline2"></span></div><b>Point at the QR on the laptop screen</b><button class="btn" id="camScanX">Cancel</button></div>
+  <div class="join" id="camJoin"><div class="card">
+    <img data-logo alt="CognoSpace">
+    <div class="phoneart"><svg class="i"><use href="#i-phone"/></svg></div>
+    <h2>Robot camera</h2>
+    <div class="wifireq"><svg class="i"><use href="#i-wifi"/></svg><span>Connect this phone to the <b>same Wi-Fi</b> as the laptop. Then video goes straight over Wi-Fi in HD.</span></div>
+    <button class="btn btn--grad btn--lg btn--block" id="camScanBtn" style="margin-top:.9rem"><svg class="i"><use href="#i-qr"/></svg>Scan laptop QR</button>
+    <button class="btn btn--lg btn--block" id="camReBtn" style="margin-top:.5rem" hidden></button>
+    <p class="hint" style="margin:.7rem 0 0">On the laptop: <b>Robot cam</b> shows a QR. Point this phone at it.</p>
+    <details class="more" id="camType" style="margin-top:.6rem"><summary><svg class="i"><use href="#i-chev"/></svg>Type the code instead</summary>
+      <input class="inp codein" id="camCode" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" style="margin-top:.5rem">
+      <button class="btn btn--dark btn--block" id="camJoinBtn" style="margin-top:.6rem"><svg class="i"><use href="#i-link"/></svg>Start streaming</button></details>
+    <div class="row" style="gap:.5rem;justify-content:center;margin-top:.8rem"><button class="btn btn--ghost btn--sm" id="camJoinHome"><svg class="i"><use href="#i-home"/></svg>Home</button><button class="btn btn--ghost btn--sm" id="camJoinAdmin"><svg class="i"><use href="#i-lock"/></svg>Admin</button></div>
+  </div></div>
+</div>
+
+<!-- ============================ TEAM APP ============================ -->
+<div id="vApp" hidden>
+  <header class="ahead"><div>
+    <img class="logo" id="aLogo" data-logo alt="CognoSpace" title="Home">
+    <nav class="stepper" id="stepper">
+      <button class="stp" data-p="collect"><span class="sn">1</span><span><b>Collect<span class="hide-sm"> data</span></b><small id="s1sub">0 objects</small></span></button>
+      <span class="sline" id="l1"><i></i></span>
+      <button class="stp" data-p="code"><span class="sn">2</span><span><b>Code</b><small id="s17sub">Not uploaded</small></span></button>
+      <span class="sline" id="l17"><i></i></span>
+      <button class="stp" data-p="calib"><span class="sn">3</span><span><b><span class="hide-sm">Calibrate</span><span class="show-sm">Check</span></b><small id="s25sub">Motors &amp; sensors</small></span></button>
+      <span class="sline" id="l25"><i></i></span>
+      <button class="stp" data-p="rules"><span class="sn">4</span><span><b><span class="hide-sm">Conditions</span><span class="show-sm">Rules</span></b><small id="s15sub">None yet</small></span></button>
+      <span class="sline" id="l15"><i></i></span>
+      <button class="stp" data-p="train"><span class="sn">5</span><span><b>Train</b><small id="s2sub">Not trained</small></span></button>
+      <span class="sline" id="l2"><i></i></span>
+      <button class="stp" data-p="mission"><span class="sn">6</span><span><b>Mission</b><small id="s3sub">Drive &amp; capture</small></span></button>
+    </nav>
+    <div class="hright">
+      <span class="hchip htimer" id="hTimer" hidden>05:00</span>
+      <button class="hchip" id="camChip" title="Robot camera (phone)"><span class="dot" id="camChipDot"></span><svg class="i"><use href="#i-phone"/></svg><span id="camChipTxt">Robot camera</span></button>
+      <button class="hchip" id="bleChip" title="Robot over Bluetooth"><span class="dot" id="bleChipDot"></span><svg class="i"><use href="#i-bt"/></svg><span id="bleChipTxt">Robot</span></button>
+      <button class="ibtn" id="aAdmin" title="Admin (organisers)" aria-label="Admin"><svg class="i"><use href="#i-lock"/></svg></button>
+      <button class="ibtn danger" id="eraseBtn" title="Erase all data on this device"><svg class="i"><use href="#i-trash"/></svg></button>
+    </div>
+  </div></header>
+
+  <div class="agrid">
+    <div class="stagecol">
+      <div class="stage" id="stage">
+        <video id="mVideo" playsinline muted autoplay></video>
+        <canvas class="ov" id="ov"></canvas>
+        <div class="cropbox" id="cropBox" hidden title="Drag to move · drag a corner or edge to resize · double-click to reset"><i data-h="nw"></i><i data-h="n"></i><i data-h="ne"></i><i data-h="e"></i><i data-h="se"></i><i data-h="s"></i><i data-h="sw"></i><i data-h="w"></i></div>
+        <div class="st-tl"><span class="pill" id="pSrc"><svg class="i"><use href="#i-cam"/></svg><span>No camera</span></span><span class="pill" id="pFps" hidden>0 fps</span><span class="pill" id="pLat" hidden>— ms</span></div>
+        <div class="st-tr"><span class="pill" id="pMode"><span class="dot"></span>Idle</span></div>
+        <div class="hud" id="hud" hidden></div>
+        <div class="scanbeam" id="beam" hidden></div>
+        <div class="detbadge" id="det" hidden><span class="sw" id="detSw"></span><div><b id="detName">Nothing seen</b><small id="detWhy">Point at an object</small></div><div class="cf"><b id="detPct">0%</b><small>sure</small></div><i class="bar" id="detBar"></i></div>
+        <div class="cluster" id="cluster" hidden>
+          <div class="gwrap" id="gSpd"></div>
+          <div class="cmid">
+            <div class="cgear"><span id="cGear">N</span><small>GEAR</small></div>
+            <div class="cdir" id="cDir">STOPPED</div>
+            <div class="wbars"><div class="wbar"><span>L</span><span class="t"><i id="wlB"></i></span><output id="wl">0</output></div><div class="wbar"><span>R</span><span class="t"><i id="wrB"></i></span><output id="wr">0</output></div></div>
+            <div class="cmode" id="cMode">SET 50%</div>
+          </div>
+          <div class="gwrap" id="gRpm"></div>
+        </div>
+        <div class="stage-empty" id="stEmpty"><div>
+          <div class="ei"><svg class="i"><use href="#i-cam"/></svg></div>
+          <b id="emTitle">Choose a camera</b>
+          <p id="emSub">Use this laptop's camera, or the phone on the robot over Wi-Fi.</p>
+          <div class="row"><button class="btn" id="emLaptop"><svg class="i"><use href="#i-laptop"/></svg>Laptop camera</button><button class="btn btn--grad" id="emRobot"><svg class="i"><use href="#i-phone"/></svg>Robot camera</button></div>
+        </div></div>
+      </div>
+      <div class="toolbar">
+        <div class="seg" id="srcSeg"><button data-src="laptop"><svg class="i"><use href="#i-laptop"/></svg>Laptop</button><button data-src="phone"><svg class="i"><use href="#i-phone"/></svg>Robot cam</button></div>
+        <span class="sep"></span>
+        <button class="ibtn pwr" data-v="power" title="Turn camera off"><svg class="i"><use href="#i-power"/></svg></button>
+        <button class="ibtn" data-v="switch" title="Switch camera"><svg class="i"><use href="#i-switch"/></svg></button>
+        <button class="ibtn" data-v="rot" title="Rotate 180°"><svg class="i"><use href="#i-rot"/></svg></button>
+        <button class="ibtn" data-v="mirror" title="Mirror"><svg class="i"><use href="#i-mirror"/></svg></button>
+        <button class="ibtn" data-v="flip" title="Flip upside down"><svg class="i"><use href="#i-flip"/></svg></button>
+        <button class="ibtn" data-v="torch" title="Phone torch"><svg class="i"><use href="#i-torch"/></svg></button>
+        <button class="ibtn zoomb" data-v="wide" title="Ultrawide lens on the robot phone (0.5x)"><b class="mono">0.5x</b></button>
+        <button class="ibtn zoomb" data-v="zoom" title="Zoom 1x / 2x / 3x"><b class="mono" id="zoomTxt">1x</b></button>
+        <button class="ibtn" data-v="horn" title="Horn · plays on the robot phone speaker (or the laptop)"><svg class="i"><use href="#i-horn"/></svg></button>
+        <button class="ibtn" data-v="focus" title="Auto focus · click to lock. Click the video to focus on a spot"><svg class="i"><use href="#i-focus"/></svg></button>
+        <span class="sep"></span>
+        <span class="zone scanl" title="The AI always looks at the left, centre and right of the picture">Look at<span class="lockv"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Left + centre + right</span></span>
+        <label class="zone" title="Horn volume on the robot phone"><svg class="i" aria-hidden="true"><use href="#i-horn"/></svg><input type="range" id="hornVol" min="0" max="100" step="5"><output id="hornVolOut" class="mono">80%</output></label>
+        <label class="zone" title="Size of the box the AI looks at">AI box <input type="range" id="zone" min="40" max="100" step="5"><output id="zoneOut" class="mono">70%</output></label>
+        <button class="ibtn" data-v="full" title="Full screen"><svg class="i"><use href="#i-full"/></svg></button>
+      </div>
+    </div>
+
+    <!-- ===== 1 COLLECT ===== -->
+    <aside class="side" id="pCollect" hidden>
+      <div class="phead"><div><span class="k">Step 1</span><h1>Collect data</h1><p>Name an object, then hold the shutter while the camera looks at it.</p></div><span class="tag brand" id="cTotal">0 photos</span></div>
+      <div class="panel"><div class="pb" style="padding-top:1.1rem">
+        <div class="addrow"><input class="inp" id="objName" maxlength="28" placeholder="Object name, e.g. Traffic signal"><button class="btn btn--brand" id="objAdd"><svg class="i"><use href="#i-plus"/></svg>Add</button></div>
+        <div id="offWrap" hidden><p class="hint" style="margin-top:.7rem">Official objects from the organisers · tap to add</p><div class="offl" id="offList"></div></div>
+      </div></div>
+      <div class="panel selcard" id="selCard"></div>
+      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-list"/></svg>All objects</h2><div class="r"><span class="tag" id="oCount">0</span></div></div><div class="pb"><div class="olist" id="objList"></div></div></div>
+      <button class="nextcta" id="toTrain"></button>
+      <input type="file" id="upFile" accept="image/*" multiple hidden>
+    </aside>
+
+    <!-- ===== 3 CONDITIONS ===== -->
+    <aside class="side" id="pRules" hidden>
+      <div class="phead"><div><span class="k">Step 4</span><h1>Conditions</h1><p>When the AI sees something, the robot does what you tell it. Build each condition like a sentence: <b>WHEN</b> it sees… <b>DO</b>…</p></div><div class="csmode" id="csMode" role="tablist"><button data-m="rules"><svg class="i"><use href="#i-rules"/></svg>Rule Builder</button><button data-m="code"><svg class="i"><use href="#i-code"/></svg>Code</button></div><span class="tag violet" id="rTag">0 conditions</span></div>
+      <div class="pcol rmain">
+      <div class="panel cedit" id="rEdit" hidden></div>
+       <div class="panel csedit" id="csEdit">
+         <div class="ph"><h2><svg class="i"><use href="#i-code"/></svg><input class="csname" id="csName" maxlength="40" aria-label="Rule name"><span id="csKind"></span></h2><div class="r"><select class="inp cstpl" id="csTpl" aria-label="Templates"><option value="">Templates…</option><option value="traffic">Traffic rules</option><option value="counter">Counter example</option><option value="timers">Timers example</option></select><button class="btn btn--sm" id="csConv1" hidden><svg class="i"><use href="#i-code"/></svg>Convert to code</button><button class="btn btn--sm btn--dark" id="csSave"><svg class="i"><use href="#i-check"/></svg>Save</button></div></div>
+         <div class="csbar"><button class="btn btn--sm" id="csCheck"><svg class="i"><use href="#i-check"/></svg>Check</button><button class="btn btn--sm" id="csTest"></button><button class="btn btn--sm btn--brand" id="csRun"><svg class="i"><use href="#i-play"/></svg>Run</button><button class="btn btn--sm btn--danger" id="csStop"><svg class="i"><use href="#i-stop"/></svg>Stop</button><span class="csrunst" id="csRunSt"></span><button class="btn btn--sm btn--ghost" id="csConvAll" title="Make code cards from your Rule Builder conditions"><svg class="i"><use href="#i-switch"/></svg>Convert my rules</button></div>
+         <p class="cshint" id="csHint"></p>
+         <div class="cscm" id="csCM"><div class="gempty">Loading the code editor…</div></div>
+         <div class="csstat" id="csStat"></div>
+       </div>
+       <div class="panel cstools"><div class="ph"><div class="cstabs" id="csTabs"><button data-tab="console"><svg class="i"><use href="#i-list"/></svg>Console</button><button data-tab="tick"><svg class="i"><use href="#i-eye"/></svg>Last tick</button><button data-tab="ref"><svg class="i"><use href="#i-sparkle"/></svg>Reference</button></div><div class="r"><button class="btn btn--sm btn--ghost" id="csClear">Clear</button></div></div><div class="pb cstoolsb" id="csToolsBody"></div></div>
+
+      <div class="panel" id="rLivePanel"><div class="ph"><h2><svg class="i"><use href="#i-eye"/></svg>Live check</h2></div><div class="pb" id="rLive"></div></div>
+      <div class="panel" id="oPanel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Obstacle rules · ultrasonic</h2><div class="r"><span class="tag" id="oOn">0 on</span><button class="ibtn" id="oClose" title="Close" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div></div><div class="pb" id="oBody"></div></div>
+      </div>
+      <div class="pcol rside">
+      <div class="panel rlistp"><div class="ph"><h2><svg class="i"><use href="#i-rules"/></svg>Your conditions</h2><div class="r"><span class="tag" id="rCount">0 on</span></div></div><div class="pb rlbody"><div class="rlist" id="rList"></div></div><div class="pb cslbody"><div class="cslist" id="csList"></div></div><div class="csfoot"><div class="row"><button class="cadd big" id="csNew"><svg class="i"><use href="#i-plus"/></svg>New code rule</button><button class="cadd" id="csNewFree" title="A rule written as plain if / elif / else code"><svg class="i"><use href="#i-code"/></svg>Free-form</button><button class="ibtn" id="csExport" title="Export all rules (.json)" aria-label="Export all rules"><svg class="i"><use href="#i-down"/></svg></button><button class="ibtn" id="csImport" title="Import rules (.json)" aria-label="Import rules"><svg class="i"><use href="#i-upload"/></svg></button></div></div><div class="rlfoot"><button class="cadd obsbtn" id="oOpen"><svg class="i"><use href="#i-sonar"/></svg>Obstacle conditions<span class="tag" id="oOn2">0 on</span></button><button class="cadd big" id="rNew"><svg class="i"><use href="#i-plus"/></svg>New condition</button></div></div>
+      </div>
+      <button class="nextcta" id="toTrain2"></button>
+    </aside>
+
+    <!-- ===== 2 CODE ===== -->
+    <aside class="side" id="pCode" hidden>
+      <div class="phead"><div><span class="k">Step 2</span><h1>Code your robot</h1><p>Snap blocks together, then upload them to the robot over Bluetooth. The robot keeps your program, even after you switch it off.</p></div><span class="tag violet" id="cTag">Not uploaded</span></div>
+      <div class="panel" id="cRobot"></div>
+      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-code"/></svg>Your program</h2><div class="r"><button class="btn btn--sm btn--ghost" id="cReset">Reset</button></div></div><div class="pb"><div class="bprog" id="cProg"></div></div></div>
+      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-plus"/></svg>Add a block</h2><div class="r"><small class="hint">Drag into your program, or tap</small></div></div><div class="pb"><div class="bpal" id="cPal"></div></div></div>
+      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Sensors live</h2></div><div class="pb" id="cLive"></div></div>
+      <button class="nextcta" id="toTrain3"></button>
+    </aside>
+
+    <!-- ===== 3 CALIBRATE ===== -->
+    <aside class="side" id="pCalib" hidden>
+      <div class="phead"><div><span class="k">Step 3</span><h1>Calibrate &amp; check</h1><p>Test every motor and sensor before you drive: each test shows if it works, and how to fix it if not.</p></div><span class="tag violet" id="calTag">0 checks</span></div>
+      <div class="panel" id="calRobot"></div>
+      <div class="pcol">
+        <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-motor"/></svg>Motors</h2><div class="r"><small class="hint">Wheels off the table, or plenty of space</small></div></div><div class="pb" id="calMotors"></div></div>
+      </div>
+      <div class="pcol">
+        <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-compass"/></svg>Drive straight &amp; turn</h2></div><div class="pb" id="calTune"></div></div>
+        <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Ultrasonic sensors</h2></div><div class="pb" id="calSens"></div></div>
+      </div>
+      <button class="nextcta" id="toRules4"><span class="ni"><svg class="i"><use href="#i-rules"/></svg></span><span><b>Next: set the conditions</b><small>Your robot is checked and tuned</small></span><span class="go">Conditions<svg class="i"><use href="#i-next"/></svg></span></button>
+    </aside>
+
+    <!-- ===== 4 TRAIN ===== -->
+    <aside class="side" id="pTrain" hidden>
+      <div class="phead"><div><span class="k">Step 5</span><h1>Train the AI</h1><p>The AI learns from your photos and tests itself on photos it never saw.</p></div><span class="tag" id="trTag">Not trained</span></div>
+      <div class="pcol">
+      <div class="panel"><div class="pb" style="padding-top:1.1rem">
+        <div class="dsrow"><div class="stat"><b id="dsObj">0</b><small>objects ready</small></div><div class="stat"><b id="dsImg">0</b><small>photos</small></div><div class="stat"><b id="dsAcc">—</b><small>accuracy</small></div></div>
+        <div class="warnlist" id="dsWarn"></div>
+        <div class="pipe" id="pipe">
+          <div class="pst" data-s="0"><span class="pi"><svg class="i"><use href="#i-img"/></svg></span><b>Read photos</b><small id="ps0">—</small></div>
+          <div class="pst" data-s="1"><span class="pi"><svg class="i"><use href="#i-eye"/></svg></span><b>Find features</b><small id="ps1">MobileNet</small></div>
+          <div class="pst" data-s="2"><span class="pi"><svg class="i"><use href="#i-brain"/></svg></span><b>Learn</b><small id="ps2">KNN</small></div>
+          <div class="pst" data-s="3"><span class="pi"><svg class="i"><use href="#i-target"/></svg></span><b>Test</b><small id="ps3">20% hidden</small></div>
+        </div>
+        <div class="tprog"><i id="tBar" style="width:0"></i></div>
+        <div class="tlog" id="tLog">Ready when you are.</div>
+        <button class="btn btn--grad btn--lg btn--block" id="trainBtn" style="margin-top:.9rem"><svg class="i"><use href="#i-brain"/></svg>Train model</button>
+      </div></div>
+      </div><div class="pcol">
+      <div class="panel" id="resPanel" hidden><div class="ph"><h2><svg class="i"><use href="#i-trophy"/></svg>Test results</h2></div><div class="pb" id="resBox"></div></div>
+      <div class="panel" id="livePanel"><div class="ph"><h2><svg class="i"><use href="#i-eye"/></svg>Live test</h2><div class="r"><label class="zone" style="min-width:170px">Strict <input type="range" id="strict" min="0" max="2" step="1"><output id="strictOut" class="mono">Normal</output></label></div></div><div class="pb preds" id="preds"></div></div>
+      <div class="panel"><div class="sendcard" id="sendCard"><span class="si"><svg class="i"><use href="#i-send"/></svg></span><div class="grow"><b>Send to robot camera</b><span class="hint" id="sendTxt">Train first, then send the model to the phone on the robot.</span></div><button class="btn btn--dark" id="sendBtn" disabled><svg class="i"><use href="#i-send"/></svg>Send</button></div></div>
+      </div>
+      <button class="nextcta" id="toMission"></button>
+    </aside>
+
+    <!-- ===== 3 MISSION ===== -->
+    <aside class="side" id="pMission" hidden>
+      <div class="phead"><div><span class="k">Step 6</span><h1>Mission</h1><p>Drive with the keyboard, find the START QR and follow the rules.</p></div><span class="tag brand" id="mTag">Ready</span></div>
+      <div class="panel modebar idle" id="modeBar"></div>
+      <div class="panel mstate" id="mBox"></div>
+      <div class="panel" id="drivePanel">
+        <div class="ph"><h2><svg class="i"><use href="#i-key"/></svg>Drive</h2><div class="r"><span class="dirpill" id="dirPill"><svg class="i"><use href="#i-stop"/></svg>STOPPED</span></div></div>
+        <div class="pb">
+          <div class="drive">
+            <div class="kb" id="kbd"></div>
+            <div class="dside"><small class="dlab">Speed keys</small><div class="numrow" id="numrow"></div><div class="usstrip" id="usStrip" hidden></div><p class="hint" id="keyHint"></p></div>
+          </div>
+          <details class="more"><summary><svg class="i"><use href="#i-chev"/></svg>Tuning</summary>
+            <div class="fgrid" style="margin-top:.6rem"><label class="field"><span>Trim (if it drifts) <output id="trimOut" class="mono">0</output></span><input type="range" id="trim" min="-25" max="25" step="1"></label><label class="field"><span>Turn strength <output id="turnOut" class="mono">70%</output></span><input type="range" id="turn" min="30" max="100" step="5"></label></div>
+            <div class="fgrid" style="margin-top:.6rem"><label class="field"><span>Left wheel power <output id="pwmLOut" class="mono">100%</output></span><input type="range" id="pwmL" min="50" max="120" step="1"></label><label class="field"><span>Right wheel power <output id="pwmROut" class="mono">100%</output></span><input type="range" id="pwmR" min="50" max="120" step="1"></label></div>
+            <small class="hint">The PWM of each side of the motor driver. Car goes to the left → more power left (or less right). Goes to the right → the opposite. Works for keys, conditions and Code. Above 100% helps only when the speed is below 100%.</small>
+            <label class="field" style="margin-top:.6rem"><span>One-tap turn time (Q / E keys) <output id="qeOut" class="mono">0.7 s</output></span><input type="range" id="qeSecs" min="0.2" max="2" step="0.05"></label>
+            <label class="field" style="margin-top:.6rem">Robot Bluetooth name starts with<input class="inp" id="blePrefix" maxlength="20"></label>
+          </details>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ============================ ADMIN ============================ -->
+<div id="vAdmin" hidden>
+  <div class="admlogin" id="admLogin"><div class="card" id="admCard">
+    <img data-logo alt="CognoSpace">
+    <div class="lk"><svg class="i"><use href="#i-lock"/></svg></div>
+    <h2 id="admTitle">Admin sign in</h2>
+    <p id="admSub">Organisers only: create missions, print QR cards, see results.</p>
+    <input class="inp" id="admPw" type="password" placeholder="Admin password" autocomplete="current-password">
+    <input class="inp" id="admPw2" type="password" placeholder="Repeat password" autocomplete="new-password" hidden>
+    <button class="btn btn--dark btn--lg btn--block" id="admGo">Sign in</button>
+    <button class="btn btn--ghost btn--sm" id="admBack" style="margin-top:.6rem">← Back to home</button>
+  </div></div>
+  <div class="adm" id="admApp" hidden>
+    <aside class="aside">
+      <div class="alogo"><img data-logo alt="CognoSpace"></div>
+      <small class="cap">AI-VISION MISSION · ADMIN</small>
+      <button data-a="missions" class="on"><svg class="i"><use href="#i-flag"/></svg>Missions</button>
+      <button data-a="objects"><svg class="i"><use href="#i-list"/></svg>Official objects</button>
+      <button data-a="results"><svg class="i"><use href="#i-trophy"/></svg>Results</button>
+      <button data-a="settings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
+      <div class="bot"><button id="admHome"><svg class="i"><use href="#i-home"/></svg>Home</button><button id="admOut"><svg class="i"><use href="#i-logout"/></svg>Sign out</button></div>
+    </aside>
+    <main class="amain">
+      <section id="aMissions">
+        <div class="phead"><div><span class="k">Admin</span><h1>Missions</h1><p>Each mission becomes a START QR card. Teams find it on the track to unlock the rules.</p></div><button class="btn btn--grad" id="newMission"><svg class="i"><use href="#i-plus"/></svg>New mission</button></div>
+        <div class="mgrid" id="mList"></div>
+      </section>
+      <section id="aEditor" hidden>
+        <div class="phead"><div><span class="k">Mission editor</span><h1 id="edTitle">New mission</h1></div><div class="row"><button class="btn" id="edCancel">Cancel</button><button class="btn btn--dark" id="edSave"><svg class="i"><use href="#i-check"/></svg>Save mission</button></div></div>
+        <div class="editor">
+          <div class="side">
+            <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-gear"/></svg>Basics</h2></div><div class="pb"><div class="fgrid">
+              <label class="field">Mission ID<input class="inp mono" id="eId" maxlength="10" placeholder="M01"></label>
+              <label class="field">Title<input class="inp" id="eTitle" maxlength="40" placeholder="City rescue"></label>
+              <label class="field">Show rules for (seconds)<input class="inp" id="eShow" type="number" min="3" max="120"></label>
+              <label class="field">Time limit (seconds)<input class="inp" id="eLimit" type="number" min="30" max="1800"></label>
+            </div>
+            <div class="tgrow" style="margin-top:.8rem">Allow peeking with H (−5 each)<span class="toggle" id="ePeek" role="switch"></span></div>
+            <div class="tgrow" style="margin-top:.5rem">Capture mode<div class="seg3" id="eCap"><button data-m="key">Key C</button><button data-m="auto">Auto</button></div></div>
+            </div></div>
+            <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-list"/></svg>Steps</h2><div class="r"><input class="inp" id="eRandN" type="number" min="1" max="12" value="4" style="width:70px;padding:.4rem .6rem"><button class="btn btn--sm" id="eRand"><svg class="i"><use href="#i-dice"/></svg>Random</button></div></div><div class="pb">
+              <div class="steplist" id="eSteps"></div>
+              <div class="addstep"><input class="inp" id="eObj" list="offData" placeholder="Object to capture, e.g. School"><button class="btn btn--brand btn--sm" id="eAddCap"><svg class="i"><use href="#i-cam"/></svg>Add capture</button></div>
+              <div class="addstep" style="grid-template-columns:1fr 1fr auto"><input class="inp" id="eFrom" placeholder="Push from, e.g. Park"><input class="inp" id="eTo" placeholder="to, e.g. City Central"><button class="btn btn--sm" id="eAddPush"><svg class="i"><use href="#i-push"/></svg>Add push</button></div>
+              <datalist id="offData"></datalist>
+            </div></div>
+            <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-pin"/></svg>Route map</h2></div><div class="pb">
+              <p class="hint" style="margin-bottom:.5rem">The places and signs on the way, in order. <b>Signs</b> are scored: the team's conditions must react to them (+5, missed −5).</p>
+              <div class="steplist" id="eRoute"></div>
+              <div class="addstep" style="grid-template-columns:1fr auto auto"><input class="inp" id="eRouteIn" list="offData" placeholder="e.g. School zone"><select class="inp" id="eRouteT" style="width:auto"><option value="sign">Sign</option><option value="place">Place</option></select><button class="btn btn--sm" id="eAddRoute"><svg class="i"><use href="#i-plus"/></svg>Add</button></div>
+            </div></div>
+            <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-shield"/></svg>Rules shown to teams</h2></div><div class="pb"><textarea class="inp" id="eRules" placeholder="One rule per line, e.g. Do not touch the robot"></textarea><div class="tgrow" style="margin-top:.6rem">Put the results upload link in the START QR<span class="toggle" id="eUrlT" role="switch"></span></div></div></div>
+          </div>
+          <div class="side">
+            <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-eye"/></svg>What teams will see</h2></div><div class="pb" id="ePreview"></div></div>
+            <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-qr"/></svg>QR cards</h2><div class="r"><button class="btn btn--sm" id="ePrint"><svg class="i"><use href="#i-print"/></svg>Print</button></div></div><div class="pb"><div class="qgrid" id="eQr"></div><p class="hint" style="margin-top:.6rem">Place START on the track for teams to find, a checkpoint next to each object, and END at the finish.</p></div></div>
+          </div>
+        </div>
+      </section>
+      <section id="aObjects" hidden>
+        <div class="phead"><div><span class="k">Admin</span><h1>Official objects</h1><p>The list of props on the track. Teams see these as quick-add chips in Collect data on this device.</p></div><span class="tag violet" id="offCount">0 objects</span></div>
+        <div class="panel"><div class="pb" style="padding-top:1.1rem"><textarea class="inp" id="offTxt" style="min-height:320px" placeholder="One object per line&#10;Traffic signal&#10;School&#10;Hospital"></textarea><div class="row" style="margin-top:.8rem"><button class="btn btn--dark" id="offSave"><svg class="i"><use href="#i-check"/></svg>Save list</button><button class="btn" id="offCopy"><svg class="i"><use href="#i-copy"/></svg>Copy</button></div></div></div>
+      </section>
+      <section id="aResults" hidden>
+        <div class="phead"><div><span class="k">Admin</span><h1>Results</h1><p>Missions run on this device, best score first. Uploaded results go to your results link.</p></div><div class="row"><button class="btn" id="rCsv"><svg class="i"><use href="#i-down"/></svg>CSV</button><button class="btn" id="rJson"><svg class="i"><use href="#i-down"/></svg>JSON</button><button class="btn btn--danger" id="rClear"><svg class="i"><use href="#i-trash"/></svg>Clear</button></div></div>
+        <div class="panel"><div class="pb" style="overflow:auto"><table class="rtable" id="rTable"></table></div></div>
+      </section>
+      <section id="aSettings" hidden>
+        <div class="phead"><div><span class="k">Admin</span><h1>Settings</h1></div></div>
+        <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-send"/></svg>Results upload link</h2></div><div class="pb"><label class="field">Google Apps Script web app URL (or any URL that accepts a POST)<input class="inp" id="sUrl" placeholder="https://script.google.com/macros/s/…/exec"></label><p class="hint" style="margin-top:.5rem">Turn on "Put the results upload link in the START QR" in a mission so every team laptop uploads here automatically.</p></div></div>
+        <div class="panel" style="margin-top:1rem"><div class="ph"><h2><svg class="i"><use href="#i-code"/></svg>Code mode (CognoScript)</h2></div><div class="pb" id="sCode"></div></div>
+        <div class="panel" style="margin-top:1rem"><div class="ph"><h2><svg class="i"><use href="#i-target"/></svg>Points</h2></div><div class="pb"><div class="pts" id="ptsAdmin" style="box-shadow:none;border:0;padding:0"></div></div></div>
+        <div class="panel" style="margin-top:1rem"><div class="ph"><h2><svg class="i"><use href="#i-lock"/></svg>Change password</h2></div><div class="pb"><div class="fgrid"><input class="inp" id="sPw1" type="password" placeholder="New password"><input class="inp" id="sPw2" type="password" placeholder="Repeat"></div><button class="btn btn--dark" id="sPwBtn" style="margin-top:.7rem">Update password</button><p class="hint" style="margin-top:.6rem">This lock keeps teams out of the organiser pages on a shared laptop. It is not bank-grade security.</p></div></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden><div class="scrim" data-close></div><div class="box" id="mboxEl"><h3 id="mT"></h3><p id="mP"></p><div id="mExtra"></div><div class="acts"><button class="btn" data-close id="mNo">Cancel</button><button class="btn btn--brand" id="mOk">OK</button></div></div></div>
+<div class="toasts" id="toasts"></div>
+<canvas class="confetti" id="confetti" hidden></canvas>
+<div id="printArea"></div>
+<div class="cszoneban" id="csZoneBan" hidden></div>
+<script src="js/logo.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script defer src="js/core.js"></script>
+<script defer src="js/camera.js"></script>
+<script defer src="js/robot.js"></script>
+<script defer src="js/conditions.js"></script>
+<script defer src="js/cognoscript/errors.js"></script>
+<script defer src="js/cognoscript/tokenizer.js"></script>
+<script defer src="js/cognoscript/builtins.js"></script>
+<script defer src="js/cognoscript/parser.js"></script>
+<script defer src="js/cognoscript/interpreter.js"></script>
+<script defer src="js/cognoscript/simulator.js"></script>
+<script defer src="js/code-mode.js"></script>
+<script defer src="js/code-blocks.js"></script>
+<script defer src="js/calibrate.js"></script>
+<script defer src="js/vision.js"></script>
+<script defer src="js/collect-train.js"></script>
+<script defer src="js/mission.js"></script>
+<script defer src="js/app.js"></script>
+</body>
+</html>
