@@ -22,7 +22,7 @@
   const seq = (name, steps) => ({ kind: 'seq', name, steps: steps.map(x => ({ ...x, name })), secs: +steps.reduce((a, x) => a + x.secs, 0).toFixed(3) });
   const side = (v, name, line, def) => { const x = v === undefined ? def : String(str(v, name, line)).toLowerCase(); if (!SIDES.includes(x)) throw new CSRuntimeError(`${name}() takes "left" or "right"`, line); return x === 'left' ? ['left', 'right'] : ['right', 'left']; };
   const speedArg = (rt, v, name, line, def) => v === undefined ? (def ?? rt.curSpeed()) : clamp(num(v, name, line), 0, 100);
-  const secArg = (v, def, name, line) => v === undefined ? def : clamp(num(v, name, line), 0.1, 600);
+  const secArg = (v, def, name, line) => v === undefined ? def : clamp(num(v, name, line), 0.1, 9999);
   /* speed(), speed_up(), slow_down(): the zone speed inside a zone, else the driving speed; keeps the robot going the same way */
   const setSpeed = (rt, v, line) => {
     v = clamp(Math.round(v), 15, 100);
@@ -87,7 +87,7 @@
 
     /* ---- stop ---- */
     stop: { min: 0, max: 1, group: 'Stop', motor: true, sig: 'stop(seconds?)', doc: 'Stop and wait: stop the motors; with seconds it holds the stop that long',
-      fn: (rt, a, line) => rt.motor({ kind: 'stop', speed: 0, secs: a.length ? clamp(num(a[0], 'stop', line), 0, 30) : 0 }, line) },
+      fn: (rt, a, line) => rt.motor({ kind: 'stop', speed: 0, secs: a.length ? clamp(num(a[0], 'stop', line), 0, 9999) : 0 }, line) },
     stop_until_gone: { min: 1, max: 2, group: 'Stop', motor: true, label: true, sig: 'stop_until_gone("label", max?)', doc: 'Stop until… the object is gone (safety: at most max seconds, 30 if not given)',
       fn: (rt, a, line) => rt.motor({ kind: 'stop', speed: 0, secs: a[1] !== undefined ? clamp(num(a[1], 'stop_until_gone', line), 1, 120) : 30, untilGone: normLabel(str(a[0], 'stop_until_gone', line)), name: 'stop until gone' }, line) },
     stop_until: { min: 1, max: 2, group: 'Stop', motor: true, label: true, sig: 'stop_until("label", max?)', doc: 'Stop until… the AI sees another object, e.g. stop_until("Green signal")',
@@ -132,9 +132,9 @@
 
     /* ---- wait ---- */
     wait: { min: 1, max: 1, group: 'Wait', motor: true, sig: 'wait(seconds)', doc: 'keep doing the move before it for some seconds, then do the next action, e.g. forward(40)  wait(2)  turn_left()',
-      fn: (rt, [s], line) => { const m = rt.lastMotion(); return rt.motor({ ...m, secs: clamp(num(s, 'wait', line), 0.1, 30), untilGone: undefined, untilSee: undefined, name: 'wait' }, line); } },
+      fn: (rt, [s], line) => { const m = rt.lastMotion(); return rt.motor({ ...m, secs: clamp(num(s, 'wait', line), 0.1, 9999), untilGone: undefined, untilSee: undefined, name: 'wait' }, line); } },
     ignore_for: { min: 1, max: 1, group: 'Wait', action: true, sig: 'ignore_for(seconds)', doc: 'Ignore it for a while: this card rests (does not run) for some seconds, so one sign is not counted twice',
-      fn: (rt, [s], line) => { rt.cool.set(rt.ctx?.id, rt.now + clamp(num(s, 'ignore_for', line), 0.1, 600)); return null; } },
+      fn: (rt, [s], line) => { rt.cool.set(rt.ctx?.id, rt.now + clamp(num(s, 'ignore_for', line), 0.1, 9999)); return null; } },
 
     /* ---- zones ---- */
     auto_zone: { min: 0, max: 2, group: 'Zones', action: true, sig: 'auto_zone(speed?, seconds?)', doc: 'Auto drive zone: the keyboard is OFF and the robot drives itself (30%). Stays on while its card keeps calling it, for the seconds given, or until end_zone()',

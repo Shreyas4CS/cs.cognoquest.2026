@@ -289,7 +289,7 @@ const CodeMode = {
     const c = csCfg();
     return new window.CognoScript.Runtime(this.program(), {labels:this.labels(), gestures:this.gestures(), sensors:csSensorNames(), minConf:c.minConf, budget:c.budget, msPerDeg:csMsPerDeg(), turnSpeed:Math.max(40, S.turn), speed:S.speed});
   },
-  missionActive(){ return View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || (Mission.state === 'idle' && (S.practice || S.gestureMode))); },
+  missionActive(){ return View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || Mission.state === 'idle'); },   // on the Mission page the code always watches
   running(){ return !!this.rt; },
   boot(){
     this.rt = this.makeRt(); this.t0 = performance.now(); this.sent = ''; this.rtErr = null;
@@ -301,7 +301,7 @@ const CodeMode = {
   reboot(){ if (this.rt){ this.rt = null; this.boot(); } },
   halt(){ this.cap = 100; if (this.holdStop){ this.holdStop = false; setTimeout(() => Drive.update()); } if (this.zoneLock?.src === 'code') this.zone(false, true); if (!this.rt && !this.sent) return; this.rt = null; this.last = null; if (!this.testing) this.sendStop(); this.sent = ''; this.renderLive(); },
   kill(why = 'Stopped'){
-    const was = this.rt || this.armed || this.testing; this.armed = false; this.stopped = true; this.testing = false; this.zone(false, true); this.rt = null; this.last = null;
+    const was = this.rt || this.armed || this.testing; this.armed = false;   // the code arms itself again: it keeps watching for your conditions this.testing = false; this.zone(false, true); this.rt = null; this.last = null;
     this.sendStop(); this.sent = '';
     if (was){ this.say('info', `${why} · script and motors stopped`); toast(`${why}: script and motors stopped`, 'warn'); }
     this.renderAll();
@@ -432,7 +432,7 @@ const CodeMode = {
     if (this.rt){ this.rt = null; this.boot(); }
     this.renderAll(); renderStepper();
   },
-  saveAll(){ for (const id of Object.keys(this.drafts)) this.save(id, true); this.save(this.sel, true); toast('All cards saved', 'ok'); },
+  saveAll(){ this.stopped = false; this.rtErr = null; for (const id of Object.keys(this.drafts)) this.save(id, true); this.save(this.sel, true); toast('All cards saved', 'ok'); },
   discard(){ this.drafts = {}; this.renderAll(); },
   add(kind){
     const n = CodeStore.d.rules.length + 1, r = {id:newId('c'), name:kind === 'free' ? `Free rule ${n}` : `Code rule ${n}`, on:true, src:kind === 'free' ? CS_NEW_FREE : CS_NEW_RULE};

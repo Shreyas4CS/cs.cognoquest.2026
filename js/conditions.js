@@ -12,31 +12,31 @@
    ===================================================================== */
 const ACT = {
   stopw:{g:'stop', t:'Stop until…', sh:'Stop till gone', ic:'i-stop', c:'#F0434F', d:'Waits until the object is gone, or until it sees another one, e.g. red light → wait for green light.'},
-  stop: {g:'stop', t:'Stop and wait', sh:'Stop', ic:'i-clock', c:'#D93A4A', d:'Stops for some seconds, then carries on.', secs:[.5, 15, .5], def:{secs:3}},
-  fwd:  {g:'move', t:'Go forward', sh:'Forward', ic:'i-arrowup', c:'#0FA37A', d:'Drives forward for some seconds.', secs:[.1, 5, .1], speed:1, move:'f', def:{secs:1, speed:50}},
-  back: {g:'move', t:'Reverse', sh:'Reverse', ic:'i-arrowdown', c:'#0FA37A', d:'Backs up for some seconds.', secs:[.1, 5, .1], speed:1, move:'b', def:{secs:1, speed:50}},
-  left: {g:'move', t:'Turn left', sh:'Left', ic:'i-turnl', c:'#10C08A', d:'Spins left for some seconds.', secs:[.1, 3, .1], speed:1, move:'l', def:{secs:.7, speed:60}},
-  right:{g:'move', t:'Turn right', sh:'Right', ic:'i-turnr', c:'#10C08A', d:'Spins right for some seconds.', secs:[.1, 3, .1], speed:1, move:'r', def:{secs:.7, speed:60}},
-  uturn:{g:'move', t:'U-turn', sh:'U-turn', ic:'i-uturn', c:'#10C08A', d:'Spins round for some seconds.', secs:[.1, 4, .1], speed:1, move:'r', def:{secs:1.4, speed:60}},
-  curvel:{g:'move', t:'Curve left', sh:'Curve L', ic:'i-turnl', c:'#0B8F6B', d:'Drives forward while bending left, like a car on a bend.', secs:[.1, 5, .1], speed:1, move:'cl', def:{secs:1, speed:60}},
-  curver:{g:'move', t:'Curve right', sh:'Curve R', ic:'i-turnr', c:'#0B8F6B', d:'Drives forward while bending right.', secs:[.1, 5, .1], speed:1, move:'cr', def:{secs:1, speed:60}},
-  lane: {g:'move', t:'Change lane', sh:'Lane', ic:'i-switch', c:'#0B8F6B', d:'Half turn, a short drive, half turn back: moves over one lane (uses your Q / E turn time).', secs:[.2, 3, .1], speed:1, side:1, combo:1, def:{secs:.8, speed:50, side:'l'}},
-  around:{g:'move', t:'Go around it', sh:'Go around', ic:'i-rot', c:'#0B8F6B', d:'Drives round an obstacle and back to the same line (uses your Q / E turn time).', secs:[.2, 3, .1], speed:1, side:1, combo:1, def:{secs:.8, speed:50, side:'r'}},
+  stop: {g:'stop', t:'Stop and wait', sh:'Stop', ic:'i-clock', c:'#D93A4A', d:'Stops for some seconds, then carries on.', secs:[.5, 9999, .5], def:{secs:3}},
+  fwd:  {g:'move', t:'Go forward', sh:'Forward', ic:'i-arrowup', c:'#0FA37A', d:'Drives forward for some seconds.', secs:[.1, 9999, .1], speed:1, move:'f', def:{secs:1, speed:50}},
+  back: {g:'move', t:'Reverse', sh:'Reverse', ic:'i-arrowdown', c:'#0FA37A', d:'Backs up for some seconds.', secs:[.1, 9999, .1], speed:1, move:'b', def:{secs:1, speed:50}},
+  left: {g:'move', t:'Turn left', sh:'Left', ic:'i-turnl', c:'#10C08A', d:'Spins left for some seconds.', secs:[.1, 9999, .1], speed:1, move:'l', def:{secs:.7, speed:60}},
+  right:{g:'move', t:'Turn right', sh:'Right', ic:'i-turnr', c:'#10C08A', d:'Spins right for some seconds.', secs:[.1, 9999, .1], speed:1, move:'r', def:{secs:.7, speed:60}},
+  uturn:{g:'move', t:'U-turn', sh:'U-turn', ic:'i-uturn', c:'#10C08A', d:'Spins round for some seconds.', secs:[.1, 9999, .1], speed:1, move:'r', def:{secs:1.4, speed:60}},
+  curvel:{g:'move', t:'Curve left', sh:'Curve L', ic:'i-turnl', c:'#0B8F6B', d:'Drives forward while bending left, like a car on a bend.', secs:[.1, 9999, .1], speed:1, move:'cl', def:{secs:1, speed:60}},
+  curver:{g:'move', t:'Curve right', sh:'Curve R', ic:'i-turnr', c:'#0B8F6B', d:'Drives forward while bending right.', secs:[.1, 9999, .1], speed:1, move:'cr', def:{secs:1, speed:60}},
+  lane: {g:'move', t:'Change lane', sh:'Lane', ic:'i-switch', c:'#0B8F6B', d:'Half turn, a short drive, half turn back: moves over one lane (uses your Q / E turn time).', secs:[.2, 9999, .1], speed:1, side:1, combo:1, def:{secs:.8, speed:50, side:'l'}},
+  around:{g:'move', t:'Go around it', sh:'Go around', ic:'i-rot', c:'#0B8F6B', d:'Drives round an obstacle and back to the same line (uses your Q / E turn time).', secs:[.2, 9999, .1], speed:1, side:1, combo:1, def:{secs:.8, speed:50, side:'r'}},
   dance:{g:'move', t:'Victory dance', sh:'Dance', ic:'i-sparkle', c:'#FF4F87', d:'Wiggles left and right and honks. For the finish line!', combo:1, def:{speed:60}},
   speed:{g:'speed', t:'Change speed', sh:'Speed', ic:'i-gauge', c:'#D69A00', d:'In a zone: the new zone speed. Outside a zone: your driving speed.', speed:1, def:{speed:40}},
   faster:{g:'speed', t:'Speed up by', sh:'Faster', ic:'i-up', c:'#D69A00', d:'Adds to the speed (the zone speed inside a zone).', by:1, def:{by:10}},
   slower:{g:'speed', t:'Slow down by', sh:'Slower', ic:'i-down', c:'#D69A00', d:'Takes some speed away (the zone speed inside a zone).', by:1, def:{by:10}},
-  boost:{g:'speed', t:'Boost for a while', sh:'Boost', ic:'i-gauge', c:'#E8590C', d:'A faster driving speed for some seconds, then back to normal. Great on a straight.', secs:[1, 15, 1], speed:1, def:{secs:3, speed:90}},
-  slow: {g:'speed', t:'Slow down for a while', sh:'Slow', ic:'i-slow', c:'#D69A00', d:'Caps the speed for some seconds, e.g. at a speed breaker.', secs:[1, 15, 1], speed:1, def:{secs:4, speed:40}},
+  boost:{g:'speed', t:'Boost for a while', sh:'Boost', ic:'i-gauge', c:'#E8590C', d:'A faster driving speed for some seconds, then back to normal. Great on a straight.', secs:[1, 9999, 1], speed:1, def:{secs:3, speed:90}},
+  slow: {g:'speed', t:'Slow down for a while', sh:'Slow', ic:'i-slow', c:'#D69A00', d:'Caps the speed for some seconds, e.g. at a speed breaker.', secs:[1, 9999, 1], speed:1, def:{secs:4, speed:40}},
   auto: {g:'zone', t:'Auto drive zone', sh:'Auto drive', ic:'i-robot', c:'#7C5CFF', d:'Keyboard off: the robot drives itself until the zone ends. Add rules inside it.', speed:1, zone:1, def:{speed:30}},
   zone: {g:'zone', t:'Speed limit zone', sh:'Speed zone', ic:'i-pin', c:'#1E9BFF', d:'You keep driving, but the speed is capped until the zone ends. Add rules inside it.', speed:1, zone:1, def:{speed:30}},
   park: {g:'zone', t:'Parking mode', sh:'Parking', ic:'i-target', c:'#0EA5B7', d:'Keyboard off: the robot creeps slowly while YOUR rules inside (use the ultrasonic sensors) make the parking moves. Finish with "Parked!".', speed:1, zone:1, def:{speed:25, dir:'b'}},
   gzone:{g:'zone', t:'Gesture zone', sh:'Gesture zone', ic:'i-hand', c:'#7C5CFF', d:'Keyboard off: your hand gestures (laptop camera) drive the robot until the zone ends. Add gesture rules inside it.', zone:1, def:{}},
   parked:{g:'zone', t:'Parked!', sh:'Parked!', ic:'i-check', c:'#08946A', d:'Stops the robot, ends parking mode and shows your parking time.'},
   end:  {g:'zone', t:'End the zone', sh:'End zone', ic:'i-flag', c:'#08946A', d:'For a "zone end" board. Ends any auto or speed zone.'},
-  wait: {g:'flow', t:'Wait', sh:'Wait', ic:'i-clock', c:'#636D8C', d:'Waits before the next action. The robot is NOT stopped: you keep driving.', secs:[.5, 30, .5], def:{secs:2}},
+  wait: {g:'flow', t:'Wait', sh:'Wait', ic:'i-clock', c:'#636D8C', d:'Waits before the next action. The robot is NOT stopped: you keep driving.', secs:[.5, 9999, .5], def:{secs:2}},
   repeat:{g:'flow', t:'Repeat the actions above', sh:'Repeat', ic:'i-rot', c:'#636D8C', d:'Runs the actions above it again (since the last Repeat). E.g. a zig-zag.', times:1, def:{times:2}},
-  ignore:{g:'flow', t:'Ignore it for a while', sh:'Ignore', ic:'i-eye', c:'#636D8C', d:'This condition will not fire again for some seconds, so one sign is not counted twice.', secs:[1, 60, 1], def:{secs:8}},
+  ignore:{g:'flow', t:'Ignore it for a while', sh:'Ignore', ic:'i-eye', c:'#636D8C', d:'This condition will not fire again for some seconds, so one sign is not counted twice.', secs:[1, 9999, 1], def:{secs:8}},
   honk: {g:'signal', t:'Honk', sh:'Honk', ic:'i-bell', c:'#E07A1F', d:'Sounds the horn and keeps going.', def:{beeps:2}},
   say:  {g:'signal', t:'Say it', sh:'Say', ic:'i-speak', c:'#E07A1F', d:'The laptop speaks your sentence out loud.', def:{text:''}},
   sound:{g:'signal', t:'Play a sound', sh:'Sound', ic:'i-bell', c:'#E07A1F', d:'The laptop plays a chime, a siren, an alarm or a win tune.', def:{snd:'chime'}},
@@ -148,7 +148,7 @@ const Rules = {
   form:null, pick:null, zone:null, seq:null, slow:null, boost:null, armed:{}, gone:{}, done:{}, cool:{}, due:{}, started:false, cpN:0, pending:[], counts:{}, hb:0, stats:null, lastBlock:0,
   save(){ LS.set('rules', this.list); },
   on(){ return this.list.filter(r => r.on); },
-  active(){ return !(typeof CodeMode !== 'undefined' && CodeMode.on() && !CodeMode.mix()) && View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || (Mission.state === 'idle' && (S.practice || this.testing || S.gestureMode))); },
+  active(){ return !(typeof CodeMode !== 'undefined' && CodeMode.on() && !CodeMode.mix()) && View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || Mission.state === 'idle'); },                     // on the Mission page your conditions always watch
   inRun(){ return Mission.state === 'run' && !!this.stats; },
   lock(){
     if (typeof CodeMode !== 'undefined' && CodeMode.on() && CodeMode.rt && CodeMode.holdStop) return {kind:'stop'};   // a code stop() beats the keys
@@ -496,7 +496,7 @@ const parentOf = p => { const i = p.lastIndexOf('.'); return [getPath(p.slice(0,
 /* safety stop: a tick box (on unless unticked) + the seconds */
 const safeOn = v => v !== false;
 function safeBox(path, onF, secF, on, secs, lim){ return `<label class="csafe ${on ? 'on' : ''}"><input type="checkbox" data-path="${path}" data-f="${onF}" ${on ? 'checked' : ''}><span>safety stop</span></label>${on ? `after${numIn(path, secF, secs, lim, 's')}` : '<small class="hint">off: no time limit</small>'}`; }
-const LIMITS = {cm:[3, 200, 1], speed:[15, 100, 5], beeps:[1, 5, 1], maxSecs:[5, 120, 5], zsecs:[2, 60, 1], wmax:[3, 120, 1], by:[5, 50, 5], times:[1, 10, 1], at:[1, 600, 1]};
+const LIMITS = {cm:[3, 200, 1], speed:[15, 100, 5], beeps:[1, 5, 1], maxSecs:[1, 9999, 1], zsecs:[1, 9999, 1], wmax:[1, 9999, 1], by:[5, 50, 5], times:[1, 10, 1], at:[1, 9999, 1]};
 
 function renderRules(){
   const n = Rules.list.length;
