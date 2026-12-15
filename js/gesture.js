@@ -227,8 +227,9 @@ const GestUI = {
   /* the split view: robot camera + laptop camera, side by side */
   splitOn(){ return View.cur === 'app' && ((Page.cur === 'collect' && S.gCollect) || (Page.cur === 'mission' && S.gestureMode)); },
   renderSplit(){
-    const on = this.splitOn(), grid = $('#vApp .agrid');
-    grid.classList.toggle('split', on); $('#gStage').hidden = !on; $('#gTools').hidden = !on;
+    const on = this.splitOn(), grid = $('#vApp .agrid'), solo = on && Page.cur === 'collect';   // Collect: only the laptop camera, no split
+    grid.classList.toggle('split', on && !solo); $('#gStage').hidden = !on; $('#gTools').hidden = !on;
+    $('#stage').hidden = solo; $('#vApp .toolbar:not(.gtools)').hidden = solo;
     if (on && !GCam.on && !GCam.starting && !GCam.userOff) GCam.start();
     if (!on && GCam.on) GCam.stop();
     this.renderStage(); this.renderModeBtns();
