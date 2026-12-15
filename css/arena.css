@@ -288,7 +288,11 @@
 .uchip{display:inline-flex;align-items:center;gap:.5rem;padding:.25rem .7rem .25rem .25rem;border-radius:99px;background:#fff;border:1.5px solid var(--line);font-weight:700;font-size:.85rem;color:var(--ink);max-width:220px;transition:.18s}
 .uchip .unm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .uchip{flex:none;max-width:150px}
-@media (max-width:1640px){.uchip .unm{display:none}.uchip{padding:.2rem}}
+@media (max-width:1800px){.uchip .unm{display:none}.uchip{padding:.15rem}}
+#userOut{width:36px;height:36px;border-radius:11px}
+#userOut[hidden]{display:none}
+@media (min-width:1181px) and (max-width:1380px){.stp:not(.on) b{display:none}.stp:not(.on){padding:.36rem}}
+@media (max-width:900px){#userOut{display:none!important}}
 .uchip:hover{box-shadow:var(--sh1)}
 .uchip[hidden]{display:none}
 .tav.xs{width:30px;height:30px;border-radius:50%;font-size:.85rem;box-shadow:none}

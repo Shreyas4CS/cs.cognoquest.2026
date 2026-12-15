@@ -445,7 +445,7 @@ const Gate = {
   need(){ return window.CQ_LOGIN_REQUIRED !== false && !!Cloud.cid() && !Cloud.user; },
   check(){ Cloud.init().then(() => { $('#gate').hidden = !(View.cur === 'app' && this.need()); this.chip(); }); },
   chip(){
-    const u = Cloud.user, c = $('#userChip'); c.hidden = !u; if (!u) return;
+    const u = Cloud.user, c = $('#userChip'); c.hidden = $('#userOut').hidden = !u; if (!u) return;
     const t = ArenaTeam.team;
     c.innerHTML = `${t ? teamAv(t, 0, 'xs') : `<span class="tav xs" style="--c:var(--violet)">${u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc(u.email.slice(0, 1).toUpperCase())}</span>`}<span class="unm">${esc(t?.name || String(u.name || u.email).split(/[\s@]/)[0])}</span>`;
     c.title = `${t?.name ? t.name + ' · ' : ''}${u.name ? u.name + ' · ' : ''}${u.email}`;
@@ -460,6 +460,12 @@ const Gate = {
     const msg = `${em} does not have access. Only the Gmails your organiser listed can sign in.`;
     toast(msg, 'bad'); const e = $('#gateErr'); if (e){ e.textContent = msg; e.hidden = false; }
   },
+  async signOut(sure){
+    const u = Cloud.user; if (!u) return;
+    if (!sure && !(await modal({title:'Sign out?', text:`<b>${esc(u.email)}</b> will be signed out of this laptop. ${ArenaTeam.phase === 'run' ? '<br><b>Your mission is still running.</b>' : ''}`, ok:'Sign out', danger:true}))) return;
+    if (ArenaTeam.phase === 'run') ArenaTeam.stopRun();
+    ArenaTeam.close(); ArenaTeam.teamStop?.(); ArenaTeam.teamStop = null; await Cloud.signOut(); toast('Signed out', 'ok');
+  },
   init(){
     Cloud.check = em => this.allowed(em); Cloud.denied = em => this.denied(em);
     Cloud.onUser(async u => {                                    // a saved sign-in is checked again (the team may have been removed)
@@ -468,12 +474,13 @@ const Gate = {
     });
     $('#gateIn').onclick = () => { $('#gateErr').hidden = true; Cloud.signIn(); };
     $('#gateHome').onclick = () => go('home');
+    $('#userOut').onclick = () => this.signOut();
     $('#userChip').onclick = async () => {
       const u = Cloud.user, t = ArenaTeam.team;
       const r = await modal({title:t?.name || u.name || 'Your account', text:`Signed in as <b>${esc(u.email)}</b>${t ? '' : '<br>This Gmail is not in a team yet: ask your organiser.'}`, ok:'Sign out', cancel:'Close', danger:true,
         extra:t ? `<button class="btn btn--sm" id="ucProf" style="margin-top:.6rem">${icon('i-edit')}Edit team profile</button>` : '',
         onOpen:() => { const b = $('#ucProf'); if (b) b.onclick = () => { $('#modal')._close(false); setTimeout(() => ArenaTeam.editProfile(), 50); }; }});
-      if (r){ ArenaTeam.close(); ArenaTeam.teamStop?.(); ArenaTeam.teamStop = null; await Cloud.signOut(); toast('Signed out'); }
+      if (r) this.signOut(true);
     };
     this.check();
   }
@@ -626,7 +633,7 @@ const ArenaTeam = {
     const g = s => ev.target.closest(s);
     if (g('[data-arin]')) Cloud.signIn();
     else if (g('[data-arprof]')) this.editProfile();
-    else if (g('[data-arout]')){ this.close(); this.teamStop?.(); this.teamStop = null; Cloud.signOut(); }
+    else if (g('[data-arout]')) Gate.signOut();
     else if (g('[data-aropen]')) this.open($('#arCode').value);
     else if (g('[data-arclose]')) this.close();
     else if (g('[data-arstart]')) this.armStart();
