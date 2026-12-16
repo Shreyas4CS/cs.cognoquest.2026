@@ -45,6 +45,9 @@ const smallPhoto = (file, px = 128) => new Promise((ok, bad) => {
 const cfgTeams = () => (window.CQ_TEAMS || []).map(t => typeof t === 'string' ? {email:t} : t).filter(t => t && t.email).map(t => ({id:String(t.email).trim().toLowerCase(), email:String(t.email).trim().toLowerCase(), name:t.name || t.email, code:t.code || '', cfg:true}));
 /* the speed limit of a line: bridges always have one; any other line (not Auto) only if the admin set one */
 const edgeLim = e => { if (!e || e.type === 'auto' || (ET[e.type]?.control && e.control === 'auto')) return null; const T = ET[e.type] || ET.path; return T.speed ? (+e.speed || 30) : (+e.lim || null); };
+/* the small chip on a line: its icon + only the key number; the full text shows on hover and in the side panel */
+const edgeShort = e => { const T = ET[e.type] || ET.path, l = edgeLim(e), c = T.control ? e.control || 'manual' : '';
+  return [c ? {manual:'⌨', gesture:'✋', auto:(+e.aspd || 35) + '%'}[c] : '', T.speed ? (+e.speed || 30) + '%' : l ? '≤' + l + '%' : ''].filter(Boolean).join(' '); };
 const edgeLabel = e => { const T = ET[e.type] || ET.path; return [T.sh, T.speed && e.speed ? e.speed + '%' : (!T.speed && edgeLim(e) ? '≤ ' + edgeLim(e) + '%' : ''), T.control ? (CTL[e.control] || CTL.manual).l + (e.control === 'auto' ? ' ' + (+e.aspd || 35) + '%' : '') : '', T.push ? `${e.from || '?'} → ${e.to || '?'}` : ''].filter(Boolean).join(' · '); };
 const edgeRule = e => { const T = ET[e.type] || ET.path, L = !T.speed && edgeLim(e) ? ` · speed limit ${edgeLim(e)}%` : ''; return (T.speed ? `${T.t}: ${e.type === 'auto' ? 'the robot drives itself at' : 'speed limit'} ${e.speed || 30}%` : T.push ? `Move the block from ${e.from || '?'} to ${e.to || '?'} · ${(CTL[e.control] || CTL.manual).t.toLowerCase()} (${(CTL[e.control] || CTL.manual).d}${e.control === 'auto' ? ' at ' + (+e.aspd || 35) + '%' : ''})` : T.control ? `Maze: ${(CTL[e.control] || CTL.manual).t.toLowerCase()} control (${(CTL[e.control] || CTL.manual).d}${e.control === 'auto' ? ' at ' + (+e.aspd || 35) + '%' : ''})` : `${T.t}: ${T.d}`) + L; };
 
@@ -52,7 +55,7 @@ const edgeRule = e => { const T = ET[e.type] || ET.path, L = !T.speed && edgeLim
 /* inside the point: the name if it is short, else its initials (Hospital → H, City Central → CC) */
 const short = n => { n = String(n || '?').trim(); return n.length <= 2 ? n : n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase(); };
 /* the tag under the point: START / END / the full name */
-const tagOf = n => { const nm = String(n.name || ''), full = nm.length > 2 ? nm : '', k = n.kind === 'start' ? 'START' : n.kind === 'end' ? 'END' : '';
+const tagOf = n => { const nm = String(n.name || ''), full = nm.length > 2 && !['start', 'end'].includes(nm.toLowerCase()) ? nm : '', k = n.kind === 'start' ? 'START' : n.kind === 'end' ? 'END' : '';
   const t = [k, full].filter(Boolean).join(' · '); if (!t) return ''; const w = t.length*6.6 + 18;
   return `<g class="tag" transform="translate(0 48)"><rect x="${-w/2}" y="-11" width="${w}" height="22" rx="11"/><text y="4">${esc(t)}</text></g>`; };
 function arenaMap(m, o = {}){
@@ -67,12 +70,12 @@ function arenaMap(m, o = {}){
   }
   for (const e of m.edges || []){
     const a = N[e.a], b = N[e.b]; if (!a || !b) continue;
-    const T = ET[e.type] || ET.path, mx = (a.x + b.x)/2, my = (a.y + b.y)/2, lab = edgeLabel(e), w = Math.min(440, lab.length*7.3 + 46), done = vis.has(e.a) && vis.has(e.b);
+    const T = ET[e.type] || ET.path, mx = (a.x + b.x)/2, my = (a.y + b.y)/2, lab = edgeShort(e), w = lab ? Math.min(160, [...lab].length*7 + 34) : 24, done = vis.has(e.a) && vis.has(e.b);
     const ang = Math.atan2(b.y - a.y, b.x - a.x)*180/Math.PI, len = Math.hypot(b.x - a.x, b.y - a.y), ax = a.x + (b.x - a.x)*.78, ay = a.y + (b.y - a.y)*.78;
     s += `<g class="aedge t-${e.type || 'path'} ${o.sel === e.id ? 'sel' : ''} ${o.cur === e.id ? 'cur' : ''} ${done ? 'done' : ''}" data-edge="${e.id}" style="--c:${T.c}">
       ${L(a, b, 'hit')}${L(a, b, 'base')}${L(a, b, 'road')}${L(a, b, 'flow')}
       ${len > 150 ? `<path class="arr" d="M-7 -7 L5 0 L-7 7" transform="translate(${ax} ${ay}) rotate(${ang})"/>` : ''}
-      ${o.labels === false ? '' : `<g class="chipg" transform="translate(${mx} ${my})"><rect class="chip" x="${-w/2}" y="-15" width="${w}" height="30" rx="15"/><circle class="cdot" cx="${-w/2 + 15}" r="10"/><use href="#${T.ic}" class="cico" x="${-w/2 + 8}" y="-7" width="14" height="14"/><text x="12" y="5">${esc(lab)}</text></g>`}</g>`;
+      ${o.labels === false ? '' : `<g class="chipg" transform="translate(${mx} ${my})"><title>${esc(edgeLabel(e))}</title><rect class="chip" x="${-w/2}" y="-12" width="${w}" height="24" rx="12"/><use href="#${T.ic}" class="cico" x="${-w/2 + 6}" y="-6" width="12" height="12"/>${lab ? `<text x="7" y="4">${esc(lab)}</text>` : ''}</g>`}</g>`;
   }
   if (o.ghost) s += `<line id="aGhost" class="ghost" x1="${o.ghost.x}" y1="${o.ghost.y}" x2="${o.ghost.x}" y2="${o.ghost.y}"/>`;
   for (const n of m.nodes || []){
