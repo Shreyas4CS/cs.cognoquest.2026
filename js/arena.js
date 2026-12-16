@@ -22,9 +22,11 @@ const ET = {
   manual:{t:'Manual zone',     sh:'Manual',    c:'#1E9BFF', ic:'i-key',     d:'The team must drive by hand here (no autonomous help).'},
   auto:  {t:'Autonomous zone', sh:'Auto',      c:'#7C5CFF', ic:'i-robot',   d:'Keyboard off: the robot drives itself at this speed.', speed:true},
   bridge:{t:'Bridge',          sh:'Bridge',    c:'#F5821F', ic:'i-gauge',   d:'A bridge with a speed limit.', speed:true},
-  maze:  {t:'Maze',            sh:'Maze',      c:'#10C08A', ic:'i-compass', d:'A named maze: choose manual or gesture control.', named:true, control:true},
-  push:  {t:'Move block',      sh:'Move block', c:'#FF4F87', ic:'i-push',   d:'Push a block from one point to another, e.g. C to F.', push:true},
+  maze:  {t:'Maze',            sh:'Maze',      c:'#10C08A', ic:'i-compass', d:'A maze: choose how teams drive it (manual, gesture or autonomous).', control:true},
+  push:  {t:'Move block',      sh:'Move block', c:'#FF4F87', ic:'i-push',   d:'Push a block from one point to another, e.g. C to F. Choose how teams drive it.', push:true, control:true},
 };
+/* how the team drives a maze / move-block line */
+const CTL = {manual:{t:'Manual', l:'⌨ manual', ic:'i-key', d:'keyboard'}, gesture:{t:'Gesture', l:'✋ gesture', ic:'i-hand', d:'your hand drives'}, auto:{t:'Autonomous', l:'🤖 auto', ic:'i-robot', d:'the robot drives itself'}};
 const NK = {start:{t:'Start', c:'#10C08A'}, cp:{t:'Checkpoint', c:'#1E9BFF'}, end:{t:'End', c:'#141B34'}};
 const ARENA_DEF = () => ({name:'', active:false, limit:300, finishPts:100, cpPts:20, hitPts:5, nodes:[], edges:[]});
 const aid = p => p + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 5);
@@ -42,9 +44,9 @@ const smallPhoto = (file, px = 128) => new Promise((ok, bad) => {
 /* teams written in js/firebase-config.js (CQ_TEAMS) */
 const cfgTeams = () => (window.CQ_TEAMS || []).map(t => typeof t === 'string' ? {email:t} : t).filter(t => t && t.email).map(t => ({id:String(t.email).trim().toLowerCase(), email:String(t.email).trim().toLowerCase(), name:t.name || t.email, code:t.code || '', cfg:true}));
 /* the speed limit of a line: bridges always have one; any other line (not Auto) only if the admin set one */
-const edgeLim = e => { if (!e || e.type === 'auto') return null; const T = ET[e.type] || ET.path; return T.speed ? (+e.speed || 30) : (+e.lim || null); };
-const edgeLabel = e => { const T = ET[e.type] || ET.path; return [T.sh, T.speed && e.speed ? e.speed + '%' : (!T.speed && edgeLim(e) ? '≤ ' + edgeLim(e) + '%' : ''), T.control ? (e.control === 'gesture' ? '✋ gesture' : '⌨ manual') : '', T.push ? `${e.from || '?'} → ${e.to || '?'}` : ''].filter(Boolean).join(' · '); };
-const edgeRule = e => { const T = ET[e.type] || ET.path, L = !T.speed && edgeLim(e) ? ` · speed limit ${edgeLim(e)}%` : ''; return (T.speed ? `${T.t}: ${e.type === 'auto' ? 'the robot drives itself at' : 'speed limit'} ${e.speed || 30}%` : T.control ? `Maze: ${e.control === 'gesture' ? 'gesture control (your hand drives)' : 'manual control (keyboard)'}` : T.push ? `Move the block from ${e.from || '?'} to ${e.to || '?'}` : `${T.t}: ${T.d}`) + L; };
+const edgeLim = e => { if (!e || e.type === 'auto' || (ET[e.type]?.control && e.control === 'auto')) return null; const T = ET[e.type] || ET.path; return T.speed ? (+e.speed || 30) : (+e.lim || null); };
+const edgeLabel = e => { const T = ET[e.type] || ET.path; return [T.sh, T.speed && e.speed ? e.speed + '%' : (!T.speed && edgeLim(e) ? '≤ ' + edgeLim(e) + '%' : ''), T.control ? (CTL[e.control] || CTL.manual).l + (e.control === 'auto' ? ' ' + (+e.aspd || 35) + '%' : '') : '', T.push ? `${e.from || '?'} → ${e.to || '?'}` : ''].filter(Boolean).join(' · '); };
+const edgeRule = e => { const T = ET[e.type] || ET.path, L = !T.speed && edgeLim(e) ? ` · speed limit ${edgeLim(e)}%` : ''; return (T.speed ? `${T.t}: ${e.type === 'auto' ? 'the robot drives itself at' : 'speed limit'} ${e.speed || 30}%` : T.push ? `Move the block from ${e.from || '?'} to ${e.to || '?'} · ${(CTL[e.control] || CTL.manual).t.toLowerCase()} (${(CTL[e.control] || CTL.manual).d}${e.control === 'auto' ? ' at ' + (+e.aspd || 35) + '%' : ''})` : T.control ? `Maze: ${(CTL[e.control] || CTL.manual).t.toLowerCase()} control (${(CTL[e.control] || CTL.manual).d}${e.control === 'auto' ? ' at ' + (+e.aspd || 35) + '%' : ''})` : `${T.t}: ${T.d}`) + L; };
 
 /* ---------- the map (SVG) ---------- */
 /* inside the point: the name if it is short, else its initials (Hospital → H, City Central → CC) */
@@ -227,9 +229,9 @@ const ArenaAdmin = {
       P.innerHTML = `<div class="ph"><h2>${icon('i-link')}Line ${esc(N[g.a]?.name || '?')} → ${esc(N[g.b]?.name || '?')}</h2><div class="r"><button class="ibtn" data-adesel title="Close">${icon('i-x')}</button></div></div><div class="pb">
         <div class="field">This part of the route is…</div>
         <div class="etypes">${Object.entries(ET).map(([k, X]) => `<button data-aet="${k}" class="${(g.type || 'path') === k ? 'on' : ''}" style="--c:${X.c}">${icon(X.ic)}<b>${X.t}</b><small>${X.d}</small></button>`).join('')}</div>
-        ${!T.speed ? `<label class="asnap alim"><input type="checkbox" data-alim ${g.lim ? 'checked' : ''}><span>Speed limit on this line</span></label>${g.lim ? `<label class="field">Speed limit <output class="mono" id="aSpOut">${g.lim}%</output><input type="range" data-af="lim" min="10" max="100" step="5" value="${g.lim}"></label>` : ''}` : ''}
+        ${!T.speed && !(T.control && g.control === 'auto') ? `<label class="asnap alim"><input type="checkbox" data-alim ${g.lim ? 'checked' : ''}><span>Speed limit on this line</span></label>${g.lim ? `<label class="field">Speed limit <output class="mono" id="aSpOut">${g.lim}%</output><input type="range" data-af="lim" min="10" max="100" step="5" value="${g.lim}"></label>` : ''}` : ''}
         ${T.speed ? `<label class="field">${g.type === 'auto' ? 'Robot speed' : 'Speed limit'} <output class="mono" id="aSpOut">${g.speed || 30}%</output><input type="range" data-af="speed" min="10" max="100" step="5" value="${g.speed || 30}"></label>` : ''}
-        ${T.control ? `<div class="field">Control in the maze<div class="seg3" style="margin-top:.35rem"><button data-actl="manual" class="${g.control !== 'gesture' ? 'on' : ''}">${icon('i-key')}Manual (keyboard)</button><button data-actl="gesture" class="${g.control === 'gesture' ? 'on' : ''}">${icon('i-hand')}Gesture control</button></div></div>` : ''}
+        ${T.control ? `<div class="field">How teams drive ${g.type === 'push' ? 'the block' : 'the maze'}<div class="seg3" style="margin-top:.35rem">${Object.entries(CTL).map(([k, C]) => `<button data-actl="${k}" class="${(g.control || 'manual') === k ? 'on' : ''}">${icon(C.ic)}${C.t}</button>`).join('')}</div></div>${g.control === 'auto' ? `<label class="field">Robot speed <output class="mono" id="aSpOut">${+g.aspd || 35}%</output><input type="range" data-af="aspd" min="10" max="100" step="5" value="${+g.aspd || 35}"></label>` : ''}` : ''}
         ${T.push ? `<div class="fgrid"><label class="field">Block from<input class="inp" data-af="from" value="${esc(g.from || '')}" maxlength="20" placeholder="e.g. C" list="aNodes"></label><label class="field">to<input class="inp" data-af="to" value="${esc(g.to || '')}" maxlength="20" placeholder="e.g. F" list="aNodes"></label></div><datalist id="aNodes">${e.nodes.map(n => `<option value="${esc(n.name)}">`).join('')}</datalist>` : ''}
         <label class="field">Note for teams (optional)<input class="inp" data-af="note" value="${esc(g.note || '')}" maxlength="80" placeholder="e.g. Go slowly, the bridge is narrow"></label>
         <div class="arule" style="--c:${T.c}">${icon(T.ic)}<span>${esc(edgeRule(g))}</span></div>
@@ -612,12 +614,12 @@ const ArenaTeam = {
   },
   applyZone(e){
     const mine = Rules.zone?.r?.id === 'arena';
-    const lim = edgeLim(e), gz = e && e.type === 'maze' && e.control === 'gesture';
-    if (!e || (!['auto', 'bridge'].includes(e.type) && !gz && !lim)){ if (mine) Rules.endZone('next part of the route'); return; }
-    const k = e.type === 'auto' ? 'auto' : gz ? 'gzone' : 'zone';
+    const lim = edgeLim(e), ctl = e && ET[e.type]?.control ? e.control : '', gz = ctl === 'gesture', az = e && (e.type === 'auto' || ctl === 'auto');
+    if (!e || (!az && e.type !== 'bridge' && !gz && !lim)){ if (mine) Rules.endZone('next part of the route'); return; }
+    const k = az ? 'auto' : gz ? 'gzone' : 'zone';
     if (mine) Rules.zone = null;
     const to = this.m.nodes.find(n => n.id === this.run?.next);
-    Rules.startZone({k, speed:(e.type === 'auto' ? +e.speed : lim) || 30, until:'label', endLabel:`checkpoint ${to?.name || 'QR'}`, safe:false, secs:9999, subs:[]}, {id:'arena', label:ET[e.type].t + (lim && !ET[e.type].speed ? ` ≤ ${lim}%` : ''), min:.7});
+    Rules.startZone({k, speed:(e.type === 'auto' ? +e.speed : az ? (+e.aspd || 35) : lim) || 30, until:'label', endLabel:`checkpoint ${to?.name || 'QR'}`, safe:false, secs:9999, subs:[]}, {id:'arena', label:ET[e.type].t + (az && e.type !== 'auto' ? ' · autonomous' : gz ? ' · gesture' : lim && !ET[e.type].speed ? ` ≤ ${lim}%` : ''), min:.7});
   },
   /* seconds the team may still look at the map (admin: "Map visible to teams"); Infinity = always */
   peekLeft(){
