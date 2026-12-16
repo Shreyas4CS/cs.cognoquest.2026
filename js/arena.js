@@ -21,7 +21,7 @@ const ET = {
   path:  {t:'Path',            sh:'Path',      c:'#8E98B8', ic:'i-pin',     d:'Normal road: the team drives with the keyboard.'},
   manual:{t:'Manual zone',     sh:'Manual',    c:'#1E9BFF', ic:'i-key',     d:'The team must drive by hand here (no autonomous help).'},
   auto:  {t:'Autonomous zone', sh:'Auto',      c:'#7C5CFF', ic:'i-robot',   d:'Keyboard off: the robot drives itself at this speed.', speed:true},
-  bridge:{t:'Bridge',          sh:'Bridge',    c:'#F5821F', ic:'i-gauge',   d:'A named bridge with a speed limit.', speed:true, named:true},
+  bridge:{t:'Bridge',          sh:'Bridge',    c:'#F5821F', ic:'i-gauge',   d:'A bridge with a speed limit.', speed:true},
   maze:  {t:'Maze',            sh:'Maze',      c:'#10C08A', ic:'i-compass', d:'A named maze: choose manual or gesture control.', named:true, control:true},
   push:  {t:'Move block',      sh:'Move block', c:'#FF4F87', ic:'i-push',   d:'Push a block from one point to another, e.g. C to F.', push:true},
 };
@@ -41,8 +41,10 @@ const smallPhoto = (file, px = 128) => new Promise((ok, bad) => {
 });
 /* teams written in js/firebase-config.js (CQ_TEAMS) */
 const cfgTeams = () => (window.CQ_TEAMS || []).map(t => typeof t === 'string' ? {email:t} : t).filter(t => t && t.email).map(t => ({id:String(t.email).trim().toLowerCase(), email:String(t.email).trim().toLowerCase(), name:t.name || t.email, code:t.code || '', cfg:true}));
-const edgeLabel = e => { const T = ET[e.type] || ET.path; return [T.sh, e.name, T.speed && e.speed ? e.speed + '%' : '', T.control ? (e.control === 'gesture' ? '✋ gesture' : '⌨ manual') : '', T.push ? `${e.from || '?'} → ${e.to || '?'}` : ''].filter(Boolean).join(' · '); };
-const edgeRule = e => { const T = ET[e.type] || ET.path; return T.speed ? `${T.t}${e.name ? ' “' + e.name + '”' : ''}: ${e.type === 'auto' ? 'the robot drives itself at' : 'speed limit'} ${e.speed || 30}%` : T.control ? `Maze${e.name ? ' “' + e.name + '”' : ''}: ${e.control === 'gesture' ? 'gesture control (your hand drives)' : 'manual control (keyboard)'}` : T.push ? `Move the block from ${e.from || '?'} to ${e.to || '?'}` : `${T.t}: ${T.d}`; };
+/* the speed limit of a line: bridges always have one; any other line (not Auto) only if the admin set one */
+const edgeLim = e => { if (!e || e.type === 'auto') return null; const T = ET[e.type] || ET.path; return T.speed ? (+e.speed || 30) : (+e.lim || null); };
+const edgeLabel = e => { const T = ET[e.type] || ET.path; return [T.sh, T.speed && e.speed ? e.speed + '%' : (!T.speed && edgeLim(e) ? '≤ ' + edgeLim(e) + '%' : ''), T.control ? (e.control === 'gesture' ? '✋ gesture' : '⌨ manual') : '', T.push ? `${e.from || '?'} → ${e.to || '?'}` : ''].filter(Boolean).join(' · '); };
+const edgeRule = e => { const T = ET[e.type] || ET.path, L = !T.speed && edgeLim(e) ? ` · speed limit ${edgeLim(e)}%` : ''; return (T.speed ? `${T.t}: ${e.type === 'auto' ? 'the robot drives itself at' : 'speed limit'} ${e.speed || 30}%` : T.control ? `Maze: ${e.control === 'gesture' ? 'gesture control (your hand drives)' : 'manual control (keyboard)'}` : T.push ? `Move the block from ${e.from || '?'} to ${e.to || '?'}` : `${T.t}: ${T.d}`) + L; };
 
 /* ---------- the map (SVG) ---------- */
 /* inside the point: the name if it is short, else its initials (Hospital → H, City Central → CC) */
@@ -172,7 +174,7 @@ const ArenaAdmin = {
     if (this.sel?.kind === 'edge'){ const g = e.edges.find(x => x.id === this.sel.id), a = g && N[g.a], b = g && N[g.b];
       if (a && b) q = `<div class="aqm ${(a.y + b.y)/2 < 190 ? 'below' : ''}" style="left:${clamp((a.x + b.x)/20, 22, 78)}%;top:${(a.y + b.y)/11.2}%"><small>${esc(a.name)} → ${esc(b.name)} is a…</small><div>${Object.entries(ET).map(([k, T]) => `<button data-aet="${k}" class="${(g.type || 'path') === k ? 'on' : ''}" style="--c:${T.c}" title="${T.d}">${icon(T.ic)}<span>${T.sh}</span></button>`).join('')}<button data-asplit title="Add a point in the middle">${icon('i-plus')}<span>Point</span></button><button data-adelsel class="del" title="Delete this line">${icon('i-trash')}</button></div></div>`; }
     if (this.sel?.kind === 'node' && N[this.sel.id]){ const n = N[this.sel.id];
-      q = `<div class="aqm node ${n.y < 190 ? 'below' : ''}" style="left:${clamp(n.x/10, 18, 82)}%;top:${n.y/5.6}%"><small>Point ${esc(n.name)} is the…</small><div>${Object.entries(NK).map(([k, K]) => `<button data-akind="${k}" class="${n.kind === k ? 'on' : ''}" style="--c:${K.c}">${K.t}</button>`).join('')}<button data-adelsel class="del" title="Delete this point">${icon('i-trash')}</button></div></div>`; }
+      q = `<div class="aqm node ${n.y < 190 ? 'below' : ''}" style="left:${clamp(n.x/10, 18, 82)}%;top:${n.y/5.6}%"><input class="inp aqn" data-aqn value="${esc(n.name)}" maxlength="24" placeholder="Point name" aria-label="Point name" title="Type a name, then press Enter"><small>is the…</small><div>${Object.entries(NK).map(([k, K]) => `<button data-akind="${k}" class="${n.kind === k ? 'on' : ''}" style="--c:${K.c}">${K.t}</button>`).join('')}<button data-adelsel class="del" title="Delete this point">${icon('i-trash')}</button></div></div>`; }
     $('#aSvg').innerHTML = arenaMap(e, {k:'e', sel:this.sel?.id, link:ch ? ch.id : null, ghost:this.tool === 'draw' && ch ? ch : null, cls:'edit t-' + this.tool}) + q;
     const H = $('#aHint'), F = $('[data-afinish]');
     if (F) F.hidden = !ch;
@@ -225,7 +227,7 @@ const ArenaAdmin = {
       P.innerHTML = `<div class="ph"><h2>${icon('i-link')}Line ${esc(N[g.a]?.name || '?')} → ${esc(N[g.b]?.name || '?')}</h2><div class="r"><button class="ibtn" data-adesel title="Close">${icon('i-x')}</button></div></div><div class="pb">
         <div class="field">This part of the route is…</div>
         <div class="etypes">${Object.entries(ET).map(([k, X]) => `<button data-aet="${k}" class="${(g.type || 'path') === k ? 'on' : ''}" style="--c:${X.c}">${icon(X.ic)}<b>${X.t}</b><small>${X.d}</small></button>`).join('')}</div>
-        <label class="field">${T.named ? `${T.t} name` : 'Name (optional)'}<input class="inp" data-af="name" value="${esc(g.name || '')}" maxlength="30" placeholder="${g.type === 'bridge' ? 'e.g. Golden bridge' : g.type === 'maze' ? 'e.g. Jungle maze' : 'e.g. School road'}"></label>
+        ${!T.speed ? `<label class="asnap alim"><input type="checkbox" data-alim ${g.lim ? 'checked' : ''}><span>Speed limit on this line</span></label>${g.lim ? `<label class="field">Speed limit <output class="mono" id="aSpOut">${g.lim}%</output><input type="range" data-af="lim" min="10" max="100" step="5" value="${g.lim}"></label>` : ''}` : ''}
         ${T.speed ? `<label class="field">${g.type === 'auto' ? 'Robot speed' : 'Speed limit'} <output class="mono" id="aSpOut">${g.speed || 30}%</output><input type="range" data-af="speed" min="10" max="100" step="5" value="${g.speed || 30}"></label>` : ''}
         ${T.control ? `<div class="field">Control in the maze<div class="seg3" style="margin-top:.35rem"><button data-actl="manual" class="${g.control !== 'gesture' ? 'on' : ''}">${icon('i-key')}Manual (keyboard)</button><button data-actl="gesture" class="${g.control === 'gesture' ? 'on' : ''}">${icon('i-hand')}Gesture control</button></div></div>` : ''}
         ${T.push ? `<div class="fgrid"><label class="field">Block from<input class="inp" data-af="from" value="${esc(g.from || '')}" maxlength="20" placeholder="e.g. C" list="aNodes"></label><label class="field">to<input class="inp" data-af="to" value="${esc(g.to || '')}" maxlength="20" placeholder="e.g. F" list="aNodes"></label></div><datalist id="aNodes">${e.nodes.map(n => `<option value="${esc(n.name)}">`).join('')}</datalist>` : ''}
@@ -319,7 +321,7 @@ const ArenaAdmin = {
     else if (t && a && !m) det = `<div class="ldempty">${icon('i-warn')}<b>The mission was deleted</b></div>`;
     else if (t && a && m){
       const car = carPos(m, a), N = Object.fromEntries(m.nodes.map(n => [n.id, n])), ce = (m.edges || []).find(e => (e.a === a.node && e.b === a.next) || (e.b === a.node && e.a === a.next));
-      const T = ce ? ET[ce.type] || ET.path : null, lim = ce && T.speed ? +ce.speed || 30 : null, spd = Math.round(a.speed || 0), over = lim && ce.type !== 'auto' && spd > lim;
+      const T = ce ? ET[ce.type] || ET.path : null, lim = ce ? edgeLim(ce) : null, spd = Math.round(a.speed || 0), over = lim && ce.type !== 'auto' && spd > lim;
       const left = a.status === 'running' ? (m.limit - (Date.now() - (a.startedAt || Date.now()))/1000) : a.remaining;
       const sc = a.status === 'done' ? null : scoreOf(m, {visited:a.visited || [], finished:false});
       det = `<div class="ldhead"><div><small class="hint">${esc(t.name)} · code <b class="mono">${esc(a.code)}</b></small><h2>${esc(m.name)}</h2></div><div class="row" style="gap:.5rem"><span class="lst ${a.status === 'running' ? 'run' : a.status === 'done' ? 'done' : 'as'}">${a.status === 'running' ? 'Running' : a.status === 'done' ? 'Finished' : a.status === 'ready' ? 'Code entered · waiting for START' : 'Code given'}</span>${this.teams.length > 1 ? `<button class="ibtn lfs-only" data-lnext="-1" title="Previous team">${icon('i-chev')}</button><button class="ibtn lfs-only" data-lnext="1" title="Next team">${icon('i-chev')}</button>` : ''}<button class="ibtn" data-lfull title="${document.fullscreenElement ? 'Exit full screen (Esc)' : 'Full screen'}">${icon(document.fullscreenElement ? 'i-x' : 'i-full')}</button></div></div>
@@ -395,6 +397,8 @@ const ArenaAdmin = {
     A.addEventListener('change', ev => {
       const t = ev.target;
       if (t.dataset.af === 'name' && this.sel?.kind === 'node') this.renderProps();
+      if (t.matches('[data-aqn]') && this.sel?.kind === 'node'){ const n = this.ed.nodes.find(x => x.id === this.sel.id), v = clean(t.value).slice(0, 24); if (n && v && v !== n.name){ this.hist(); n.name = v; this.drawEd(); this.renderProps(); } }
+      if (t.matches('[data-alim]') && this.sel?.kind === 'edge'){ const e = this.ed.edges.find(x => x.id === this.sel.id); this.hist(); if (t.checked) e.lim = 30; else delete e.lim; this.drawEd(); this.renderProps(); }
       if (t.matches('[data-asnap]')){ this.snapOn = t.checked; LS.set('ar.snap', this.snapOn); }
       if (t.matches('[data-atpl]') && t.value){ const k = t.value; t.value = ''; if (!this.ed.nodes.length || confirm('Replace the map with this route? (Undo brings it back)')) this.template(k); }
     });
@@ -608,11 +612,12 @@ const ArenaTeam = {
   },
   applyZone(e){
     const mine = Rules.zone?.r?.id === 'arena';
-    if (!e || !['auto', 'bridge', 'maze'].includes(e.type) || (e.type === 'maze' && e.control !== 'gesture')){ if (mine) Rules.endZone('next part of the route'); return; }
-    const k = e.type === 'auto' ? 'auto' : e.type === 'bridge' ? 'zone' : 'gzone';
+    const lim = edgeLim(e), gz = e && e.type === 'maze' && e.control === 'gesture';
+    if (!e || (!['auto', 'bridge'].includes(e.type) && !gz && !lim)){ if (mine) Rules.endZone('next part of the route'); return; }
+    const k = e.type === 'auto' ? 'auto' : gz ? 'gzone' : 'zone';
     if (mine) Rules.zone = null;
     const to = this.m.nodes.find(n => n.id === this.run?.next);
-    Rules.startZone({k, speed:+e.speed || 30, until:'label', endLabel:`checkpoint ${to?.name || 'QR'}`, safe:false, secs:9999, subs:[]}, {id:'arena', label:e.name || ET[e.type].t, min:.7});
+    Rules.startZone({k, speed:(e.type === 'auto' ? +e.speed : lim) || 30, until:'label', endLabel:`checkpoint ${to?.name || 'QR'}`, safe:false, secs:9999, subs:[]}, {id:'arena', label:ET[e.type].t + (lim && !ET[e.type].speed ? ` ≤ ${lim}%` : ''), min:.7});
   },
   /* seconds the team may still look at the map (admin: "Map visible to teams"); Infinity = always */
   peekLeft(){
