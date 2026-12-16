@@ -397,3 +397,23 @@
 .aedge .chip{stroke-width:1.5;filter:drop-shadow(0 2px 5px rgba(20,27,52,.12))}
 .aedge .chipg:hover .chip{fill:color-mix(in srgb,var(--c) 10%,#fff)}
 .aedge.sel .chipg:hover .chip{fill:var(--c)}
+
+/* Live team list: never wider than its column; long emails end with … */
+.llist{overflow-x:hidden;min-width:0}
+.lcard{min-width:0;overflow:hidden}
+.lc1,.lc2{min-width:0}
+.lc1>.grow,.lc2>.grow{min-width:0;flex:1}
+.lc1 b,.lc1 small,.lc2 b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lc1 b{font-size:.9rem}
+.lst{flex:none}
+.lcard .btn{width:100%;min-width:0;max-width:100%;justify-content:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* Live team list: never wider than its column; long emails end with … */
+.llist{overflow-x:hidden;min-width:0}
+.lcard{min-width:0;overflow:hidden}
+.lc1,.lc2{min-width:0}
+.lc1>.grow,.lc2>.grow{min-width:0;flex:1}
+.lc1 b,.lc1 small,.lc2 b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lc1 b{font-size:.9rem}
+.lst{flex:none}
+.lcard .btn{width:100%;min-width:0;max-width:100%;justify-content:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
