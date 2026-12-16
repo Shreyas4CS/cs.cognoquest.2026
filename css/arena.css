@@ -417,3 +417,9 @@
 .lc1 b{font-size:.9rem}
 .lst{flex:none}
 .lcard .btn{width:100%;min-width:0;max-width:100%;justify-content:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* Live: team name as the title + a name tag over its car */
+.ldteam{display:flex;align-items:center;gap:.7rem;min-width:0}
+.ldteam h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acar .cname rect{fill:#141B34;opacity:.88}
+.acar .cname text{fill:#fff;font-size:12px;font-weight:800;text-anchor:middle}
