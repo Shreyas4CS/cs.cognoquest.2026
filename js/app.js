@@ -27,7 +27,7 @@ const Page = {
     if (p === 'calib'){ Calib.asked = null; renderCalib(); }
     if (p === 'mission'){ Mission.render(); renderKeys(); renderDrive(); renderGyro(); renderDist(); $('#modeBar').dataset.k = ''; Rules.renderBar(); }
     Engine.reset(); renderStepper(); renderMode(); renderHud(); predT = 0; renderPreds();
-    if (typeof GestUI !== 'undefined') GestUI.renderSplit();       // robot camera + laptop camera side by side (gestures)
+    if (typeof GestUI !== 'undefined') GestUI.renderSplit();       // vehicle camera + laptop camera side by side (gestures)
   }
 };
 function renderStepper(){
@@ -39,7 +39,7 @@ function renderStepper(){
   set('collect', c1); set('calib', c25); set('rules', c15); set('code', c17); set('train', c2); set('mission', Mission.state === 'done');
   $('#l1').classList.toggle('done', c1); $('#l15').classList.toggle('done', c15); $('#l17').classList.toggle('done', c17); $('#l25').classList.toggle('done', c25);
   $('#s25sub').textContent = c25 ? 'All working' : cc.ok ? `${cc.ok}/${cc.ids.length} checked` : 'Motors & sensors'; $('#l2').classList.toggle('done', c2);
-  $('#s17sub').textContent = c17 ? 'On robot' : `${Prog.d.sensors.length} sensor${Prog.d.sensors.length === 1 ? '' : 's'} · ${Prog.d.keys.length} keys`;
+  $('#s17sub').textContent = c17 ? 'On vehicle' : `${Prog.d.sensors.length} sensor${Prog.d.sensors.length === 1 ? '' : 's'} · ${Prog.d.keys.length} keys`;
   $('#s15sub').textContent = CodeMode.mix() ? `Rules ${Rules.on().length} · Code ${CodeStore.items().filter(x => x.r.on !== false).length}` : CodeMode.on() ? `Code · ${CodeStore.items().filter(x => x.r.on !== false).length} on` : c15 ? `${Rules.on().length} on` : 'None yet';
   const ng = typeof Gest !== 'undefined' ? Gest.list.length : 0;
   $('#s1sub').textContent = `${Data.real().length} objects · ${Data.total()} photos${ng ? ` · ${ng} gesture${ng > 1 ? 's' : ''}` : ''}`;
@@ -78,7 +78,7 @@ async function hashPw(s){
   try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cognoquest:' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
   catch { let h = 2166136261; for (const ch of 'cognoquest:' + s){ h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return 'f' + (h >>> 0).toString(16); }
 }
-const SAMPLE = {id:'M01', title:'City tour', show:20, limit:300, peek:true, cap:'key', steps:[{type:'cap', obj:'Traffic signal'}, {type:'cap', obj:'School'}, {type:'push', from:'Park', to:'City Central'}, {type:'cap', obj:'Hospital'}], rules:['Do not touch the robot during the mission', 'Stay inside the track lines'], route:[{name:'Home', sign:false}, {name:'Red signal', sign:true}, {name:'School zone', sign:true}, {name:'School zone end', sign:true}, {name:'School', sign:false}], url:true};
+const SAMPLE = {id:'M01', title:'City tour', show:20, limit:300, peek:true, cap:'key', steps:[{type:'cap', obj:'Traffic signal'}, {type:'cap', obj:'School'}, {type:'push', from:'Park', to:'City Central'}, {type:'cap', obj:'Hospital'}], rules:['Do not touch the vehicle during the mission', 'Stay inside the track lines'], route:[{name:'Home', sign:false}, {name:'Red signal', sign:true}, {name:'School zone', sign:true}, {name:'School zone end', sign:true}, {name:'School', sign:false}], url:true};
 const Admin = {
   missions:LS.get('adm.missions', null) || [], ed:null, edIdx:-1, tab:'arena',
   save(){ LS.set('adm.missions', this.missions); },
@@ -123,7 +123,7 @@ const Admin = {
   edit(i){
     this.edIdx = i;
     const n = this.missions.length + 1;
-    this.ed = i >= 0 ? JSON.parse(JSON.stringify(this.missions[i])) : {...JSON.parse(JSON.stringify(SAMPLE)), id:'M' + String(n).padStart(2, '0'), title:'', steps:[], route:[], rules:['Do not touch the robot during the mission']};
+    this.ed = i >= 0 ? JSON.parse(JSON.stringify(this.missions[i])) : {...JSON.parse(JSON.stringify(SAMPLE)), id:'M' + String(n).padStart(2, '0'), title:'', steps:[], route:[], rules:['Do not touch the vehicle during the mission']};
     $('#aMissions').hidden = true; $('#aEditor').hidden = false; $('#edTitle').textContent = i >= 0 ? `Edit ${this.ed.id}` : 'New mission';
     const e = this.ed; $('#eId').value = e.id; $('#eTitle').value = e.title; $('#eShow').value = e.show; $('#eLimit').value = e.limit; $('#eRules').value = e.rules.join('\n');
     $('#offData').innerHTML = LS.get('adm.objects', []).map(o => `<option value="${esc(o)}">`).join('');
@@ -203,11 +203,11 @@ $('#camReBtn').onclick = () => Cam.join(LS.get('camCode', ''));
 $('#hAdmin').onclick = () => go('admin', 'admin');
 // Admin button in the team app and phone bars (asks first if that would interrupt something)
 $('#aAdmin').onclick = async () => {
-  if (Mission.scanning() && !(await modal({title:'Leave the mission?', danger:true, ok:'Go to admin', text:'A mission is running. Opening admin leaves this screen and the robot will stop.'}))) return;
+  if (Mission.scanning() && !(await modal({title:'Leave the mission?', danger:true, ok:'Go to admin', text:'A mission is running. Opening admin leaves this screen and the vehicle will stop.'}))) return;
   Drive.stopAll(); go('admin', 'admin');
 };
 $('#camAdmin').onclick = async () => {
-  if (Cam.joined && !(await modal({title:'Open admin on this phone?', ok:'Go to admin', text:'This phone is streaming to a laptop. Opening admin disconnects the robot camera.'}))) return;
+  if (Cam.joined && !(await modal({title:'Open admin on this phone?', ok:'Go to admin', text:'This phone is streaming to a laptop. Opening admin disconnects the vehicle camera.'}))) return;
   Cam.leave(); go('admin', 'admin');
 };
 $('#camJoinAdmin').onclick = () => { Cam.leave(); go('admin', 'admin'); };
@@ -215,7 +215,7 @@ $('#camJoinHome').onclick = () => { Cam.leave(); go('home'); };
 addEventListener('scroll', () => $('#lnav').classList.toggle('scrolled', scrollY > 10), {passive:true});
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); if (e.target.dataset.count) countUp(e.target, +e.target.dataset.count, v => Math.round(v) + '+', 1400); } }), {threshold:.15});
 $$('.rv, [data-count]').forEach(el => io.observe(el));
-const mq = [['i-cam', 'Collect photos'], ['i-brain', 'Train in the browser'], ['i-send', 'Send to the robot'], ['i-wifi', 'Wi-Fi video'], ['i-bt', 'Bluetooth driving'], ['i-qr', 'QR missions'], ['i-trophy', 'Live scoring'], ['i-shield', 'Data stays on device']];
+const mq = [['i-cam', 'Collect photos'], ['i-brain', 'Train in the browser'], ['i-send', 'Send to the vehicle'], ['i-wifi', 'Wi-Fi video'], ['i-bt', 'Bluetooth driving'], ['i-qr', 'QR missions'], ['i-trophy', 'Live scoring'], ['i-shield', 'Data stays on device']];
 $('#marq').innerHTML = [...mq, ...mq].map(([i, t]) => `<span>${icon(i)}${t}</span>`).join('');
 renderPts('#ptsList');
 // phone
@@ -247,7 +247,7 @@ $$('[data-v]').forEach(b => b.onclick = () => {
   else if (v === 'switch') Source.switchCam();
   else if (v === 'torch') Link.send({t:'torch'});
   else if (v === 'zoom') Source.zoomStep();
-  else if (v === 'wide'){ if (!Link.info?.wideOk){ toast(Source.kind === 'phone' ? 'This phone does not let the browser use an ultrawide lens' : 'Ultrawide needs the robot camera (phone)', 'warn'); return; } Link.send({t:'wide', v:!Link.info.wide}); }
+  else if (v === 'wide'){ if (!Link.info?.wideOk){ toast(Source.kind === 'phone' ? 'This phone does not let the browser use an ultrawide lens' : 'Ultrawide needs the vehicle camera (phone)', 'warn'); return; } Link.send({t:'wide', v:!Link.info.wide}); }
   else if (v === 'focus') Source.focusStep();
   else if (v === 'horn') horn(1);
   else if (v === 'full') document.fullscreenElement ? document.exitFullscreen() : $('#stage').requestFullscreen?.();

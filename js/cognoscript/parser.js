@@ -9,7 +9,7 @@
   const { CSError, tokenize, BUILTINS, didYouMean, normLabel } = CS;
 
   const BANNED = {
-    while: 'while loops are not allowed (the robot could get stuck). Your rules already run about 10 times a second; use repeat N: for a few repeats.',
+    while: 'while loops are not allowed (the vehicle could get stuck). Your rules already run about 10 times a second; use repeat N: for a few repeats.',
     for: 'for loops are not allowed. Use repeat 3 { … } or repeat forever { … }.',
     def: 'you cannot make your own functions in CognoScript. Use the built-in ones.',
     function: 'you cannot make your own functions in CognoScript. Use the built-in ones.',
@@ -42,7 +42,7 @@
       const nl = next();
       if (!is('INDENT')) throw new CSError(is('EOF')
         ? `${kw} needs something to do. Press Enter at the end of this line and write an action (the editor adds 4 spaces), e.g.  auto_zone(40)  or  stop()`
-        : `the lines under ${kw} must start with 4 spaces (press Tab), so the robot knows they belong to it`, nl.line, nl.col, nl.end);
+        : `the lines under ${kw} must start with 4 spaces (press Tab), so the vehicle knows they belong to it`, nl.line, nl.col, nl.end);
       next();
       const body = [];
       while (!is('DEDENT') && !is('EOF')) body.push(stmt());
@@ -237,7 +237,7 @@
         const B = BUILTINS[n.name];
         if (!B) { const dm = didYouMean(n.name, fnNames); add(n, `there is no function called ${n.name}().${dm ? ` Did you mean ${dm}()?` : ''}`, 'error', n.col, n.nameEnd); return; }
         if (n.args.length < B.min || n.args.length > B.max) add(n, `${n.name}() takes ${B.min === B.max ? B.min : `${B.min} to ${B.max}`} value${B.max === 1 ? '' : 's'}: ${B.sig}`, 'error', n.col, n.end);
-        if (B.motor && (mode === 'setup') && n.name !== 'speed') add(n, `${n.name}() drives the robot, so it cannot go in Variables & setup. Put it in a rule.`, 'error', n.col, n.nameEnd);
+        if (B.motor && (mode === 'setup') && n.name !== 'speed') add(n, `${n.name}() drives the vehicle, so it cannot go in Variables & setup. Put it in a rule.`, 'error', n.col, n.nameEnd);
         if (where === 'cond' && (B.motor || B.action || n.name === 'reset_timer')) add(n, `${n.name}() is an action. Put it under do:, not in when:`, 'error', n.col, n.nameEnd);
         const a = n.args[0];
         for (const [ix, list] of Object.entries(B.choices || {})) {

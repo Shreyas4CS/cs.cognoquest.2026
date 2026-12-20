@@ -1,7 +1,7 @@
 /* CognoScript · built-in functions.
    Each entry: min/max args, group, sig + doc (for the editor's reference and
    autocomplete), label (1st arg is an object name), motor (it drives the
-   robot: "top rule wins"), setupOk (allowed in Variables & setup), fn. */
+   vehicle: "top rule wins"), setupOk (allowed in Variables & setup), fn. */
 (function (root) {
   const CS = root.CognoScript = root.CognoScript || {};
   const { CSRuntimeError, normLabel } = CS;
@@ -72,10 +72,10 @@
     /* ---- inputs ---- */
     key: { min: 1, max: 1, group: 'Inputs', sig: 'key("w")', doc: 'true while that key is held (keyboard or on-screen button). Also by what it does: key("forward"), key("back"), key("left"), key("right")',
       fn: (rt, [k], line) => rt.frame.keys.has(String(str(k, 'key', line)).toLowerCase()) },
-    sensor: { min: 1, max: 1, group: 'Inputs', sig: 'sensor("front")', doc: 'a robot sensor reading, e.g. distance in cm (null if there is no reading)',
+    sensor: { min: 1, max: 1, group: 'Inputs', sig: 'sensor("front")', doc: 'a vehicle sensor reading, e.g. distance in cm (null if there is no reading)',
       fn: (rt, [n], line) => {
         const k = String(str(n, 'sensor', line)).toLowerCase(), v = rt.frame.sensors[k];
-        if (v === undefined || v === null) { rt.warnOnce('sensor:' + k, `sensor("${k}") has no reading. Is it added in Code and is the robot connected?`, line); return null; }
+        if (v === undefined || v === null) { rt.warnOnce('sensor:' + k, `sensor("${k}") has no reading. Is it added in Code and is the vehicle connected?`, line); return null; }
         return v;
       } },
     timer: { min: 0, max: 0, group: 'Inputs', setupOk: true, sig: 'timer()', doc: 'seconds since the mission (or test) started',
@@ -137,17 +137,17 @@
       fn: (rt, [s], line) => { rt.cool.set(rt.ctx?.id, rt.now + clamp(num(s, 'ignore_for', line), 0.1, 9999)); return null; } },
 
     /* ---- zones ---- */
-    auto_zone: { min: 0, max: 2, group: 'Zones', action: true, sig: 'auto_zone(speed?, seconds?)', doc: 'Auto drive zone: the keyboard is OFF and the robot drives itself (30%). Stays on while its card keeps calling it, for the seconds given, or until end_zone()',
+    auto_zone: { min: 0, max: 2, group: 'Zones', action: true, sig: 'auto_zone(speed?, seconds?)', doc: 'Auto drive zone: the keyboard is OFF and the vehicle drives itself (30%). Stays on while its card keeps calling it, for the seconds given, or until end_zone()',
       fn: (rt, a, line) => { rt.setZone('auto', { speed: speedArg(rt, a[0], 'auto_zone', line, 30), secs: a[1] !== undefined ? secArg(a[1], 0, 'auto_zone', line) : 0 }); return null; } },
     speed_zone: { min: 0, max: 2, group: 'Zones', action: true, sig: 'speed_zone(speed?, seconds?)', doc: 'Speed limit zone: you keep driving, but the speed is capped (30%) while the zone is on',
       fn: (rt, a, line) => { rt.setZone('limit', { speed: speedArg(rt, a[0], 'speed_zone', line, 30), secs: a[1] !== undefined ? secArg(a[1], 0, 'speed_zone', line) : 0 }); return null; } },
-    parking_mode: { min: 0, max: 3, group: 'Zones', action: true, choices: { 1: ['backward', 'forward', 'still'] }, sig: 'parking_mode(speed?, "backward", seconds?)', doc: 'Parking mode: keyboard OFF, the robot creeps slowly ("backward", "forward" or "still") while your rules make the parking moves. Finish with parked()',
+    parking_mode: { min: 0, max: 3, group: 'Zones', action: true, choices: { 1: ['backward', 'forward', 'still'] }, sig: 'parking_mode(speed?, "backward", seconds?)', doc: 'Parking mode: keyboard OFF, the vehicle creeps slowly ("backward", "forward" or "still") while your rules make the parking moves. Finish with parked()',
       fn: (rt, a, line) => { const d = a[1] === undefined ? 'backward' : String(str(a[1], 'parking_mode', line)).toLowerCase();
         if (!['backward', 'forward', 'still'].includes(d)) throw new CSRuntimeError('parking_mode() direction is "backward", "forward" or "still"', line);
         rt.setZone('park', { speed: speedArg(rt, a[0], 'parking_mode', line, 25), dir: d, secs: a[2] !== undefined ? secArg(a[2], 0, 'parking_mode', line) : 0 }); return null; } },
-    gesture_zone: { min: 0, max: 1, group: 'Zones', action: true, sig: 'gesture_zone(seconds?)', doc: 'Gesture zone: the keyboard is OFF and your hand gestures (laptop camera) drive: cards with gesture("name") move the robot, no gesture = it stays still. Stays on while its card keeps calling it, for the seconds given, or until end_zone()',
+    gesture_zone: { min: 0, max: 1, group: 'Zones', action: true, sig: 'gesture_zone(seconds?)', doc: 'Gesture zone: the keyboard is OFF and your hand gestures (laptop camera) drive: cards with gesture("name") move the vehicle, no gesture = it stays still. Stays on while its card keeps calling it, for the seconds given, or until end_zone()',
       fn: (rt, a, line) => { rt.setZone('gesture', { speed: 0, secs: a[0] !== undefined ? secArg(a[0], 0, 'gesture_zone', line) : 0 }); return null; } },
-    parked: { min: 0, max: 0, group: 'Zones', motor: true, sig: 'parked()', doc: 'Parked! stops the robot, ends parking mode and shows your parking time',
+    parked: { min: 0, max: 0, group: 'Zones', motor: true, sig: 'parked()', doc: 'Parked! stops the vehicle, ends parking mode and shows your parking time',
       fn: (rt, a, line) => { const z = rt.zone && rt.zone.kind === 'park' ? rt.endZone('parked') : null; rt.event({ type: 'parked', secs: z ? +(rt.now - z.t0).toFixed(1) : null, line }); return rt.motor({ kind: 'stop', speed: 0, secs: 0.5, name: 'parked' }, line); } },
     end_zone: { min: 0, max: 0, group: 'Zones', action: true, sig: 'end_zone()', doc: 'End the zone: ends any auto, speed, parking or gesture zone (the keyboard works again)',
       fn: (rt, a, line) => { rt.endZone('end_zone()'); return null; } },

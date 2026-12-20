@@ -20,13 +20,13 @@ const ARENA_START = 'CQ2|ARENA|START', ARENA_END = 'CQ2|ARENA|END';
 const ET = {
   path:  {t:'Path',            sh:'Path',      c:'#8E98B8', ic:'i-pin',     d:'Normal road: the team drives with the keyboard.'},
   manual:{t:'Manual zone',     sh:'Manual',    c:'#1E9BFF', ic:'i-key',     d:'The team must drive by hand here (no autonomous help).'},
-  auto:  {t:'Autonomous zone', sh:'Auto',      c:'#7C5CFF', ic:'i-robot',   d:'Keyboard off: the robot drives itself at this speed.', speed:true},
+  auto:  {t:'Autonomous zone', sh:'Auto',      c:'#7C5CFF', ic:'i-robot',   d:'Keyboard off: the vehicle drives itself at this speed.', speed:true},
   bridge:{t:'Bridge',          sh:'Bridge',    c:'#F5821F', ic:'i-gauge',   d:'A bridge with a speed limit.', speed:true},
   maze:  {t:'Maze',            sh:'Maze',      c:'#10C08A', ic:'i-compass', d:'A maze: choose how teams drive it (manual, gesture or autonomous).', control:true},
   push:  {t:'Move block',      sh:'Move block', c:'#FF4F87', ic:'i-push',   d:'Push a block from one point to another, e.g. C to F. Choose how teams drive it.', push:true, control:true},
 };
 /* how the team drives a maze / move-block line */
-const CTL = {manual:{t:'Manual', l:'⌨ manual', ic:'i-key', d:'keyboard'}, gesture:{t:'Gesture', l:'✋ gesture', ic:'i-hand', d:'your hand drives'}, auto:{t:'Autonomous', l:'🤖 auto', ic:'i-robot', d:'the robot drives itself'}};
+const CTL = {manual:{t:'Manual', l:'⌨ manual', ic:'i-key', d:'keyboard'}, gesture:{t:'Gesture', l:'✋ gesture', ic:'i-hand', d:'your hand drives'}, auto:{t:'Autonomous', l:'🤖 auto', ic:'i-robot', d:'the vehicle drives itself'}};
 const NK = {start:{t:'Start', c:'#10C08A'}, cp:{t:'Checkpoint', c:'#1E9BFF'}, end:{t:'End', c:'#141B34'}};
 const ARENA_DEF = () => ({name:'', active:false, limit:300, finishPts:100, cpPts:20, hitPts:5, nodes:[], edges:[]});
 const aid = p => p + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 5);
@@ -49,7 +49,7 @@ const edgeLim = e => { if (!e || e.type === 'auto' || (ET[e.type]?.control && e.
 const edgeShort = e => { const T = ET[e.type] || ET.path, l = edgeLim(e), c = T.control ? e.control || 'manual' : '';
   return [c ? {manual:'⌨', gesture:'✋', auto:(+e.aspd || 35) + '%'}[c] : '', T.speed ? (+e.speed || 30) + '%' : l ? '≤' + l + '%' : ''].filter(Boolean).join(' '); };
 const edgeLabel = e => { const T = ET[e.type] || ET.path; return [T.sh, T.speed && e.speed ? e.speed + '%' : (!T.speed && edgeLim(e) ? '≤ ' + edgeLim(e) + '%' : ''), T.control ? (CTL[e.control] || CTL.manual).l + (e.control === 'auto' ? ' ' + (+e.aspd || 35) + '%' : '') : '', T.push ? `${e.from || '?'} → ${e.to || '?'}` : ''].filter(Boolean).join(' · '); };
-const edgeRule = e => { const T = ET[e.type] || ET.path, L = !T.speed && edgeLim(e) ? ` · speed limit ${edgeLim(e)}%` : ''; return (T.speed ? `${T.t}: ${e.type === 'auto' ? 'the robot drives itself at' : 'speed limit'} ${e.speed || 30}%` : T.push ? `Move the block from ${e.from || '?'} to ${e.to || '?'} · ${(CTL[e.control] || CTL.manual).t.toLowerCase()} (${(CTL[e.control] || CTL.manual).d}${e.control === 'auto' ? ' at ' + (+e.aspd || 35) + '%' : ''})` : T.control ? `Maze: ${(CTL[e.control] || CTL.manual).t.toLowerCase()} control (${(CTL[e.control] || CTL.manual).d}${e.control === 'auto' ? ' at ' + (+e.aspd || 35) + '%' : ''})` : `${T.t}: ${T.d}`) + L; };
+const edgeRule = e => { const T = ET[e.type] || ET.path, L = !T.speed && edgeLim(e) ? ` · speed limit ${edgeLim(e)}%` : ''; return (T.speed ? `${T.t}: ${e.type === 'auto' ? 'the vehicle drives itself at' : 'speed limit'} ${e.speed || 30}%` : T.push ? `Move the block from ${e.from || '?'} to ${e.to || '?'} · ${(CTL[e.control] || CTL.manual).t.toLowerCase()} (${(CTL[e.control] || CTL.manual).d}${e.control === 'auto' ? ' at ' + (+e.aspd || 35) + '%' : ''})` : T.control ? `Maze: ${(CTL[e.control] || CTL.manual).t.toLowerCase()} control (${(CTL[e.control] || CTL.manual).d}${e.control === 'auto' ? ' at ' + (+e.aspd || 35) + '%' : ''})` : `${T.t}: ${T.d}`) + L; };
 
 /* ---------- the map (SVG) ---------- */
 /* inside the point: the name if it is short, else its initials (Hospital → H, City Central → CC) */
@@ -184,7 +184,7 @@ const ArenaAdmin = {
     const H = $('#aHint'), F = $('[data-afinish]');
     if (F) F.hidden = !ch;
     H.innerHTML = this.tool === 'draw'
-      ? (!e.nodes.length ? `${icon('i-pin')}<span>Click on the map where the robot <b>starts</b>.</span>`
+      ? (!e.nodes.length ? `${icon('i-pin')}<span>Click on the map where the vehicle <b>starts</b>.</span>`
         : ch ? `${icon('i-edit')}<span>Click to add the next point: it joins <b>${esc(ch.name)}</b> by itself. Click an old point to join it. Done? Click <b>${esc(ch.name)}</b> again, press <kbd>Esc</kbd> or <b>Finish route</b>.</span>`
         : `${icon('i-link')}<span>Click a point to carry on drawing from it (a branch), or click a line to set it up.</span>`)
       : `${icon('i-hand')}<span>Drag points to move them. Click a <b>line</b> to make it a bridge, maze… Double-click a line to add a point in the middle.</span>`;
@@ -233,8 +233,8 @@ const ArenaAdmin = {
         <div class="field">This part of the route is…</div>
         <div class="etypes">${Object.entries(ET).map(([k, X]) => `<button data-aet="${k}" class="${(g.type || 'path') === k ? 'on' : ''}" style="--c:${X.c}">${icon(X.ic)}<b>${X.t}</b><small>${X.d}</small></button>`).join('')}</div>
         ${!T.speed && !(T.control && g.control === 'auto') ? `<label class="asnap alim"><input type="checkbox" data-alim ${g.lim ? 'checked' : ''}><span>Speed limit on this line</span></label>${g.lim ? `<label class="field">Speed limit <output class="mono" id="aSpOut">${g.lim}%</output><input type="range" data-af="lim" min="10" max="100" step="5" value="${g.lim}"></label>` : ''}` : ''}
-        ${T.speed ? `<label class="field">${g.type === 'auto' ? 'Robot speed' : 'Speed limit'} <output class="mono" id="aSpOut">${g.speed || 30}%</output><input type="range" data-af="speed" min="10" max="100" step="5" value="${g.speed || 30}"></label>` : ''}
-        ${T.control ? `<div class="field">How teams drive ${g.type === 'push' ? 'the block' : 'the maze'}<div class="seg3" style="margin-top:.35rem">${Object.entries(CTL).map(([k, C]) => `<button data-actl="${k}" class="${(g.control || 'manual') === k ? 'on' : ''}">${icon(C.ic)}${C.t}</button>`).join('')}</div></div>${g.control === 'auto' ? `<label class="field">Robot speed <output class="mono" id="aSpOut">${+g.aspd || 35}%</output><input type="range" data-af="aspd" min="10" max="100" step="5" value="${+g.aspd || 35}"></label>` : ''}` : ''}
+        ${T.speed ? `<label class="field">${g.type === 'auto' ? 'Vehicle speed' : 'Speed limit'} <output class="mono" id="aSpOut">${g.speed || 30}%</output><input type="range" data-af="speed" min="10" max="100" step="5" value="${g.speed || 30}"></label>` : ''}
+        ${T.control ? `<div class="field">How teams drive ${g.type === 'push' ? 'the block' : 'the maze'}<div class="seg3" style="margin-top:.35rem">${Object.entries(CTL).map(([k, C]) => `<button data-actl="${k}" class="${(g.control || 'manual') === k ? 'on' : ''}">${icon(C.ic)}${C.t}</button>`).join('')}</div></div>${g.control === 'auto' ? `<label class="field">Vehicle speed <output class="mono" id="aSpOut">${+g.aspd || 35}%</output><input type="range" data-af="aspd" min="10" max="100" step="5" value="${+g.aspd || 35}"></label>` : ''}` : ''}
         ${T.push ? `<div class="fgrid"><label class="field">Block from<input class="inp" data-af="from" value="${esc(g.from || '')}" maxlength="20" placeholder="e.g. C" list="aNodes"></label><label class="field">to<input class="inp" data-af="to" value="${esc(g.to || '')}" maxlength="20" placeholder="e.g. F" list="aNodes"></label></div><datalist id="aNodes">${e.nodes.map(n => `<option value="${esc(n.name)}">`).join('')}</datalist>` : ''}
         <label class="field">Note for teams (optional)<input class="inp" data-af="note" value="${esc(g.note || '')}" maxlength="80" placeholder="e.g. Go slowly, the bridge is narrow"></label>
         <div class="arule" style="--c:${T.c}">${icon(T.ic)}<span>${esc(edgeRule(g))}</span></div>
@@ -286,7 +286,7 @@ const ArenaAdmin = {
   renderTeams(){
     const el = $('#aTeams'); if (!el) return;
     const P = Object.fromEntries(this.pres.map(p => [p.id, p]));
-    el.innerHTML = `<div class="phead"><div><span class="k">Admin</span><h1>Teams</h1><p>${window.CQ_ONLY_LISTED === false ? 'Add each team with the Gmail it signs in with. When that Gmail signs in, the team sees its name.' : 'Only Gmails written in <b>js/firebase-config.js</b> (CQ_TEAMS, CQ_ADMINS) can sign in. Teams added here show up in Live, but they can only sign in once their Gmail is in CQ_TEAMS too.'}</p></div><div class="row">${this.modePill()}<span class="tag violet">${this.teams.length} teams</span></div></div>
+    el.innerHTML = `<div class="phead"><div><span class="k">Admin</span><h1>Teams</h1><p>${window.CQ_ONLY_LISTED === false ? 'Add each team with the Gmail it signs in with. When that Gmail signs in, the team sees its name.' : `${Gate.domain() ? `Everyone with an <b>@${esc(Gate.domain())}</b> mail can sign in. Other mails` : 'Only mails'} written in <b>js/firebase-config.js</b> (CQ_TEAMS, CQ_ADMINS) can sign in. Teams added here show up in Live, but ${Gate.domain() ? 'other mails' : 'they'} can only sign in once they are in CQ_TEAMS too.`}</p></div><div class="row">${this.modePill()}<span class="tag violet">${this.teams.length} teams</span></div></div>
       <div class="panel"><div class="pb" style="padding-top:1.1rem"><div class="tform"><input class="inp" id="tName" maxlength="30" placeholder="Team name, e.g. Robo Rangers"><input class="inp" id="tMail" type="email" maxlength="80" placeholder="Gmail, e.g. rangers@gmail.com"><input class="inp mono" id="tCode" maxlength="8" placeholder="Team code (auto)"><button class="btn btn--brand" id="tAdd">${icon('i-plus')}Add team</button></div></div></div>
       <div class="tgrid">${this.teams.length ? this.teams.map((t, i) => { const on = online(P[t.id]);
         return `<div class="tcard" style="animation-delay:${i*35}ms">${teamAv(t, i, '', on)}
@@ -476,14 +476,17 @@ const Gate = {
     c.innerHTML = `${t ? teamAv(t, 0, 'xs') : `<span class="tav xs" style="--c:var(--violet)">${u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc(u.email.slice(0, 1).toUpperCase())}</span>`}<span class="unm">${esc(t?.name || String(u.name || u.email).split(/[\s@]/)[0])}</span>`;
     c.title = `${t?.name ? t.name + ' · ' : ''}${u.name ? u.name + ' · ' : ''}${u.email}`;
   },
-  /* only the Gmails written in js/firebase-config.js may sign in: CQ_ADMINS + CQ_TEAMS */
+  /* the company domain, when CQ_DOMAIN_ACCESS is true ('' = off) */
+  domain(){ return window.CQ_DOMAIN_ACCESS === true ? String(window.CQ_DOMAIN || '').trim().toLowerCase().replace(/^@/, '') : ''; },
+  /* who may sign in (js/firebase-config.js): CQ_ADMINS + CQ_TEAMS, and everyone at CQ_DOMAIN when CQ_DOMAIN_ACCESS is true */
   async allowed(em){
     em = String(em || '').trim().toLowerCase();
     if (window.CQ_ONLY_LISTED === false) return true;
+    const d = this.domain(); if (d && em.split('@').length === 2 && em.endsWith('@' + d)) return true;
     return (window.CQ_ADMINS || []).some(x => String(x).trim().toLowerCase() === em) || cfgTeams().some(t => t.id === em);
   },
   denied(em){
-    const msg = `${em} does not have access. Only the Gmails your organiser listed can sign in.`;
+    const msg = `${em} does not have access. ${this.domain() ? `Use your @${this.domain()} mail, or ask your organiser to add this one.` : 'Only the mails your organiser listed can sign in.'}`;
     toast(msg, 'bad'); const e = $('#gateErr'); if (e){ e.textContent = msg; e.hidden = false; }
   },
   async signOut(sure){
@@ -591,8 +594,8 @@ const ArenaTeam = {
   armStart(){
     if (!this.m?.active){ toast('This mission is not active yet. Wait for your organiser.', 'warn'); return; }
     if (Source.kind === 'none'){
-      modal({title:'Turn on the camera', text:'The robot has to <b>see</b> the START QR. Turn on a camera, then press “I\'m ready” again.', ok:'', cancel:'Close',
-        extra:`<div class="row" style="gap:.5rem;margin-top:.4rem"><button class="btn btn--brand" id="mcRob">${icon('i-phone')}Robot camera</button><button class="btn" id="mcLap">${icon('i-laptop')}Laptop camera</button></div>`,
+      modal({title:'Turn on the camera', text:'The vehicle has to <b>see</b> the START QR. Turn on a camera, then press “I\'m ready” again.', ok:'', cancel:'Close',
+        extra:`<div class="row" style="gap:.5rem;margin-top:.4rem"><button class="btn btn--brand" id="mcRob">${icon('i-phone')}Vehicle camera</button><button class="btn" id="mcLap">${icon('i-laptop')}Laptop camera</button></div>`,
         onOpen:() => { $('#mcRob').onclick = () => { $('#modal')._close(false); Source.phone(); }; $('#mcLap').onclick = () => { $('#modal')._close(false); Source.laptop(); }; }});
       return;
     }
@@ -634,7 +637,7 @@ const ArenaTeam = {
   tick(){
     const r = this.run; if (!r || this.phase !== 'run') return;
     const now = performance.now(), dt = (now - r.lastT)/1000; r.lastT = now;
-    const sp = this.speedNow(); if (r.next) r.prog = Math.min(.92, r.prog + sp/100*dt/6);   // the car on the admin map creeps on while the robot drives
+    const sp = this.speedNow(); if (r.next) r.prog = Math.min(.92, r.prog + sp/100*dt/6);   // the car on the admin map creeps on while the vehicle drives
     const left = this.m.limit - (Date.now() - r.t0)/1000, el = $('#arT');
     if (el){ el.textContent = fmtT(left); el.classList.toggle('low', left <= 30); }
     const se = $('#arSpd'); if (se) se.textContent = sp + '%';
@@ -709,10 +712,10 @@ const ArenaTeam = {
       const legend = hidden ? '' : `<div class="arlist">${m.edges.filter(e => e.type && e.type !== 'path').map(e => { const T = ET[e.type]; return `<div class="arule ${cur?.id === e.id ? 'now' : ''}" style="--c:${T.c}">${icon(T.ic)}<span><b>${esc(N[e.a]?.name || '?')} → ${esc(N[e.b]?.name || '?')}</b>${esc(edgeRule(e))}${e.note ? ` · <i>${esc(e.note)}</i>` : ''}</span></div>`; }).join('') || '<p class="hint">No special zones on this map: drive the route, scan every checkpoint.</p>'}</div>`;
       const facts = `<div class="arfacts"><span>${icon('i-clock')}${fmtT(m.limit)}</span><span>${icon('i-flag')}${m.finishPts} for the END</span><span>${icon('i-pin')}${m.cpPts} per checkpoint</span><span>${icon('i-warn')}−${m.hitPts} per hit</span></div>`;
       if (this.phase === 'ready') h = who + head + map + facts + legend + (m.active ? `<button class="btn btn--grad btn--xl btn--block" data-arstart>${icon('i-play')}I'm ready: find the START QR</button>` : `<div class="arwait">${icon('i-lock')}<span><b>Waiting for the organiser</b><small>This mission is not active yet. It unlocks by itself.</small></span></div>`) + `<button class="btn btn--sm btn--ghost arx" data-arclose>Use another code</button>`;
-      else if (this.phase === 'start') h = who + head + `<div class="arscan"><div class="radar">${icon('i-qr')}</div><b>Drive to the START QR</b><p class="hint">The clock starts when the robot camera reads it.</p><button class="btn btn--sm" data-arcancel>Back</button></div>` + map;
+      else if (this.phase === 'start') h = who + head + `<div class="arscan"><div class="radar">${icon('i-qr')}</div><b>Drive to the START QR</b><p class="hint">The clock starts when the vehicle camera reads it.</p><button class="btn btn--sm" data-arcancel>Back</button></div>` + map;
       else if (this.phase === 'run') h = head + map + `<div class="arnow" style="--c:${cur ? ET[cur.type]?.c : 'var(--mint)'}">${icon(cur ? ET[cur.type]?.ic : 'i-flag')}<span><small>NOW</small><b>${cur ? `${esc(N[r.node]?.name)} → ${esc(N[r.next]?.name)}` : 'Drive to the END'}</b>${cur ? esc(edgeRule(cur)) : 'Scan the END QR'}</span><em><small>speed</small><b id="arSpd">${this.speedNow()}%</b></em></div>` + facts + `<div class="row" style="justify-content:space-between"><small class="hint">Scan each checkpoint QR when you reach it.</small><button class="btn btn--sm btn--ghost" data-arend>End without END QR</button></div>`;
       else if (this.phase === 'hits'){ const s = scoreOf(m, {visited:r.visited, finished:r.finished, remaining:r.remaining});
-        h = head + `<div class="arhits"><b>${r.finished ? 'You reached the END! 🎉' : 'Mission over'}</b><p class="hint">How many times did the robot hit an obstacle on the mat?</p>
+        h = head + `<div class="arhits"><b>${r.finished ? 'You reached the END! 🎉' : 'Mission over'}</b><p class="hint">How many times did the vehicle hit an obstacle on the mat?</p>
           <div class="fgrid"><label class="field">Number of hits<input class="inp mono" id="arHits" type="number" min="0" value="0"></label><label class="field">Points lost per hit<input class="inp mono" id="arHitPts" type="number" min="0" value="${m.hitPts}"></label></div>
           <div class="arcalc"><span>Checkpoints ${s.got}/${s.of} · +${s.cpPts}</span><span>END · +${s.fin}</span><span>Time left · +${s.tb}</span></div>
           <button class="btn btn--grad btn--lg btn--block" data-arsubmit>${icon('i-check')}Save my score</button></div>` + map; }

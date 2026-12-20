@@ -10,7 +10,7 @@
    taught, or no hand at all, is "no gesture".
    Step 4 · Conditions: "WHEN you show the gesture …" (Rule Builder) and
      gesture("…") in Code mode. Gesture control switches keyboard driving
-     OFF and opens a split view on the Mission page: robot camera on the
+     OFF and opens a split view on the Mission page: vehicle camera on the
      left, laptop camera (your hand) on the right, each with its own tools.
    ===================================================================== */
 const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
@@ -32,7 +32,7 @@ function handVec(lm){
 const gDist = (a, ao, b, bo) => { let d = 0; for (let j = 0; j < G_DIM; j++){ const x = a[ao + j] - b[bo + j]; d += x*x; } return Math.sqrt(d); };
 
 /* =====================================================================
-   LAPTOP CAMERA for gestures (its own stream, so it runs next to the robot camera)
+   LAPTOP CAMERA for gestures (its own stream, so it runs next to the vehicle camera)
    ===================================================================== */
 const GCam = {
   stream:null, devs:[], on:false, starting:false, userOff:false,
@@ -159,7 +159,7 @@ const Gest = {
     while (GCam.on){
       const t0 = performance.now();
       try { this.step(); } catch (e) { console.warn(e); }
-      const fast = typeof gestOn === 'function' && gestOn() && Page.cur === 'mission';   // a Gesture zone drives the robot: look twice as often
+      const fast = typeof gestOn === 'function' && gestOn() && Page.cur === 'mission';   // a Gesture zone drives the vehicle: look twice as often
       await sleep(Math.max(fast ? 4 : 8, (fast ? 33 : 66) - (performance.now() - t0)));   // ~30 looks a second in a zone, ~15 otherwise
     }
     this.looping = false; this.reset();
@@ -270,7 +270,7 @@ const GestUI = {
     let col = 'var(--faint)', name, why, pct = 0;
     if (!Gest.lm){ name = 'Loading the hand tracker…'; why = 'The first time takes a few seconds'; }
     else if (Gest.rec){ col = sel?.color || col; name = `Recording ${sel?.name || ''}`; why = Gest.hand ? `+${Gest.recN} samples · move closer, farther, tilt a little` : 'No hand seen · show it to the laptop camera'; pct = Math.min(100, Math.round((sel?.samples.length || 0)/G_GOOD*100)); }
-    else if (c){ col = c.color; name = c.name; pct = Math.round(Gest.conf*100); why = Page.cur === 'mission' && S.gestureMode ? 'Your conditions react to it' : 'Steady · the robot would see this gesture'; }
+    else if (c){ col = c.color; name = c.name; pct = Math.round(Gest.conf*100); why = Page.cur === 'mission' && S.gestureMode ? 'Your conditions react to it' : 'Steady · the vehicle would see this gesture'; }
     else { name = !Gest.hand ? 'No hand' : r?.g ? `Checking ${r.g.name}…` : 'No gesture'; why = r?.why || 'Show your hand to the laptop camera'; }
     $('#gDetSw').style.background = col; $('#gDetName').textContent = name; $('#gDetWhy').textContent = why;
     $('#gDetPct').textContent = Gest.rec ? (sel?.samples.length || 0) : pct + '%'; $('#gDetPct').nextElementSibling.textContent = Gest.rec ? 'samples' : 'sure';
@@ -305,7 +305,7 @@ const GestUI = {
     if (on){
       Drive.stopAll();
       if (!Gest.ready().length) toast(`Gesture control is on, but no gesture has ${G_MIN}+ samples yet. Record gestures in Step 1 (Gesture switch).`, 'warn');
-      else toast('Gesture control ON: keyboard driving is off. On the Mission page the laptop camera opens next to the robot camera.', 'ok');
+      else toast('Gesture control ON: keyboard driving is off. On the Mission page the laptop camera opens next to the vehicle camera.', 'ok');
     } else toast('Gesture control off: you drive with the keyboard again', 'ok');
     this.renderSplit(); $('#modeBar') && ($('#modeBar').dataset.k = ''); Rules.renderBar(); renderRuleLive(); renderHud(); renderStepper();
     if (Page.cur === 'rules') renderRuleList();
@@ -344,7 +344,7 @@ const GestUI = {
       <div class="capzone"><button class="capbtn" id="gRecBtn" title="Hold to record (or hold C)" aria-label="Hold to record"></button>
         <div class="capinfo grow"><b id="gCount">0</b><small id="gHint"></small><div class="meter"><i id="gMeter"></i></div></div>
         <button class="btn btn--sm btn--ghost" id="gClear">Clear samples</button></div>
-      <div class="aiopts"><p class="hint">${icon('i-sparkle')}<span>Hold <b>Record</b> and show <b>${esc(g.name)}</b> to the <b>laptop camera</b>. Move your hand closer and farther, tilt it a little. Record in <b>2 or 3 sessions</b>, ${G_GOOD}+ samples. A hand it was not taught means <b>no gesture</b>: the robot stays still.</span></p></div>
+      <div class="aiopts"><p class="hint">${icon('i-sparkle')}<span>Hold <b>Record</b> and show <b>${esc(g.name)}</b> to the <b>laptop camera</b>. Move your hand closer and farther, tilt it a little. Record in <b>2 or 3 sessions</b>, ${G_GOOD}+ samples. A hand it was not taught means <b>no gesture</b>: the vehicle stays still.</span></p></div>
       <div class="gallery" id="gGal"></div>`;
     this.renderGallery(); this.renderSelCount();
   },
@@ -406,7 +406,7 @@ const GestUI = {
 function gestLive(){
   const on = Rules.on(), used = on.some(r => isG(r) || (r.acts || []).some(s => (s.subs || []).some(isG)));
   if (!used) return '';
-  if (!gestOn()) return `<div class="uslive"><p class="hint">${icon('i-hand')}You have gesture conditions. They work inside a <b>Gesture zone</b> (DO → Zones → Gesture zone, or <code>gesture_zone()</code> in code): the keyboard goes off and the laptop camera opens next to the robot camera.</p></div>`;
+  if (!gestOn()) return `<div class="uslive"><p class="hint">${icon('i-hand')}You have gesture conditions. They work inside a <b>Gesture zone</b> (DO → Zones → Gesture zone, or <code>gesture_zone()</code> in code): the keyboard goes off and the laptop camera opens next to the vehicle camera.</p></div>`;
   if (!GCam.on) return `<div class="uslive"><p class="hint">${icon('i-hand')}Gesture zone is on: the laptop camera is opening…</p></div>`;
   const c = Gest.cur, rows = [];
   for (const r of on.filter(isG)) rows.push(`<div class="rlh ${c && norm(c.name) === norm(r.label) ? 'go' : ''}" style="--c:#7C5CFF">${icon('i-hand')}<span>${esc(r.label)} · ${c && norm(c.name) === norm(r.label) ? 'Would' : 'when shown it would'}: ${actsText(r.acts, t => t, r)}</span></div>`);

@@ -10,7 +10,7 @@ const BLE = {
     try {
       const filters = [{services:[SVC]}]; if (S.blePrefix.trim()) filters.unshift({namePrefix:S.blePrefix.trim()});
       await this.connect(await navigator.bluetooth.requestDevice({filters, optionalServices:[SVC]}));
-    } catch (e) { if (e.name !== 'NotFoundError') toast('Robot connection failed: ' + e.message, 'bad'); this.connecting = false; renderBle(); }
+    } catch (e) { if (e.name !== 'NotFoundError') toast('Vehicle connection failed: ' + e.message, 'bad'); this.connecting = false; renderBle(); }
   },
   async connect(dev){
     this.dev = dev; this.connecting = true; renderBle();
@@ -20,9 +20,9 @@ const BLE = {
     this.fw = null; this.fwG = false; this.gyro = false; this.heading = null; this.inbuf = ''; this.canProg = false; this.name = dev.name || ''; Prog.robot = null; Prog.reading = null; Prog.dist = {}; Rules.autoSent = false;
     try { const tx = await svc.getCharacteristic(TXU); if (!tx._cq){ tx._cq = true; tx.addEventListener('characteristicvaluechanged', e => this.onData(e.target.value)); } await tx.startNotifications(); } catch {}
     this.connected = true; this.connecting = false; this.busy = false; this.latest = null; this.q = [];
-    toast('Robot connected over Bluetooth', 'ok'); renderBle(); this.send('S'); this.send('H');
+    toast('Vehicle connected over Bluetooth', 'ok'); renderBle(); this.send('S'); this.send('H');
   },
-  onDisc(){ const was = this.connected; this.connected = false; this.rx = null; renderBle(); if (was && this.dev){ toast('Robot disconnected. Reconnecting…', 'warn'); this.reconnect(); } },
+  onDisc(){ const was = this.connected; this.connected = false; this.rx = null; renderBle(); if (was && this.dev){ toast('Vehicle disconnected. Reconnecting…', 'warn'); this.reconnect(); } },
   async reconnect(){ for (let i = 0; i < 6 && !this.connected && this.dev; i++){ await sleep(1500); try { await this.connect(this.dev); return; } catch { this.connecting = false; renderBle(); } } },
   disconnect(){ const d = this.dev; this.dev = null; this.connected = false; try { d?.gatt?.disconnect(); } catch {} renderBle(); },
   /* lines from the robot: I (hello), Y (heading), TD (turn done), B (bump), L (lifted), F (flipped) */
@@ -77,12 +77,12 @@ const BLE = {
 function renderBle(){
   const c = BLE.connected; setTimeout(renderGyro, 0);
   $('#bleChip').classList.toggle('on', c); $('#bleChipDot').dataset.s = c ? 'ok' : BLE.connecting ? 'busy' : '';
-  $('#bleChipTxt').textContent = c ? (BLE.name || BLE.dev?.name || 'Robot') : BLE.connecting ? 'Connecting…' : 'Robot';
+  $('#bleChipTxt').textContent = c ? (BLE.name || BLE.dev?.name || 'Vehicle') : BLE.connecting ? 'Connecting…' : 'Vehicle';
   if (Page.cur === 'mission' && Mission.state === 'idle') Mission.render();
   if (Page.cur === 'code') renderCode(); if (Page.cur === 'calib') renderCalib(); if (Page.cur === 'rules') renderObs(); renderDist(); renderStepper();
 }
 async function bleToggle(){
-  if (BLE.connected){ if (await modal({title:'Disconnect the robot?', text:'The robot stops. You can reconnect any time.', ok:'Disconnect', danger:true})){ Drive.stopAll(); BLE.disconnect(); } }
+  if (BLE.connected){ if (await modal({title:'Disconnect the vehicle?', text:'The vehicle stops. You can reconnect any time.', ok:'Disconnect', danger:true})){ Drive.stopAll(); BLE.disconnect(); } }
   else BLE.pair();
 }
 
@@ -94,7 +94,7 @@ const Drive = {
   moving(){ return this.l !== 0 || this.r !== 0; },
   compute(){
     let f = 0, t = 0; for (const k of this.keys){ const v = HOLD[Prog.move(k)]; if (v){ f += v[0]; t += v[1]; } } f = Math.sign(f); t = Math.sign(t);
-    if (f < 0 && S.backSteer) t = -t;                                            // Calibrate: reversing, Left turns the robot's nose left
+    if (f < 0 && S.backSteer) t = -t;                                            // Calibrate: reversing, Left turns the vehicle's nose left
     let l = 0, r = 0;
     if (f){ l = r = f; if (t > 0) r = f*.35; if (t < 0) l = f*.35; } else if (t){ l = t*S.turn/100; r = -t*S.turn/100; }
     const sp = S.speed*(this.shift ? .45 : 1); l *= sp*(1 + S.trim/100); r *= sp*(1 - S.trim/100);
@@ -125,14 +125,14 @@ const Drive = {
     if (m === 'tl' || m === 'tr'){ this.turn(m === 'tl' ? -1 : 1, shift ? .5 : 1); return true; }
     if (m === 'stop'){ this.stopAll(); return true; }
     this.keys.add(key); if (shift !== undefined) this.shift = shift;
-    if (CodeMode.running()) CodeMode.tick();                                        // let the code see this key first, so a stop() rule wins before the robot moves
+    if (CodeMode.running()) CodeMode.tick();                                        // let the code see this key first, so a stop() rule wins before the vehicle moves
     if (Rules.lock() && Rules.seq) Rules.blocked(); this.update(); return true;
   },
   turn(dir, k = 1){ if (CodeMode.blocksKeys()){ CodeMode.blocked(); return; } if (Rules.lock()){ Rules.blocked(); return; } this.keys.clear(); clearInterval(this.hb); this.hb = 0; const sp = Math.max(40, S.turn); Rules.startMove([{l:dir*sp, r:-dir*sp, ms:S.qeSecs*1000*k}], null, dir < 0 ? 'Q turn left' : 'E turn right'); }
 };
 /* =====================================================================
    DASHBOARD · car style speedometer + tachometer under the camera (Mission)
-   Speed = how fast the robot goes forward / back (average of both wheels).
+   Speed = how fast the vehicle goes forward / back (average of both wheels).
    Motor = how hard the motors work (the busiest wheel), shown like engine
    rpm: spinning on the spot is 0 speed but high motor rpm, like a car.
    ===================================================================== */
@@ -179,7 +179,7 @@ function renderCluster(l, r, mag){
   const box = $('#cluster'); if (!box) return;
   if (!box.dataset.built){ box.dataset.built = 1; $('#gSpd').innerHTML = gaugeSvg('gSpd'); $('#gRpm').innerHTML = gaugeSvg('gRpm'); }
   const fwd = (l + r)/2, spd = Math.round(Math.abs(fwd)), L = Rules.lock(), cap = Rules.cap();
-  const rpm = mag ? .8 + mag/100*6.4 : BLE.connected ? .8 : 0;        // idles at 800 rpm when the robot is on
+  const rpm = mag ? .8 + mag/100*6.4 : BLE.connected ? .8 : 0;        // idles at 800 rpm when the vehicle is on
   setGauge('gSpd', spd, spd); setGauge('gRpm', rpm, rpm.toFixed(1));
   const lim = Math.min(S.speed, cap); $('#gSpdLim').style.transform = `rotate(${gAng(GAUGES.gSpd, lim)}deg)`;
   const gear = L?.kind === 'auto' ? 'A' : !mag ? 'N' : fwd > 4 ? 'D' : fwd < -4 ? 'R' : 'S';

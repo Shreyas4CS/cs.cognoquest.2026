@@ -35,7 +35,7 @@ const Mission = {
     if (!S.team){ toast('Type your team name first', 'warn'); $('#teamIn')?.focus(); return; }
     this.state = 'search'; this.sT0 = performance.now(); this.m = null;
     clearInterval(this.tickT); this.tickT = setInterval(() => this.tick(), 200);
-    this.render(); renderMode(); beep(660, .1); toast('Go! Drive the robot to the START QR card', 'ok');
+    this.render(); renderMode(); beep(660, .1); toast('Go! Drive the vehicle to the START QR card', 'ok');
   },
   begin(m){
     this.searchSec = (performance.now() - this.sT0)/1000;
@@ -180,8 +180,8 @@ const Mission = {
     tag.className = 'tag ' + ({search:'sky', reveal:'warn', run:'bad', done:'ok'}[st] || 'brand');
     $('#beam').hidden = st !== 'search';
     if (st === 'idle'){
-      const items = [[Source.kind !== 'none', Source.kind === 'phone' ? 'Robot camera streaming' : Source.kind === 'laptop' ? 'Camera on (laptop, for practice)' : 'Camera on', Source.kind === 'none' ? `<button class="btn btn--sm" data-go="cam">Connect</button>` : ''],
-        [BLE.connected, BLE.connected ? `Robot connected · ${esc(BLE.dev?.name || '')}` : 'Robot connected over Bluetooth', BLE.connected ? '' : `<button class="btn btn--sm" data-go="ble">Connect</button>`],
+      const items = [[Source.kind !== 'none', Source.kind === 'phone' ? 'Vehicle camera streaming' : Source.kind === 'laptop' ? 'Camera on (laptop, for practice)' : 'Camera on', Source.kind === 'none' ? `<button class="btn btn--sm" data-go="cam">Connect</button>` : ''],
+        [BLE.connected, BLE.connected ? `Vehicle connected · ${esc(BLE.dev?.name || '')}` : 'Vehicle connected over Bluetooth', BLE.connected ? '' : `<button class="btn btn--sm" data-go="ble">Connect</button>`],
         [!!Brain.model && !Brain.stale(), Brain.model ? (Brain.stale() ? 'Model trained (data changed since)' : `Model trained · ${Math.round(Brain.model.acc*100)}% accurate`) : 'Model trained', Brain.model && !Brain.stale() ? '' : `<button class="btn btn--sm" data-go="train">Train</button>`]];
       box.innerHTML = `<div class="pb" style="padding-top:1.1rem"><label class="field">Team name<input class="inp" id="teamIn" maxlength="30" placeholder="e.g. Team 07 · Robo Rangers" value="${esc(S.team)}"></label>
         <div class="prechk">${items.map(([ok, t, b]) => `<div class="${ok ? 'ok' : ''}"><span class="ck">${ok ? icon('i-check') : ''}</span>${t}${b}</div>`).join('')}</div>
@@ -241,7 +241,7 @@ const Mission = {
       <div class="score-hero"><small>${esc(S.team || 'Team')} · Mission ${esc(this.m.id)} · ${esc(this.reason)}</small><div class="sv grad-text" id="scoreV">${animate ? 0 : ev.total}</div><small>points</small>
         <div class="row wrap" style="gap:.4rem;margin-top:.6rem;justify-content:center"><span class="tag ok">${ev.found}/${ev.exp} objects</span><span class="tag sky">${ev.ordered}/${ev.exp} in order</span><span class="tag">search ${fmtT(this.searchSec)}</span><span class="tag">mission ${fmtT(this.m.limit - this.remaining)}</span></div></div>
       <div class="verd">${rows}${extra}${ev.signs.map(x => { const ok = ev.rs.handled?.[norm(x.name)]; return `<div class="vrow ${ok ? 'good' : 'bad'}"><span class="vn">${icon('i-sign', 'width:15px;height:15px')}</span><span class="noimg">${icon('i-rules')}</span><div><b>${esc(x.name)}</b><small>${ok ? 'Route sign · your condition reacted' : 'Route sign · no condition reacted'}</small></div><span class="tag ${ok ? 'ok' : 'bad'}">${ok ? '+' + PTS.sign : PTS.signMiss}</span></div>`; }).join('')}</div>
-      ${ev.rs.log?.length ? `<details class="more"><summary>${icon('i-chev')}Robot decisions (${ev.rs.log.length})</summary><div class="rdlog">${ev.rs.log.map(l => `<div><span class="mono">${fmtT(l.t)}</span><b>${esc(l.label)}</b><span>${esc(l.text)}</span></div>`).join('')}</div></details>` : ''}
+      ${ev.rs.log?.length ? `<details class="more"><summary>${icon('i-chev')}Vehicle decisions (${ev.rs.log.length})</summary><div class="rdlog">${ev.rs.log.map(l => `<div><span class="mono">${fmtT(l.t)}</span><b>${esc(l.label)}</b><span>${esc(l.text)}</span></div>`).join('')}</div></details>` : ''}
       <table class="btab">${ev.B.map(([n, v, p]) => `<tr class="${p > 0 ? 'pos' : p < 0 ? 'neg' : ''}"><td>${n}${v !== '' ? ` <span class="hint">(${v})</span>` : ''}</td><td>${p > 0 ? '+' : ''}${p}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td>${ev.total}</td></tr></table>
       <div class="row wrap" style="margin-top:1rem"><button class="btn btn--grad" id="upBtn" ${url ? '' : 'title="No results link set by the organisers"'}>${icon('i-send')}${this.run?.uploaded ? 'Uploaded ✓' : 'Upload results'}</button><button class="btn" id="dlBtn">${icon('i-down')}Download</button><span class="grow"></span><button class="btn btn--ghost" id="newM">New mission</button></div></div>`;
     if (animate) countUp($('#scoreV'), ev.total, v => Math.round(v), 1400);
@@ -313,9 +313,9 @@ function renderDet(){
   const now = performance.now(); if (now - detT < 90) return; detT = now;
   const pg = Page.cur, c = Engine.cur, r = Engine.res;
   let col = 'var(--faint)', name, why, pct = 0;
-  if (pg === 'collect' && S.gCollect){                                // Gesture switch: the robot camera only shows the way, gestures use the laptop camera
+  if (pg === 'collect' && S.gCollect){                                // Gesture switch: the vehicle camera only shows the way, gestures use the laptop camera
     const g = typeof Gest !== 'undefined' ? Gest.byId(Gest.sel) : null; col = g?.color || '#7C5CFF';
-    name = 'Robot camera'; why = 'Gestures are recorded with the laptop camera, on the right';
+    name = 'Vehicle camera'; why = 'Gestures are recorded with the laptop camera, on the right';
     $('#detPct').textContent = g ? g.samples.length : 0; $('#detPct').nextElementSibling.textContent = 'samples'; pct = g ? Math.min(100, Math.round(g.samples.length/G_GOOD*100)) : 0;
   } else if (pg === 'collect'){
     const s = Data.byId(selId); col = s?.color || col;
@@ -359,7 +359,7 @@ function frame(){
   const x = ov.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
   const gc = Page.cur === 'collect' && S.gCollect, cb = $('#cropBox'), cropOn = Page.cur === 'collect' && !gc && Source.kind !== 'none' && !!proc.width;
   if (cb && cb.hidden === cropOn) cb.hidden = !cropOn;
-  if (Source.kind === 'none' || !proc.width || gc) return;           // gestures: no AI box on the robot camera
+  if (Source.kind === 'none' || !proc.width || gc) return;           // gestures: no AI box on the vehicle camera
   const rc = contentRect(W, H, proc.width, proc.height), k = rc.w/proc.width, boxes = Page.cur === 'collect' ? [zoneBox(proc.width, proc.height)] : scanBoxes(proc.width, proc.height);
   const b = (Engine.cur && boxes.find(o => o.x === Engine.box?.x && o.s === Engine.box?.s)) || (boxes.length > 2 ? boxes[1] : boxes[0]);
   const mx = px => S.mirror ? rc.x + rc.w - px*k : rc.x + px*k;

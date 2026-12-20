@@ -19,7 +19,13 @@ window.CQ_GOOGLE_CLIENT_ID = '473595039000-ps081t8icugi6gkkdgmvr0fbbo1crg08.apps
    */
 /* true: "Launch app" asks for Google sign-in first. false: teams sign in only on the Mission page. */
 window.CQ_LOGIN_REQUIRED = true;
-/* true: ONLY the Gmails written below (CQ_ADMINS + CQ_TEAMS) can sign in. false: any Google account. */
+/* WHO CAN SIGN IN
+   true : everyone with a company mail (@cognospace.in) can sign in. Any other mail must be written in CQ_TEAMS or CQ_ADMINS.
+   false: ONLY the mails written in CQ_TEAMS and CQ_ADMINS can sign in, also for @cognospace.in. */
+window.CQ_DOMAIN_ACCESS = true;
+window.CQ_DOMAIN = 'cognospace.in';      // the company mail domain, without the @
+
+/* keep this true. false = any Google account in the world can sign in (the setting above is then ignored). */
 window.CQ_ONLY_LISTED = true;
 
 window.CQ_ADMINS = [
@@ -28,7 +34,7 @@ window.CQ_ADMINS = [
 ];
 
 /* TEAMS: tteam name + the Gmail the team signs in with. They show in Admin → Teams / Live
-   and the team sees its name after signing in. Only Gmails written here (or in CQ_ADMINS) can sign in. */
+   and the team sees its name after signing in. Mails written here can always sign in. */
 window.CQ_TEAMS = [
   // { name: 'Robo Rangers', email: 'roborangers@gmail.com' },
   // { name: 'Tech Titans',  email: 'techtitans@gmail.com' },

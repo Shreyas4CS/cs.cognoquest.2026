@@ -2,7 +2,7 @@
 /* Cogno AI-Vision Mission · settings, storage, data, AI, model */
 /* =====================================================================
    Cogno AI-Vision Mission · CognoSpace · for CognoQuest
-   Views:  landing · team app (Collect → Train → Mission) · robot camera (phone) · admin
+   Views:  landing · team app (Collect → Train → Mission) · vehicle camera (phone) · admin
    ===================================================================== */
 const APP = 'Cogno AI-Vision Mission';
 const PEER_PREFIX = 'cogno-aiv-';
@@ -232,7 +232,7 @@ const Brain = {
     const cls = Data.ready(), objs = cls.filter(c => !c.bg);
     if (objs.length < 2){ toast(`Collect at least ${MIN_PICS} photos for 2 objects first`, 'warn'); return; }
     /* without "Nothing / floor" photos the AI has never seen an empty floor, so every view looks like the closest object (e.g. Zone2 everywhere) */
-    if (!cls.some(c => c.bg)){ toast(`First take ${MIN_PICS}+ photos for “Nothing / floor”: empty floor, walls and other places where no object is. Otherwise the robot thinks every place is an object.`, 'warn'); selectObj('bg'); Page.set('collect'); return; }
+    if (!cls.some(c => c.bg)){ toast(`First take ${MIN_PICS}+ photos for “Nothing / floor”: empty floor, walls and other places where no object is. Otherwise the vehicle thinks every place is an object.`, 'warn'); selectObj('bg'); Page.set('collect'); return; }
     this.running = true; renderTrain(); setPipe(0); tLog('Loading the AI…'); $('#tBar').style.width = '3%';
     await AI.init(); if (!AI.ready){ this.running = false; renderTrain(); return; }
     try {
@@ -298,14 +298,14 @@ const Brain = {
   },
   async send(){
     const M = this.model; if (!M){ toast('Train the model first', 'warn'); return; }
-    if (!Link.conn?.open){ toast('Connect the robot camera first', 'warn'); openPair(); return; }
+    if (!Link.conn?.open){ toast('Connect the vehicle camera first', 'warn'); openPair(); return; }
     const q = new Int8Array(M.n*1024); for (let i = 0; i < M.n; i++) q.set(quant(M.E.subarray(i*1024, i*1024 + 1024)), i*1024);
     $('#sendCard').classList.add('sending'); $('#sendBtn').disabled = true; $('#sendBtn').innerHTML = '<i class="spin"></i>Sending'; $('#sendTxt').textContent = `Sending ${M.cls.length} objects, ${M.n} samples…`;
     const ack = new Promise((res, rej) => { Link.onAck = res; setTimeout(() => rej(new Error('The phone did not answer')), 25000); });
     try {
       Link.send({t:'model', at:M.at, acc:M.acc, cls:M.cls, n:M.n, E:q.buffer, ci:M.ci.buffer.slice(0), g:M.g ? M.g.buffer.slice(0) : null});
       const a = await ack; this.sent = {at:M.at, when:Date.now(), n:a.n};
-      toast('Model is on the robot camera', 'ok'); confettiSmall();
+      toast('Model is on the vehicle camera', 'ok'); confettiSmall();
     } catch (e) { toast('Send failed: ' + e.message, 'bad'); }
     Link.onAck = null; $('#sendCard').classList.remove('sending'); renderSend();
   }

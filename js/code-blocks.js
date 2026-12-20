@@ -1,10 +1,10 @@
 'use strict';
 /* Cogno AI-Vision Mission · code blocks and obstacle rules (Step 2) */
 /* =====================================================================
-   CODE (Step 3) · kid blocks → a small program saved on the robot
-   The robot runs firmware aiv-2.0 ("block runner"). The webpage sends the
-   program over Bluetooth (G,BEGIN … G,END), the robot checks it, saves it
-   and answers G,OK. Obstacle rules run on the robot itself.
+   CODE (Step 3) · kid blocks → a small program saved on the vehicle
+   The vehicle runs firmware aiv-2.0 ("block runner"). The webpage sends the
+   program over Bluetooth (G,BEGIN … G,END), the vehicle checks it, saves it
+   and answers G,OK. Obstacle rules run on the vehicle itself.
    ===================================================================== */
 const PKEYS = [...'WASDQEZXRFGTIJKLUYBNVM', 'Up', 'Down', 'Left', 'Right', ...'1234567890'];
 const PKEY_LBL = k => ({Up:'↑ Up', Down:'↓ Down', Left:'← Left', Right:'→ Right'})[k] || k;
@@ -71,7 +71,7 @@ const Prog = {
     if (k === 'END'){ if (this.reading){ this.robot = this.reading; this.reading = null; renderCode(); renderStepper(); } return; }
     if (k === 'OK'){ this.robot = this.lines(); this.done(true); return; }
     if (k === 'ERR'){ this.done(false, p.slice(2).join(',')); return; }
-    if (k === 'RESTART'){ this.restarting = p[2]; toast(`Robot restarts as ${p[2]}… reconnecting`, 'ok'); return; }
+    if (k === 'RESTART'){ this.restarting = p[2]; toast(`Vehicle restarts as ${p[2]}… reconnecting`, 'ok'); return; }
     if (this.reading) this.reading.push(p.slice(1).join(','));
   },
   onDist(parts){
@@ -101,16 +101,16 @@ const Prog = {
   done(ok, err){ const w = this.wait; this.wait = null; clearTimeout(this.waitT); if (w) w(ok ? null : (err || 'No answer')); },
   async upload(){
     if (this.busy) return;
-    if (!BLE.connected){ toast('Connect the robot first', 'warn'); return; }
-    if (!BLE.canProg){ toast('This robot has old firmware. Upload the new robot code once with the Arduino IDE.', 'bad'); return; }
+    if (!BLE.connected){ toast('Connect the vehicle first', 'warn'); return; }
+    if (!BLE.canProg){ toast('This vehicle has old firmware. Upload the new vehicle code once with the Arduino IDE.', 'bad'); return; }
     const pr = this.problems(); if (pr.length){ toast(pr[0].t, 'bad'); renderCode(); return; }
     Drive.stopAll(); this.busy = true; renderCode();
     const L = this.lines(), oldName = BLE.name;
-    const res = new Promise(r => { this.wait = r; this.waitT = setTimeout(() => this.done(false, 'The robot did not answer. Try again.'), 6000); });
+    const res = new Promise(r => { this.wait = r; this.waitT = setTimeout(() => this.done(false, 'The vehicle did not answer. Try again.'), 6000); });
     BLE.sendBulk(['G,BEGIN', ...L.map(l => 'G,' + l), `G,END,${L.length}`]);
     const err = await res; this.busy = false;
     if (err){ toast('Upload failed: ' + err, 'bad'); renderCode(); return; }
-    toast(this.d.name !== oldName ? `Uploaded! The robot is now called ${this.d.name}.` : 'Sent! The robot saved your commands.', 'ok');
+    toast(this.d.name !== oldName ? `Uploaded! The vehicle is now called ${this.d.name}.` : 'Sent! The vehicle saved your commands.', 'ok');
     renderCode(); renderObs(); renderStepper();
   }
 };
@@ -127,7 +127,7 @@ function renderCode(){
       <span class="cmda">${icon('i-next')}</span>
       <select class="inp" data-ki="${i}" data-kf="m" aria-label="Action">${moveOpts(k.m)}</select>
       <button class="ibtn danger" data-xk="${i}" title="Remove" aria-label="Remove">${icon('i-trash')}</button></div>`).join('')
-    : `<div class="gempty">No commands yet. Add a move or speed command to drive the robot with the keyboard.</div>`;
+    : `<div class="gempty">No commands yet. Add a move or speed command to drive the vehicle with the keyboard.</div>`;
   $('#cPal').innerHTML = `<button class="cadd" data-add="key" ${freeKeys.length ? '' : 'disabled'}>${icon('i-plus')}Move command</button><button class="cadd" data-add="speed" ${freeKeys.length ? '' : 'disabled'}>${icon('i-gauge')}Speed command</button>`;
   $('#cProg').innerHTML = `
     <div class="cset ${bad.has('name') ? 'bad' : ''}"><label for="cName">Bluetooth name</label><div class="cname"><span>Cogno</span><input id="cName" maxlength="19" value="${esc(d.name.replace(/^Cogno/, ''))}" aria-label="Bluetooth name after Cogno"></div></div>
@@ -138,20 +138,20 @@ function renderCode(){
     ${nObs ? `<p class="hint">${icon('i-sonar')} ${nObs} obstacle rule${nObs > 1 ? 's' : ''} from the <a href="#" class="lnk" data-go="obs">Rule builder</a> are sent with these settings.</p>` : ''}
     ${pr.length ? `<div class="warnlist" style="margin-top:.5rem">${pr.map(x => `<span class="tag bad">${esc(x.t)}</span>`).join('')}</div>` : ''}`;
   renderCodeRobot(); renderDist();
-  $('#toTrain3').innerHTML = `<span class="ni">${icon('i-motor')}</span><span><b>Next: calibrate &amp; check</b><small>${Prog.synced() ? 'Commands are on the robot · now test the motors and sensors' : 'Send your commands, then test the motors and sensors'}</small></span><span class="go">Calibrate${icon('i-next')}</span>`;
+  $('#toTrain3').innerHTML = `<span class="ni">${icon('i-motor')}</span><span><b>Next: calibrate &amp; check</b><small>${Prog.synced() ? 'Commands are on the vehicle · now test the motors and sensors' : 'Send your commands, then test the motors and sensors'}</small></span><span class="go">Calibrate${icon('i-next')}</span>`;
 }
 function renderCodeRobot(){
   const el = $('#cRobot'); if (!el) return;
   const tag = $('#cTag'), synced = Prog.synced();
-  tag.className = 'tag ' + (synced ? 'ok' : 'violet'); tag.textContent = synced ? 'On robot ✓' : 'Not uploaded';
+  tag.className = 'tag ' + (synced ? 'ok' : 'violet'); tag.textContent = synced ? 'On vehicle ✓' : 'Not uploaded';
   let ic = 'i-bt', cls = '', title, sub, btns;
-  if (!BLE.connected){ title = 'Connect your robot'; sub = 'Turn the robot on, then connect over Bluetooth to send your commands.'; btns = `<button class="btn btn--grad" id="cConnect">${icon('i-bt')}Connect robot</button>`; }
-  else if (!BLE.canProg){ ic = 'i-warn'; cls = 'warn'; title = `${esc(BLE.name || 'Robot')} · firmware ${esc(BLE.fw || '?')}`; sub = 'This robot has old firmware. Upload the new robot code (aiv-2.0) once with the Arduino IDE, then come back.'; btns = ''; }
+  if (!BLE.connected){ title = 'Connect your vehicle'; sub = 'Turn the vehicle on, then connect over Bluetooth to send your commands.'; btns = `<button class="btn btn--grad" id="cConnect">${icon('i-bt')}Connect vehicle</button>`; }
+  else if (!BLE.canProg){ ic = 'i-warn'; cls = 'warn'; title = `${esc(BLE.name || 'Vehicle')} · firmware ${esc(BLE.fw || '?')}`; sub = 'This vehicle has old firmware. Upload the new vehicle code (aiv-2.0) once with the Arduino IDE, then come back.'; btns = ''; }
   else {
     cls = synced ? 'ok' : ''; ic = synced ? 'i-check' : 'i-upload';
-    title = `${esc(BLE.name || 'Robot')} · firmware ${esc(BLE.fw)}`;
-    sub = synced ? 'Your commands are on the robot.' : Prog.robot ? 'Your commands are different from the ones on the robot.' : 'Reading the commands on the robot…';
-    btns = `${!synced && Prog.robot ? `<button class="btn btn--ghost btn--sm" id="cUseRobot">Use the robot's commands</button>` : ''}<button class="btn btn--grad" id="cUpload" ${Prog.busy || synced || Prog.problems().length ? 'disabled' : ''}>${icon('i-upload')}${Prog.busy ? 'Sending…' : synced ? 'Sent' : 'Send to robot'}</button>`;
+    title = `${esc(BLE.name || 'Vehicle')} · firmware ${esc(BLE.fw)}`;
+    sub = synced ? 'Your commands are on the vehicle.' : Prog.robot ? 'Your commands are different from the ones on the vehicle.' : 'Reading the commands on the vehicle…';
+    btns = `${!synced && Prog.robot ? `<button class="btn btn--ghost btn--sm" id="cUseRobot">Use the vehicle's commands</button>` : ''}<button class="btn btn--grad" id="cUpload" ${Prog.busy || synced || Prog.problems().length ? 'disabled' : ''}>${icon('i-upload')}${Prog.busy ? 'Sending…' : synced ? 'Sent' : 'Send to vehicle'}</button>`;
   }
   el.innerHTML = `<div class="crobot"><span class="ci ${cls}">${icon(ic)}</span><div class="grow"><b>${title}</b><small>${sub}</small></div><div class="row wrap">${btns}</div></div>`;
 }
@@ -160,7 +160,7 @@ function renderDist(){
   const box = (s, big) => { const v = Prog.dist[s.id], has = live && v !== undefined, near = has && v > 0 && Prog.d.obs.some(o => o.on && o.s === s.id && v < o.cm);
     return big ? `<div class="usb" style="--w:${has && v ? Math.max(4, 100 - Math.min(v, 150)/1.5) : 0}%;--c:${near ? 'var(--red)' : 'var(--mint)'}"><small>${SENS[s.id]} · pins ${s.trig}/${s.echo}</small><b>${!has ? '—' : v ? v + ' cm' : 'clear'}</b><i></i></div>`
       : `<span class="${near ? 'near' : ''}">${s.id} ${!has ? '—' : v ? v + ' cm' : 'clear'}</span>`; };
-  const html = !S0.length ? `<p class="hint">No sensors yet. Add one in <b>Robot setup</b>.</p>` : `${live ? '' : `<p class="hint" style="margin-bottom:.5rem">Connect the robot and send your commands to see live distances.</p>`}<div class="uslive">${S0.map(s => box(s, true)).join('')}</div>`;
+  const html = !S0.length ? `<p class="hint">No sensors yet. Add one in <b>Vehicle setup</b>.</p>` : `${live ? '' : `<p class="hint" style="margin-bottom:.5rem">Connect the vehicle and send your commands to see live distances.</p>`}<div class="uslive">${S0.map(s => box(s, true)).join('')}</div>`;
   for (const id of ['#cLive', '#oLive']){ const el = $(id); if (el && el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; } }
   const st = $('#usStrip'); if (st){ st.hidden = !S0.length || !live; const h = S0.map(s => box(s, false)).join(''); if (st.dataset.h !== h){ st.dataset.h = h; st.innerHTML = h; } }
 }
@@ -192,7 +192,7 @@ function codeEvents(){
     else if (go){ e.preventDefault(); if (go.dataset.go === 'obs'){ Page.set('rules'); openObs(true); } else Page.set(go.dataset.go); }
     else if (t.closest('#cConnect')) BLE.pair();
     else if (t.closest('#cUpload')) Prog.upload();
-    else if (t.closest('#cUseRobot')){ if (await modal({title:"Use the robot's commands?", text:'Your commands will be replaced by the ones saved on the robot.', ok:'Use it'})){ Prog.fromLines(Prog.robot); renderCode(); renderKeys(); } }
+    else if (t.closest('#cUseRobot')){ if (await modal({title:"Use the vehicle's commands?", text:'Your commands will be replaced by the ones saved on the vehicle.', ok:'Use it'})){ Prog.fromLines(Prog.robot); renderCode(); renderKeys(); } }
     else if (t.closest('#cReset')){ if (await modal({title:'Reset your commands?', text:'Removes all key commands and sensors. The Bluetooth name stays. Obstacle rules stay in the Rule builder.', ok:'Reset', danger:true})){ const obs = d.obs; Prog.d = {...PROG_DEF(), name:d.name, obs}; Prog.save(); renderCode(); renderKeys(); } }
   });
   P.addEventListener('change', e => {
@@ -211,7 +211,7 @@ function renderObs(){
   const el = $('#oBody'); if (!el || Page.cur !== 'rules') return;
   const d = Prog.d, F = Prog.oForm || (Prog.oForm = {...ODEF}), sens = d.sensors;
   $('#oOn').textContent = $('#oOn2').textContent = d.obs.filter(o => o.on && Prog.sensor(o.s)).length + ' on';
-  if (!sens.length){ el.innerHTML = `<p class="hint" style="margin-bottom:.7rem">Ultrasonic sensors measure how far away things are. In <b>Auto drive</b> the robot can use them to steer around obstacles by itself.</p><div class="gempty">No sensors yet. Add <b>Ultrasonic sensors</b> in <b>Step 2 · Commands</b> first.<div style="margin-top:.6rem"><button class="btn btn--sm" data-go="code">${icon('i-code')}Go to Commands</button></div></div>`; return; }
+  if (!sens.length){ el.innerHTML = `<p class="hint" style="margin-bottom:.7rem">Ultrasonic sensors measure how far away things are. In <b>Auto drive</b> the vehicle can use them to steer around obstacles by itself.</p><div class="gempty">No sensors yet. Add <b>Ultrasonic sensors</b> in <b>Step 2 · Commands</b> first.<div style="margin-top:.6rem"><button class="btn btn--sm" data-go="code">${icon('i-code')}Go to Commands</button></div></div>`; return; }
   if (!Prog.sensor(F.s)) F.s = sens[0].id;
   const A = OACT[F.act];
   const fld = (k, lab, min, max, step, fmt) => `<label class="field">${lab} <output class="mono">${fmt(F[k])}</output><input type="range" data-of="${k}" min="${min}" max="${max}" step="${step}" value="${F[k]}"></label>`;
@@ -221,10 +221,10 @@ function renderObs(){
   opts += `<div class="field">Works<div class="seg3" id="oAlways" style="margin-top:.3rem"><button data-al="0" class="${F.always ? '' : 'on'}">in Auto drive</button><button data-al="1" class="${F.always ? 'on' : ''}">always</button></div></div>`;
   const synced = Prog.synced(), ready = BLE.connected && BLE.canProg;
   el.innerHTML = `
-    <p class="hint" style="margin-bottom:.7rem">These rules run <b>on the robot</b>, so it reacts fast. They work in <b>Auto drive</b> (an auto zone), or always if you choose. The first rule in the list that matches wins.</p>
+    <p class="hint" style="margin-bottom:.7rem">These rules run <b>on the vehicle</b>, so it reacts fast. They work in <b>Auto drive</b> (an auto zone), or always if you choose. The first rule in the list that matches wins.</p>
     <div class="rf-h"><span class="rf-n">1</span><b>When this sensor…</b></div>
     <div class="lchips">${sens.map(s => `<button class="lchip ${s.id === F.s ? 'on' : ''}" data-os="${s.id}" style="--c:#0EA5B7"><i></i>${SENS[s.id]} sensor</button>`).join('')}</div>
-    <div class="rf-h"><span class="rf-n">2</span><b>…reads less than the distance, the robot does</b></div>
+    <div class="rf-h"><span class="rf-n">2</span><b>…reads less than the distance, the vehicle does</b></div>
     <div class="actgrid">${Object.entries(OACT).map(([k, a]) => `<button class="actc ${F.act === k ? 'on' : ''}" data-oa="${k}" style="--c:${a.c}"><span class="ai">${icon(a.ic)}</span><b>${a.t}</b><small>${a.d}</small></button>`).join('')}</div>
     <div class="rf-h"><span class="rf-n">3</span><b>Settings</b></div>
     <div class="fgrid rfopts">${opts}</div>
@@ -232,7 +232,7 @@ function renderObs(){
     <div class="row wrap" style="margin-top:.8rem"><button class="btn btn--grad" id="oAdd">${icon(F.id ? 'i-check' : 'i-plus')}${F.id ? 'Save changes' : 'Add obstacle rule'}</button>${F.id ? '<button class="btn btn--ghost" id="oCancel">Cancel</button>' : ''}</div>
     <div class="rlist" style="margin-top:1rem">${d.obs.length ? d.obs.map((o, i) => { const a = OACT[o.act], miss = !Prog.sensor(o.s);
       return `<div class="ritem oitem ${o.on && !miss ? '' : 'off'}" style="--c:${a.c}"><span class="ord"><button data-up="${i}" ${i ? '' : 'disabled'} aria-label="Move up">${icon('i-arrowup')}</button><button data-dn="${i}" ${i < d.obs.length - 1 ? '' : 'disabled'} aria-label="Move down">${icon('i-arrowdown')}</button></span><span class="ri">${icon(a.ic)}</span><div class="grow"><p>${obsText(o)}</p><small>Rule ${i + 1}${miss ? ` · <span style="color:var(--red)">the ${SENS[o.s]} sensor is not in Step 2 · Commands</span>` : ''}</small></div><span class="toggle ${o.on ? 'on' : ''}" data-otog="${i}" role="switch" title="On / off"></span><button class="ibtn" data-oed="${i}" title="Edit" aria-label="Edit">${icon('i-edit')}</button><button class="ibtn danger" data-odel="${i}" title="Delete" aria-label="Delete">${icon('i-trash')}</button></div>`; }).join('') : '<div class="gempty">No obstacle rules yet.</div>'}</div>
-    <div class="osync ${synced ? 'ok' : 'warn'}">${icon(synced ? 'i-check' : 'i-upload')}<span>${synced ? 'Rules are on the robot' : !BLE.connected ? 'Not on the robot yet · connect the robot to send them' : !BLE.canProg ? 'This robot needs the new firmware (aiv-2.0)' : 'Changed · send them to the robot'}</span>${!synced && ready ? `<button class="btn btn--sm btn--grad" id="oSend" ${Prog.busy ? 'disabled' : ''}>${icon('i-upload')}Send to robot</button>` : !BLE.connected ? `<button class="btn btn--sm" id="oConnect">${icon('i-bt')}Connect</button>` : ''}</div>
+    <div class="osync ${synced ? 'ok' : 'warn'}">${icon(synced ? 'i-check' : 'i-upload')}<span>${synced ? 'Rules are on the vehicle' : !BLE.connected ? 'Not on the vehicle yet · connect the vehicle to send them' : !BLE.canProg ? 'This vehicle needs the new firmware (aiv-2.0)' : 'Changed · send them to the vehicle'}</span>${!synced && ready ? `<button class="btn btn--sm btn--grad" id="oSend" ${Prog.busy ? 'disabled' : ''}>${icon('i-upload')}Send to vehicle</button>` : !BLE.connected ? `<button class="btn btn--sm" id="oConnect">${icon('i-bt')}Connect</button>` : ''}</div>
     <div style="margin-top:.8rem"><div class="hint" style="font-weight:700;margin-bottom:.4rem">Sensors live</div><div id="oLive"></div></div>
     <div class="row wrap" style="margin-top:.8rem"><button class="btn btn--sm" id="oTest" ${ready && synced ? '' : 'disabled'}>${icon('i-robot')}Test: Auto drive for 15 s</button><small class="hint">Opens the Mission page. Press <kbd>O</kbd> or <kbd>Space</kbd> to stop.</small></div>`;
   $$('#oBody input[type=range]').forEach(setRange); delete ($('#oLive') || {}).dataset?.h; renderDist();
@@ -250,7 +250,7 @@ function obsEvents(){
       if (d.obs.length >= 8 && !F.id) return toast('8 obstacle rules is the maximum', 'warn');
       const o = {s:F.s, cm:F.cm, act:F.act, secs:F.secs, speed:F.speed, always:F.always, on:true, id:F.id || 'o' + Date.now().toString(36)};
       const i = d.obs.findIndex(x => x.id === F.id); if (i >= 0){ o.on = d.obs[i].on; d.obs[i] = o; } else d.obs.push(o);
-      Prog.save(); toast(F.id ? 'Obstacle rule updated' : 'Obstacle rule added · send it to the robot', 'ok'); Prog.oForm = {...ODEF, s:F.s}; renderObs();
+      Prog.save(); toast(F.id ? 'Obstacle rule updated' : 'Obstacle rule added · send it to the vehicle', 'ok'); Prog.oForm = {...ODEF, s:F.s}; renderObs();
     }
     else if (g('[data-otog]')){ const o = d.obs[+g('[data-otog]').dataset.otog]; o.on = !o.on; Prog.save(); renderObs(); }
     else if (g('[data-oed]')){ Prog.oForm = {...d.obs[+g('[data-oed]').dataset.oed]}; renderObs(); $('#oPanel').scrollIntoView({behavior:'smooth', block:'start'}); }

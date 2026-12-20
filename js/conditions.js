@@ -2,13 +2,13 @@
 /* Cogno AI-Vision Mission · conditions (Step 3) */
 
 /* =====================================================================
-   CONDITIONS · "when the AI sees X, the robot does A, then B, then C"
+   CONDITIONS · "when the AI sees X, the vehicle does A, then B, then C"
    A condition has a trigger (an object the AI sees) and a list of
    actions that run in order. It starts empty: students add actions
    with the + button. A zone action (auto drive or speed limit zone)
    can hold its own conditions, which only work inside that zone,
    e.g. inside the school zone: "sees Turn left → turn left 0.7 s".
-   The laptop decides, the robot obeys. Moves are timed (no gyro).
+   The laptop decides, the vehicle obeys. Moves are timed (no gyro).
    ===================================================================== */
 const ACT = {
   stopw:{g:'stop', t:'Stop until…', sh:'Stop till gone', ic:'i-stop', c:'#F0434F', d:'Waits until the object is gone, or until it sees another one, e.g. red light → wait for green light.'},
@@ -28,13 +28,13 @@ const ACT = {
   slower:{g:'speed', t:'Slow down by', sh:'Slower', ic:'i-down', c:'#D69A00', d:'Takes some speed away (the zone speed inside a zone).', by:1, def:{by:10}},
   boost:{g:'speed', t:'Boost for a while', sh:'Boost', ic:'i-gauge', c:'#E8590C', d:'A faster driving speed for some seconds, then back to normal. Great on a straight.', secs:[1, 9999, 1], speed:1, def:{secs:3, speed:90}},
   slow: {g:'speed', t:'Slow down for a while', sh:'Slow', ic:'i-slow', c:'#D69A00', d:'Caps the speed for some seconds, e.g. at a speed breaker.', secs:[1, 9999, 1], speed:1, def:{secs:4, speed:40}},
-  auto: {g:'zone', t:'Auto drive zone', sh:'Auto drive', ic:'i-robot', c:'#7C5CFF', d:'Keyboard off: the robot drives itself until the zone ends. Add rules inside it.', speed:1, zone:1, def:{speed:30}},
+  auto: {g:'zone', t:'Auto drive zone', sh:'Auto drive', ic:'i-robot', c:'#7C5CFF', d:'Keyboard off: the vehicle drives itself until the zone ends. Add rules inside it.', speed:1, zone:1, def:{speed:30}},
   zone: {g:'zone', t:'Speed limit zone', sh:'Speed zone', ic:'i-pin', c:'#1E9BFF', d:'You keep driving, but the speed is capped until the zone ends. Add rules inside it.', speed:1, zone:1, def:{speed:30}},
-  park: {g:'zone', t:'Parking mode', sh:'Parking', ic:'i-target', c:'#0EA5B7', d:'Keyboard off: the robot creeps slowly while YOUR rules inside (use the ultrasonic sensors) make the parking moves. Finish with "Parked!".', speed:1, zone:1, def:{speed:25, dir:'b'}},
-  gzone:{g:'zone', t:'Gesture zone', sh:'Gesture zone', ic:'i-hand', c:'#7C5CFF', d:'Keyboard off: your hand gestures (laptop camera) drive the robot until the zone ends. Add gesture rules inside it.', zone:1, def:{}},
-  parked:{g:'zone', t:'Parked!', sh:'Parked!', ic:'i-check', c:'#08946A', d:'Stops the robot, ends parking mode and shows your parking time.'},
+  park: {g:'zone', t:'Parking mode', sh:'Parking', ic:'i-target', c:'#0EA5B7', d:'Keyboard off: the vehicle creeps slowly while YOUR rules inside (use the ultrasonic sensors) make the parking moves. Finish with "Parked!".', speed:1, zone:1, def:{speed:25, dir:'b'}},
+  gzone:{g:'zone', t:'Gesture zone', sh:'Gesture zone', ic:'i-hand', c:'#7C5CFF', d:'Keyboard off: your hand gestures (laptop camera) drive the vehicle until the zone ends. Add gesture rules inside it.', zone:1, def:{}},
+  parked:{g:'zone', t:'Parked!', sh:'Parked!', ic:'i-check', c:'#08946A', d:'Stops the vehicle, ends parking mode and shows your parking time.'},
   end:  {g:'zone', t:'End the zone', sh:'End zone', ic:'i-flag', c:'#08946A', d:'For a "zone end" board. Ends any auto or speed zone.'},
-  wait: {g:'flow', t:'Wait', sh:'Wait', ic:'i-clock', c:'#636D8C', d:'Waits before the next action. The robot is NOT stopped: you keep driving.', secs:[.5, 9999, .5], def:{secs:2}},
+  wait: {g:'flow', t:'Wait', sh:'Wait', ic:'i-clock', c:'#636D8C', d:'Waits before the next action. The vehicle is NOT stopped: you keep driving.', secs:[.5, 9999, .5], def:{secs:2}},
   repeat:{g:'flow', t:'Repeat the actions above', sh:'Repeat', ic:'i-rot', c:'#636D8C', d:'Runs the actions above it again (since the last Repeat), some times or forever. E.g. a zig-zag. Forever keeps going until another condition takes over.', times:1, def:{times:2}},
   ignore:{g:'flow', t:'Ignore it for a while', sh:'Ignore', ic:'i-eye', c:'#636D8C', d:'This condition will not fire again for some seconds, so one sign is not counted twice.', secs:[1, 9999, 1], def:{secs:8}},
   honk: {g:'signal', t:'Honk', sh:'Honk', ic:'i-bell', c:'#E07A1F', d:'Sounds the horn and keeps going.', def:{beeps:2}},
@@ -168,7 +168,7 @@ const Rules = {
     this.stats = {log:[], overrides:0, handled:{}, counts:this.counts, cps:[]};
     const signs = (m.route || []).filter(x => x.sign).map(x => x.name), known = new Set(this.on().flatMap(ruleLabels));
     const none = signs.filter(s => !known.has(norm(s)));
-    if (none.length) setTimeout(() => toast(`No condition for: ${none.join(', ')}. The robot will not react to ${none.length > 1 ? 'them' : 'it'}.`, 'bad'), 1200);
+    if (none.length) setTimeout(() => toast(`No condition for: ${none.join(', ')}. The vehicle will not react to ${none.length > 1 ? 'them' : 'it'}.`, 'bad'), 1200);
   },
   /* every AI frame (only while active) */
   onFrame(){
@@ -350,7 +350,7 @@ const Rules = {
     const now = performance.now(), byLabel = (s.until === 'label' && s.endLabel) || !!endSensor(s);
     this.zone = {k:s.k, dir:s.dir || 'b', st:s, r, label:r?.label || 'Zone', speed:s.speed, min:r?.min ?? .7, subs:s.subs || [], t0:now, until:now + (byLabel ? (safeOn(s.safe) ? s.maxSecs : Infinity) : s.secs)*1000};
     for (const x of this.zone.subs){ this.armed[x.id] = true; this.done[x.id] = false; }
-    this.log(this.zone.label, s.k === 'auto' ? `Auto zone: robot drives at ${s.speed}%, manual off` : s.k === 'gzone' ? 'Gesture zone: your hand drives, keyboard off' : s.k === 'park' ? `Parking mode: ${s.dir === 's' ? 'still' : `creeping ${PARK_DIR[s.dir] || 'backward'} at ${s.speed}%`}, manual off` : `Speed zone: max ${s.speed}%`);
+    this.log(this.zone.label, s.k === 'auto' ? `Auto zone: vehicle drives at ${s.speed}%, manual off` : s.k === 'gzone' ? 'Gesture zone: your hand drives, keyboard off' : s.k === 'park' ? `Parking mode: ${s.dir === 's' ? 'still' : `creeping ${PARK_DIR[s.dir] || 'backward'} at ${s.speed}%`}, manual off` : `Speed zone: max ${s.speed}%`);
     beep(740, .08); setTimeout(() => beep(990, .1), 120); this.apply();
   },
   /* manual Q / E timed turns (Drive.turn) */
@@ -401,11 +401,11 @@ const Rules = {
     this.apply();
   },
   /* send what the current state needs to the robot */
-  sendAuto(){ const L = this.lock(), on = L?.kind === 'auto' && !L.park;   // parking: the robot's own obstacle stop stays off, your rules decide
+  sendAuto(){ const L = this.lock(), on = L?.kind === 'auto' && !L.park;   // parking: the vehicle's own obstacle stop stays off, your rules decide
     if (on !== !!this.autoSent){ this.autoSent = on; if (BLE.connected && BLE.canProg) BLE.send(`A,${on ? 1 : 0}`); } },
   /* drive by itself for some seconds to test the obstacle rules */
   testAuto(secs){
-    if (!BLE.connected){ toast('Connect the robot first', 'warn'); return; }
+    if (!BLE.connected){ toast('Connect the vehicle first', 'warn'); return; }
     this.testing = true; this.zone = null; this.seq = null;
     const s = {...newStep('auto'), until:'time', secs};
     this.exec({id:'__test', label:'Auto drive test', min:.7, acts:[s]});
@@ -434,7 +434,7 @@ const Rules = {
   blocked(){
     const now = performance.now(); if (now - this.lastBlock < 2500) return; this.lastBlock = now;
     const L = this.lock(); if (!L) return;
-    const why = L.kind === 'auto' ? `${this.zone.label}: the robot is driving` : L.kind === 'move' ? `${this.seq.cur.name}: the robot is moving` : `${this.seq.label || 'Stop'}: wait`;
+    const why = L.kind === 'auto' ? `${this.zone.label}: the vehicle is driving` : L.kind === 'move' ? `${this.seq.cur.name}: the vehicle is moving` : `${this.seq.label || 'Stop'}: wait`;
     toast(`Manual is off (${why}). Press O to take over (${PTS.override}).`, 'warn');
     $('#modeBar')?.classList.remove('shake'); void $('#modeBar')?.offsetWidth; $('#modeBar')?.classList.add('shake');
   },
@@ -457,7 +457,7 @@ const Rules = {
     const take = (dark) => `<button class="btn btn--sm ${dark ? 'btn--dark' : ''}" id="takeBtn">${icon('i-hand')}Take over <kbd>O</kbd></button>`;
     let cls = 'man', head = `${icon('i-key')}<b>MANUAL</b><span>you drive</span>`, sub = '', right = '';
     if (!act){
-      cls = 'idle'; head = `${icon('i-rules')}<b>${n ? `${n} condition${n > 1 ? 's' : ''} ready` : 'No conditions'}</b><span>${!n ? 'the robot only does what you drive' : Mission.state === 'idle' ? 'they switch on when the mission starts' : Mission.state === 'reveal' ? 'memorise the mission' : 'mission finished'}</span>`;
+      cls = 'idle'; head = `${icon('i-rules')}<b>${n ? `${n} condition${n > 1 ? 's' : ''} ready` : 'No conditions'}</b><span>${!n ? 'the vehicle only does what you drive' : Mission.state === 'idle' ? 'they switch on when the mission starts' : Mission.state === 'reveal' ? 'memorise the mission' : 'mission finished'}</span>`;
       right = !n ? `<button class="btn btn--sm" data-rgo="1">Add conditions</button>` : Mission.state === 'idle' ? `<label class="tgl">Practise now<span class="toggle ${S.practice ? 'on' : ''}" id="practT" role="switch"></span></label>` : '';
     } else if (L?.kind === 'stop'){
       const c = q.cur;
@@ -468,7 +468,7 @@ const Rules = {
       cls = 'turn'; head = `${icon('i-rot')}<b>MOVING · ${esc(q.label)}</b><span>${esc(c.name)} · ${c.w ? (c.w.mode === 'gone' ? (isG(c.w.t) ? 'while you show it' : 'until it is gone') : `until ${esc(c.w.t.label || '…')}`) : fmtS(Math.max(0, (c.until - now)/1000)) + ' left'}${steps}</span>`;
       right = take();
     } else if (L?.kind === 'auto'){
-      cls = 'auto'; head = L.park ? `${icon('i-target')}<b>PARKING · ${esc(z.label)}</b><span>${z.dir === 's' ? 'standing still' : `creeping ${PARK_DIR[z.dir]} at ${z.speed}%`} · your sensor rules are in charge</span>` : `${icon('i-robot')}<b>AUTO · ${esc(z.label)}</b><span>robot drives at ${z.speed}% · hands off</span>`;
+      cls = 'auto'; head = L.park ? `${icon('i-target')}<b>PARKING · ${esc(z.label)}</b><span>${z.dir === 's' ? 'standing still' : `creeping ${PARK_DIR[z.dir]} at ${z.speed}%`} · your sensor rules are in charge</span>` : `${icon('i-robot')}<b>AUTO · ${esc(z.label)}</b><span>vehicle drives at ${z.speed}% · hands off</span>`;
       sub = zEnd() + zIn(); right = take(true);
     } else {
       const caps = []; if (z?.k === 'zone') caps.push(`${esc(z.label)} · max ${z.speed}%`); if (this.boost) caps.push(`${esc(this.boost.label)} · boost ${this.boost.speed}%`); if (this.slow) caps.push(`${esc(this.slow.label)} · ${this.slow.speed}% ${this.slow.w ? (this.slow.w.mode === 'gone' ? 'until it is gone' : `until ${esc(this.slow.w.t.label || '…')}`) : `for ${Math.ceil(Math.max(0, (this.slow.until - now)/1000))} s`}`);
@@ -560,7 +560,7 @@ function stepRow(s, path, i, len, inZone, trig){
 /* only the sensors added in Step 2 · Commands (plus the one already picked, if it was removed from Code since) */
 const sensIds = cur => { const ids = Prog.d.sensors.map(x => x.id); if (cur && SENS[cur] && !ids.includes(cur)) ids.push(cur); return ids; };
 const sensLbl = id => `${SENS[id]} sensor${Prog.sensor(id) ? '' : ' (not in Code)'}`;
-const noSens = () => `<div class="gempty">No ultrasonic sensors yet. Add an <b>Ultrasonic sensor</b> in <b>Step 2 · Commands</b> and upload it to the robot.<div style="margin-top:.6rem"><button class="btn btn--sm" data-gocode="1">${icon('i-code')}Go to Commands</button></div></div>`;
+const noSens = () => `<div class="gempty">No ultrasonic sensors yet. Add an <b>Ultrasonic sensor</b> in <b>Step 2 · Commands</b> and upload it to the vehicle.<div style="margin-top:.6rem"><button class="btn btn--sm" data-gocode="1">${icon('i-code')}Go to Commands</button></div></div>`;
 /* zone end: which sensor, less / greater, how many cm */
 function endSensorPick(s, path){
   if (!Prog.d.sensors.length && !s.endUS) return `<small class="hint">Add an <b>Ultrasonic sensor</b> in <b>Step 2 · Commands</b> first. <a href="#" class="lnk" data-gocode="1">Go to Commands</a></small>`;
@@ -578,7 +578,7 @@ function usPick(o, path){
   const miss = !Prog.sensor(o.s);
   return `<div class="lchips">${sensIds(o.s).map(id => `<button class="lchip ${id === o.s ? 'on' : ''} ${Prog.sensor(id) ? '' : 'dim'}" data-us="${id}" data-path="${path}" style="--c:#0EA5B7"><i></i>${sensLbl(id)}</button>`).join('')}</div>
     ${miss ? `<p class="hint cwarn">${icon('i-warn')}The ${SENS[o.s]} sensor was removed from your program. Add it back in <b>Step 2 · Commands</b>, or pick another sensor. <button class="btn btn--sm" data-gocode="1">${icon('i-code')}Go to Commands</button></p>` : ''}
-    <div class="cusrow">is<div class="seg3"><button data-far="0" data-path="${path}" class="${o.far ? '' : 'on'}">less than</button><button data-far="1" data-path="${path}" class="${o.far ? 'on' : ''}">greater than</button></div>${numIn(path, 'cm', o.cm, LIMITS.cm, 'cm')}<small class="hint">${live ? `now: <b>${d ? d + ' cm' : 'nothing near'}</b>` : 'connect the robot to see live distances'}</small></div>`;
+    <div class="cusrow">is<div class="seg3"><button data-far="0" data-path="${path}" class="${o.far ? '' : 'on'}">less than</button><button data-far="1" data-path="${path}" class="${o.far ? 'on' : ''}">greater than</button></div>${numIn(path, 'cm', o.cm, LIMITS.cm, 'cm')}<small class="hint">${live ? `now: <b>${d ? d + ' cm' : 'nothing near'}</b>` : 'connect the vehicle to see live distances'}</small></div>`;
 }
 /* WHEN picker inside a zone: objects and sensors in one list */
 function subSel(x, path, ph = 'Pick an object or sensor'){
@@ -626,7 +626,7 @@ function renderRuleEdit(){
           : `<div class="gempty">No objects yet. Add some in <b>Step 1 · Collect</b> first, e.g. <b>Red signal</b>, <b>School zone</b>, <b>School zone end</b>.</div>`}
       </div>
       <div class="cblk"><div class="clab"><span class="kw do">DO</span>these actions, in order</div>
-        ${F.acts.length ? '' : '<p class="hint cempty">Nothing yet. Tap <b>Add an action</b> to choose what the robot does.</p>'}
+        ${F.acts.length ? '' : '<p class="hint cempty">Nothing yet. Tap <b>Add an action</b> to choose what the vehicle does.</p>'}
         ${actsBlock(F.acts, 'acts', false, F)}
       </div>
       <details class="more cmore"><summary>${icon('i-chev')}More options</summary>
@@ -647,7 +647,7 @@ function gestPick(F){
   if (!list.length) return `<div class="gempty">No gestures yet. In <b>Step 1 · Collect</b> switch on <b>Gesture</b>, add a name (e.g. <b>Forward</b>, <b>Stop</b>) and hold <b>Record</b> while you show it to the laptop camera.<div style="margin-top:.6rem"><button class="btn btn--sm" data-gocollect="1">${icon('i-hand')}Record gestures</button></div></div>`;
   const miss = F.label && !list.some(g => norm(g.name) === norm(F.label));
   return `<div class="lchips">${list.map(g => `<button class="lchip gs ${norm(g.name) === norm(F.label) ? 'on' : ''} ${g.samples.length < G_MIN ? 'dim' : ''}" data-glab="${esc(g.name)}" style="--c:${g.color}"><i></i>${esc(g.name)}${g.samples.length < G_MIN ? ' (record more)' : ''}</button>`).join('')}${miss ? `<button class="lchip gs on dim" data-glab="${esc(F.label)}"><i></i>${esc(F.label)} (not recorded)</button>` : ''}</div>
-    <p class="hint">${icon('i-hand')}Shown to the <b>laptop camera</b>. Gestures work inside a <b>Gesture zone</b>: add it in DO → Zones, then add gesture rules inside it. While the zone is on, the keyboard is off and your hand drives. Tip: for moves pick <b>${esc(goneText(F, x => x))}</b>, so the robot stops when you change the gesture.</p>`;
+    <p class="hint">${icon('i-hand')}Shown to the <b>laptop camera</b>. Gestures work inside a <b>Gesture zone</b>: add it in DO → Zones, then add gesture rules inside it. While the zone is on, the keyboard is off and your hand drives. Tip: for moves pick <b>${esc(goneText(F, x => x))}</b>, so the vehicle stops when you change the gesture.</p>`;
 }
 function pwhen(o){ return isG(o) ? `<span class="pwhen gs">${icon('i-hand')}${esc(o.label || '…')}</span>` : isUS(o) ? `<span class="pwhen us">${icon('i-sonar')}${esc(usName(o))}</span>` : isTime(o) ? `<span class="pwhen tm">${icon(o.src === 'start' ? 'i-flag' : 'i-clock')}${esc(timeName(o))}</span>` : `<span class="pwhen">${esc(o.label || '…')}</span>`; }
 const stepIc = s => s.k === 'stop' && s.w ? 'i-stop' : ACT[s.k].ic;
@@ -687,14 +687,14 @@ function renderRuleLive(){
   }
   const html = !c ? `<div class="rlv"><span class="sw"></span><div><b>Nothing steady</b><small>Point the camera at a sign</small></div></div>`
     : `<div class="rlv"><span class="sw" style="background:${c.color}"></span><div><b>${esc(c.name)}</b><small>AI ${Math.round(conf*100)}% sure</small></div></div>` +
-      (out.length ? out.join('') : `<p class="hint" style="margin-top:.4rem">No condition for this label. The robot keeps going.</p>`);
+      (out.length ? out.join('') : `<p class="hint" style="margin-top:.4rem">No condition for this label. The vehicle keeps going.</p>`);
   set(html + usH);
 }
 /* live distances and which sensor conditions would fire */
 function usLive(){
   const on = Rules.on(), used = on.some(r => ruleSensors(r).length); if (!used) return '';
   const live = BLE.connected && performance.now() - Prog.distAt < 1500;
-  if (!live) return `<div class="uslive"><p class="hint">${icon('i-sonar')}Connect the robot to test your ultrasonic conditions.</p></div>`;
+  if (!live) return `<div class="uslive"><p class="hint">${icon('i-sonar')}Connect the vehicle to test your ultrasonic conditions.</p></div>`;
   const rows = [];
   for (const r of on){
     if (isUS(r)){ const ok = Rules.near(r); rows.push(`<div class="rlh ${ok ? 'go' : ''}" style="--c:#0EA5B7">${icon('i-sonar')}<span>${esc(SENS[r.s])} ${Prog.dist[r.s] ? Prog.dist[r.s] + ' cm' : '—'} · ${ok ? 'Would' : `under ${r.cm} cm it would`}: ${actsText(r.acts, t => t, r)}</span></div>`); }

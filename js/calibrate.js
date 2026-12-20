@@ -1,15 +1,15 @@
 'use strict';
 /* Cogno AI-Vision Mission · calibrate & check (Step 3)
    Before driving: spin each motor and check it turns the right way, make the
-   robot drive straight (trim), set the one-tap turn time, and check every
+   vehicle drive straight (trim), set the one-tap turn time, and check every
    ultrasonic sensor with a hand. Results are saved, so the stepper shows ✓. */
 
 const CAL_MOTORS = [
   {id:'lf', t:'Left wheel forward', d:'Only the LEFT wheel should turn, rolling FORWARD.', ic:'i-arrowup', w:(s) => [s, 0], side:'left'},
   {id:'rf', t:'Right wheel forward', d:'Only the RIGHT wheel should turn, rolling FORWARD.', ic:'i-arrowup', w:(s) => [0, s], side:'right'},
-  {id:'fw', t:'Both forward', d:'Both wheels roll FORWARD. The robot moves ahead.', ic:'i-arrowup', w:(s) => [s, s]},
-  {id:'bk', t:'Both backward', d:'Both wheels roll BACKWARD. The robot reverses.', ic:'i-arrowdown', w:(s) => [-s, -s]},
-  {id:'sp', t:'Spin right', d:'Left wheel forward, right wheel backward. The robot turns on the spot to the RIGHT.', ic:'i-turnr', w:(s) => [s, -s]}
+  {id:'fw', t:'Both forward', d:'Both wheels roll FORWARD. The vehicle moves ahead.', ic:'i-arrowup', w:(s) => [s, s]},
+  {id:'bk', t:'Both backward', d:'Both wheels roll BACKWARD. The vehicle reverses.', ic:'i-arrowdown', w:(s) => [-s, -s]},
+  {id:'sp', t:'Spin right', d:'Left wheel forward, right wheel backward. The vehicle turns on the spot to the RIGHT.', ic:'i-turnr', w:(s) => [s, -s]}
 ];
 /* what a student can answer after a motor test, and what to fix */
 const CAL_ANS = {
@@ -30,7 +30,7 @@ const Calib = {
   },
   done(){ const c = this.checks(); return c.ok === c.ids.length; },
   can(){
-    if (!BLE.connected){ toast('Connect the robot first', 'warn'); return false; }
+    if (!BLE.connected){ toast('Connect the vehicle first', 'warn'); return false; }
     return true;
   },
   /* drive the wheels for a few seconds, then stop */
@@ -71,12 +71,12 @@ const Calib = {
 
 /* "Fix the wheel directions" without touching the wires. Saved in the settings and used by EVERY way of
    driving: arrow keys, on-screen buttons, Q/E turns, conditions (Rule Builder), Code mode and these tests.
-   (The robot's own obstacle rules from Step 2 run on the robot: for those, fix the wires.) */
+   (The vehicle's own obstacle rules from Step 2 run on the vehicle: for those, fix the wires.) */
 const CAL_DIR = [
   {k:'swapLR', t:'Swap left and right wheels', d:'Use this when “Left wheel forward” turns the RIGHT wheel. Left goes left again, also in the obstacle rules (the program is uploaded again).'},
-  {k:'invL', t:'Reverse the left wheel', d:'Use this when the left wheel rolls backward in “Left wheel forward”. The obstacle rules on the robot still need the wires swapped (OUT1 ↔ OUT2).'},
-  {k:'invR', t:'Reverse the right wheel', d:'Use this when the right wheel rolls backward in “Right wheel forward”. The obstacle rules on the robot still need the wires swapped (OUT3 ↔ OUT4).'},
-  {k:'backSteer', t:'Reversing: Left turns the front left', d:'Off = like a car: reversing with Left swings the back of the robot to the left, so the front goes right. On = the front of the robot turns the way you press, also when reversing.'}
+  {k:'invL', t:'Reverse the left wheel', d:'Use this when the left wheel rolls backward in “Left wheel forward”. The obstacle rules on the vehicle still need the wires swapped (OUT1 ↔ OUT2).'},
+  {k:'invR', t:'Reverse the right wheel', d:'Use this when the right wheel rolls backward in “Right wheel forward”. The obstacle rules on the vehicle still need the wires swapped (OUT3 ↔ OUT4).'},
+  {k:'backSteer', t:'Reversing: Left turns the front left', d:'Off = like a car: reversing with Left swings the back of the vehicle to the left, so the front goes right. On = the front of the vehicle turns the way you press, also when reversing.'}
 ];
 function calDirCard(){
   const n = CAL_DIR.filter(o => S[o.k]).length;
@@ -94,7 +94,7 @@ function calDir(k, on){
   /* the robot's own obstacle rules (steer left / right) need the new program: send it now if the robot had the old one */
   if (k === 'swapLR' && Prog.d.obs.some(o => o.on && (o.act === 'LEFT' || o.act === 'RIGHT'))){
     if (wasSynced && BLE.connected && BLE.canProg && !Prog.busy) Prog.upload();
-    else toast('Upload your program again in Step 2 · Commands, so the robot’s obstacle rules steer the right way too.', 'warn');
+    else toast('Upload your program again in Step 2 · Commands, so the vehicle’s obstacle rules steer the right way too.', 'warn');
   }
   renderCalib();
 }
@@ -105,12 +105,12 @@ function renderCalib(){
   const P = $('#pCalib'); if (!P || Page.cur !== 'calib') return;
   const c = Calib.checks(), tag = $('#calTag');
   tag.className = 'tag ' + (c.ok === c.ids.length ? 'ok' : 'violet'); tag.textContent = `${c.ok}/${c.ids.length} checks`;
-  const nx = $('#toRules4 small'); if (nx) nx.textContent = c.ok === c.ids.length ? 'Your robot is checked and tuned' : `${c.ok}/${c.ids.length} checks done · you can finish them later`;
+  const nx = $('#toRules4 small'); if (nx) nx.textContent = c.ok === c.ids.length ? 'Your vehicle is checked and tuned' : `${c.ok}/${c.ids.length} checks done · you can finish them later`;
   /* robot */
   const live = BLE.connected, onRobot = Prog.synced();
   calSet('#calRobot', `<div class="crobot"><span class="ci ${live ? 'ok' : ''}">${icon(live ? 'i-check' : 'i-bt')}</span>
-    <div class="grow"><b>${live ? `${esc(BLE.name || 'Robot')} connected` : 'Connect your robot'}</b><small>${live ? 'Lift the robot so the wheels are off the table for the wheel tests, or give it space to move.' : 'Turn the robot on and connect over Bluetooth. Then test each part below.'}</small></div>
-    <div class="row wrap">${live ? '' : `<button class="btn btn--grad" data-cal="connect">${icon('i-bt')}Connect robot</button>`}<button class="btn btn--sm btn--ghost" data-cal="reset">Start the checks again</button></div></div>`);
+    <div class="grow"><b>${live ? `${esc(BLE.name || 'Vehicle')} connected` : 'Connect your vehicle'}</b><small>${live ? 'Lift the vehicle so the wheels are off the table for the wheel tests, or give it space to move.' : 'Turn the vehicle on and connect over Bluetooth. Then test each part below.'}</small></div>
+    <div class="row wrap">${live ? '' : `<button class="btn btn--grad" data-cal="connect">${icon('i-bt')}Connect vehicle</button>`}<button class="btn btn--sm btn--ghost" data-cal="reset">Start the checks again</button></div></div>`);
   /* motors */
   const sp = Calib.speed(), secs = Calib.secs(), run = Calib.run;
   const card = m => {
@@ -133,7 +133,7 @@ function renderCalib(){
   const st = Calib.res.straight, tu = Calib.res.turn;
   calSet('#calTune', `
     <div class="calc ${st === 'ok' ? 'ok' : ''} ${run?.id === 'straight' ? 'run' : ''}">
-      <div class="calh"><span class="cali">${icon('i-compass')}</span><div class="grow"><b>Drive straight</b><small>Put the robot on the floor. It drives forward for 2 s. Does it go straight?</small></div>
+      <div class="calh"><span class="cali">${icon('i-compass')}</span><div class="grow"><b>Drive straight</b><small>Put the vehicle on the floor. It drives forward for 2 s. Does it go straight?</small></div>
         ${st === 'ok' ? `<span class="calr ok">${icon('i-check')}Straight</span>` : ''}<button class="btn btn--sm" data-cal="straight" ${live ? '' : 'disabled'}>${icon('i-play')}${st ? 'Test again' : 'Test'}</button></div>
       ${Calib.asked === 'straight' && !run || (st && st !== 'ok') ? `<div class="calq"><span>It went…</span><button data-cal="drift" data-v="l">${icon('i-turnl')}to the left</button><button class="ok ${st === 'ok' ? 'on' : ''}" data-cal="drift" data-v="ok">straight</button><button data-cal="drift" data-v="r">to the right${icon('i-turnr')}</button></div>` : ''}
       <label class="field calsl"><span>Trim <output class="mono">${S.trim > 0 ? '+' : ''}${S.trim}</output></span><input type="range" data-cal="trim" min="-25" max="25" step="1" value="${S.trim}"></label>
@@ -143,7 +143,7 @@ function renderCalib(){
       <small class="hint" style="display:block;margin-top:.7rem">Still crooked with trim? Set the power (PWM) of each side of the motor driver: goes left → more left power or less right power.</small>
     </div>
     <div class="calc ${tu === 'ok' ? 'ok' : ''} ${run?.id === 'turn' ? 'run' : ''}">
-      <div class="calh"><span class="cali">${icon('i-rot')}</span><div class="grow"><b>One-tap turn (Q / E)</b><small>The robot spins right for the turn time. Is it a quarter turn (90°)? “Change lane” and “Go around it” use this too.</small></div>
+      <div class="calh"><span class="cali">${icon('i-rot')}</span><div class="grow"><b>One-tap turn (Q / E)</b><small>The vehicle spins right for the turn time. Is it a quarter turn (90°)? “Change lane” and “Go around it” use this too.</small></div>
         ${tu === 'ok' ? `<span class="calr ok">${icon('i-check')}90°</span>` : ''}<button class="btn btn--sm" data-cal="turn" ${live ? '' : 'disabled'}>${icon('i-play')}${tu ? 'Test again' : 'Test'}</button></div>
       ${Calib.asked === 'turn' && !run || (tu && tu !== 'ok') ? `<div class="calq"><span>It turned…</span><button data-cal="tturn" data-v="less">too little</button><button class="ok ${tu === 'ok' ? 'on' : ''}" data-cal="tturn" data-v="ok">just 90°</button><button data-cal="tturn" data-v="more">too much</button></div>` : ''}
       <div class="calsl2"><label class="field"><span>Turn time <output class="mono">${fmtS(S.qeSecs)}</output></span><input type="range" data-cal="qe" min="0.2" max="2" step="0.05" value="${S.qeSecs}"></label>
@@ -152,7 +152,7 @@ function renderCalib(){
   /* sensors */
   const sens = Prog.d.sensors, fresh = live && performance.now() - Prog.distAt < 1500;
   calSet('#calSens', !sens.length ? `<div class="gempty">No ultrasonic sensors in your program. Add them in <b>Step 2 · Commands</b> to test them here.<div style="margin-top:.6rem"><button class="btn btn--sm" data-cal="code">${icon('i-code')}Go to Code</button></div></div>`
-    : `${!live ? `<p class="hint">Connect the robot to see live distances.</p>` : !onRobot ? `<p class="hint cwarn">${icon('i-warn')}Upload your program first, so the robot knows which pins the sensors use. <button class="btn btn--sm" data-cal="code">${icon('i-upload')}Upload in Code</button></p>` : !fresh ? `<p class="hint cwarn">${icon('i-warn')}No distances from the robot yet. Check the sensor wires, then wait a moment.</p>` : ''}
+    : `${!live ? `<p class="hint">Connect the vehicle to see live distances.</p>` : !onRobot ? `<p class="hint cwarn">${icon('i-warn')}Upload your program first, so the vehicle knows which pins the sensors use. <button class="btn btn--sm" data-cal="code">${icon('i-upload')}Upload in Code</button></p>` : !fresh ? `<p class="hint cwarn">${icon('i-warn')}No distances from the vehicle yet. Check the sensor wires, then wait a moment.</p>` : ''}
     <div class="calus">${sens.map(s => {
       const d = Prog.dist[s.id], has = fresh && d !== undefined, h = Calib.hand[s.id] || {}, ok = Calib.res['us' + s.id] === 'ok';
       const w = has && d ? Math.max(4, 100 - Math.min(d, 150)/1.5) : 0;

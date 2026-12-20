@@ -1,7 +1,7 @@
 'use strict';
 /* Cogno AI-Vision Mission · Conditions › Code mode (CognoScript cards)
    The language itself lives in js/cognoscript/ (no DOM there). This file is the
-   app side: the cards list, the editor, Test / Run, driving the robot, the
+   app side: the cards list, the editor, Test / Run, driving the vehicle, the
    autonomous zone, admin settings and "convert my rules to code". */
 
 /* =====================================================================
@@ -295,7 +295,7 @@ const CodeMode = {
     this.rt = this.makeRt(); this.t0 = performance.now(); this.sent = ''; this.rtErr = null;
     if (!this.rt.ok){ const e = this.rt.firstError(); this.halt(); this.armed = false; this.stopped = true; this.testing = false; this.rtErr = e; this.say('error', `${this.cardName(e.cardId)} · Line ${e.line}: ${e.msg}`, e.cardId); toast(`Fix the code first: ${this.cardName(e.cardId)}, line ${e.line}`, 'bad'); this.renderAll(); return false; }
     const r = this.rt.start(this.frame(0)); this.events(r);
-    this.say('info', this.testing ? 'Test started · motors are OFF, watch what the robot WOULD do' : 'Script started');
+    this.say('info', this.testing ? 'Test started · motors are OFF, watch what the vehicle WOULD do' : 'Script started');
     return true;
   },
   reboot(){ if (this.rt){ this.rt = null; this.boot(); } },
@@ -382,7 +382,7 @@ const CodeMode = {
     if (this.manual) { this.sent = ''; return; }
     const [l, rr] = this.wheels(r.cmd);
     if (!l && !rr){ if (this.sent !== 'S') this.sendStop(); }
-    else { const d = `D,${l},${rr}`, now = performance.now(); if (d !== this.sent || now - (this.sentT || 0) > 190){ this.sent = d; this.sentT = now; if (BLE.connected) BLE.setLatest(d); } }   // a new move at once, the same move again every 0.2 s (keeps the robot's safety timer happy)
+    else { const d = `D,${l},${rr}`, now = performance.now(); if (d !== this.sent || now - (this.sentT || 0) > 190){ this.sent = d; this.sentT = now; if (BLE.connected) BLE.setLatest(d); } }   // a new move at once, the same move again every 0.2 s (keeps the vehicle's safety timer happy)
     Drive.l = l; Drive.r = rr; renderDrive();
   },
   sendStop(){ this.sent = 'S'; BLE.latest = null; if (BLE.connected) BLE.send('S'); Drive.l = Drive.r = 0; if (typeof renderDrive === 'function') renderDrive(); },
@@ -509,7 +509,7 @@ const CodeMode = {
     this.armed = false; this.testing = true; this.rt = null; this.tab = 'tick'; this.renderAll();
   },
   async run(){
-    if (this.dirty() && await modal({title:'Save before running?', text:'The robot runs your <b>saved</b> cards. Save your changes first?', ok:'Save all & run', cancel:'Run saved version'})) this.saveAll();
+    if (this.dirty() && await modal({title:'Save before running?', text:'The vehicle runs your <b>saved</b> cards. Save your changes first?', ok:'Save all & run', cancel:'Run saved version'})) this.saveAll();
     const rt = this.makeRt(); if (!rt.ok){ const e = rt.firstError(); toast(`Fix the code first: ${this.cardName(e.cardId)}, line ${e.line}`, 'bad'); this.open(e.cardId, e.line); return; }
     this.testing = false; this.rt = null; this.armed = true; this.stopped = false;
     toast(Mission.state === 'idle' ? 'Code is armed: it drives when the mission starts (or switch on Practise)' : 'Code is armed', 'ok');
@@ -550,7 +550,7 @@ const CodeMode = {
     p.classList.toggle('code', on && !mix); p.classList.toggle('mix', mix);
     $$('#csMode [data-m]').forEach(b => { b.classList.toggle('on', b.dataset.m === (mix ? 'mix' : on ? 'code' : 'rules')); if (b.dataset.m !== 'rules') b.disabled = !csCfg().enabled; });
     $('#csMode').title = csCfg().enabled ? '' : 'The organisers switched Code mode off';
-    const ph = $('#pRules .phead p'); if (ph){ ph.dataset.rb = ph.dataset.rb || ph.innerHTML; ph.innerHTML = mix ? 'All your conditions together: <b>Rule Builder</b> conditions and <b>code</b> cards run at the same time. A Rule Builder action that is running (a stop, a move, an auto zone) wins; otherwise the top code card drives.' : on ? 'Write your rules as <b>CognoScript</b> code. Each card is one rule; the <b>top</b> rule that drives wins. Test them live with the camera before you run them on the robot.' : ph.dataset.rb; }
+    const ph = $('#pRules .phead p'); if (ph){ ph.dataset.rb = ph.dataset.rb || ph.innerHTML; ph.innerHTML = mix ? 'All your conditions together: <b>Rule Builder</b> conditions and <b>code</b> cards run at the same time. A Rule Builder action that is running (a stop, a move, an auto zone) wins; otherwise the top code card drives.' : on ? 'Write your rules as <b>CognoScript</b> code. Each card is one rule; the <b>top</b> rule that drives wins. Test them live with the camera before you run them on the vehicle.' : ph.dataset.rb; }
     if (!on) return;
     const nc = CodeStore.items().filter(x => x.r.on !== false).length;
     $('#rTag').textContent = mix ? `${Rules.on().length} rule${Rules.on().length === 1 ? '' : 's'} + ${nc} code on` : `${nc} code rules on`;
@@ -565,7 +565,7 @@ const CodeMode = {
     nm.readOnly = id === 'setup' || id === 'default' || rb;
     $('#csKind').innerHTML = rb ? `<span class="csb rule">Rule</span>` : id === 'setup' || id === 'default' ? `<span class="csb pin">${id === 'setup' ? 'Runs once' : 'Fallback'}</span>` : `<span class="csb code">Code</span>`;
     $('#csSave').hidden = rb; $('#csConv1').hidden = !rb;
-    $('#csHint').innerHTML = icon(rb ? 'i-eye' : id === 'setup' ? 'i-list' : id === 'default' ? 'i-flag' : 'i-rules') + '<span>' + (rb ? `This is a <b>Rule Builder</b> card shown as code (read-only). <b>Convert to code</b> to edit it here.` : id === 'setup' ? `Make a variable by writing a name and a starting value, one per line: <code>cones = 0</code> · <code>mode = "normal"</code> · <code>parked = false</code>. Or use <b>Add variable</b> in the Variables tab. Runs once at the start; every rule can use them. UPPER/lower case does not matter.` : id === 'default' ? `Drives the robot only when <b>no rule above</b> called a motor action this tick, e.g. <code>forward()</code> or <code>stop()</code>.` : `<code>when:</code> one condition, <code>do:</code> what to do. Or write plain <code>if</code> / <code>elif</code> / <code>else</code> code. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves.`) + '</span>';
+    $('#csHint').innerHTML = icon(rb ? 'i-eye' : id === 'setup' ? 'i-list' : id === 'default' ? 'i-flag' : 'i-rules') + '<span>' + (rb ? `This is a <b>Rule Builder</b> card shown as code (read-only). <b>Convert to code</b> to edit it here.` : id === 'setup' ? `Make a variable by writing a name and a starting value, one per line: <code>cones = 0</code> · <code>mode = "normal"</code> · <code>parked = false</code>. Or use <b>Add variable</b> in the Variables tab. Runs once at the start; every rule can use them. UPPER/lower case does not matter.` : id === 'default' ? `Drives the vehicle only when <b>no rule above</b> called a motor action this tick, e.g. <code>forward()</code> or <code>stop()</code>.` : `<code>when:</code> one condition, <code>do:</code> what to do. Or write plain <code>if</code> / <code>elif</code> / <code>else</code> code. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves.`) + '</span>';
     this.renderTop();
   },
   renderTop(){
@@ -573,7 +573,7 @@ const CodeMode = {
     t.classList.toggle('on', this.testing); t.innerHTML = `${icon(this.testing ? 'i-stop' : 'i-eye')}${this.testing ? 'Stop test' : 'Test'}`;
     r.classList.toggle('on', this.armed);
     st.className = 'csrunst ' + (this.testing ? 'test' : this.armed ? (this.rt ? 'live' : 'armed') : this.rtErr ? 'err' : '');
-    st.innerHTML = this.testing ? `<i></i>TEST · motors off` : this.armed ? (this.rt ? '<i></i>RUNNING on the robot' : '<i></i>ARMED · runs in the mission') : this.rtErr ? `${icon('i-warn')}Paused by an error` : 'Not running';
+    st.innerHTML = this.testing ? `<i></i>TEST · motors off` : this.armed ? (this.rt ? '<i></i>RUNNING on the vehicle' : '<i></i>ARMED · runs in the mission') : this.rtErr ? `${icon('i-warn')}Paused by an error` : 'Not running';
   },
   item(it, i){
     const id = it.id, code = it.type === 'code', name = code ? it.r.name : rbName(it.r), on = it.r.on !== false;
@@ -596,7 +596,7 @@ const CodeMode = {
   renderList(){
     const items = CodeStore.items(), on = items.filter(x => x.r.on !== false).length;
     $('#rCount').textContent = `${on + (this.mix() ? Rules.on().length : 0)} on`;
-    $('#csList').innerHTML = `<div class="csprio">${icon('i-arrowdown')}<span><b>Top rule wins.</b> Each tick every rule runs top to bottom; the first one that calls a motor action drives the robot.</span></div>`
+    $('#csList').innerHTML = `<div class="csprio">${icon('i-arrowdown')}<span><b>Top rule wins.</b> Each tick every rule runs top to bottom; the first one that calls a motor action drives the vehicle.</span></div>`
       + (items.length ? items.map((it, i) => this.item(it, i)).join('') : '<div class="gempty">No rules yet. Tap <b>New code rule</b>, or load a template above the editor.</div>')
       + `<div class="csdrop" data-drop="end"></div>` + this.pin('default');
     this.renderLive();
@@ -648,7 +648,7 @@ const CodeMode = {
     } else if (this.tab === 'syntax'){
       const ex = (t, d, c) => `<div class="cssyn"><b>${t}</b><p>${d}</p><pre>${c}</pre></div>`;
       h = `<p class="cshelp">Your code reads like an English sentence. Indent (4 spaces) the lines that belong to a rule.</p>`
-        + ex('1 · If … do', 'When the condition is true, the robot does the indented line.', `if see("cone"):
+        + ex('1 · If … do', 'When the condition is true, the vehicle does the indented line.', `if see("cone"):
     stop()`)
         + ex('2 · Otherwise if … / otherwise', '<code>elif</code> = otherwise if, <code>else</code> = otherwise. Only the first true one runs.', `if see("red light"):
     stop()
@@ -667,13 +667,13 @@ else:
     stop()
 elif gesture("Open hand"):
     forward(50)`)
-        + ex('7 · Notes', 'Anything after <code>#</code> is a note for you. The robot ignores it.', `# slow down near the school
+        + ex('7 · Notes', 'Anything after <code>#</code> is a note for you. The vehicle ignores it.', `# slow down near the school
 forward(30)   # 30% speed`)
-        + `<p class="cshelp">Top rule wins: rules run from top to bottom, and the first one that moves the motors drives the robot. There are no variables: functions like <code>count()</code> and <code>elapsed()</code> remember things for you.</p>`;
+        + `<p class="cshelp">Top rule wins: rules run from top to bottom, and the first one that moves the motors drives the vehicle. There are no variables: functions like <code>count()</code> and <code>elapsed()</code> remember things for you.</p>`;
     } else {
       const B = window.CognoScript.BUILTINS, groups = {};
       for (const [k, b] of Object.entries(B)) (groups[b.group] = groups[b.group] || []).push([k, b]);
-      h = `<p class="cshelp">Click a function to add it to your code. <i class="csb code">motor</i> = it moves the robot.</p>`
+      h = `<p class="cshelp">Click a function to add it to your code. <i class="csb code">motor</i> = it moves the vehicle.</p>`
         + Object.entries(groups).map(([g, l]) => `<details class="csref" ${g === 'Perception' || g === 'Move' ? 'open' : ''}><summary>${esc(g)}${['Stop', 'Move', 'Speed'].includes(g) ? ' <small class="hint">(top rule wins)</small>' : g === 'Zones' ? ' <small class="hint">(auto_zone, parking_mode and gesture_zone turn the keyboard OFF)</small>' : g === 'Gestures' ? ` <small class="hint">(laptop camera${CodeMode.gestures().length ? ` · yours: ${esc(CodeMode.gestures().join(', '))}` : ' · record gestures in Step 1'})</small>` : ''}</summary>${l.map(([k, b]) => `<div class="csfn"><button data-ins="${esc(b.sig)}" title="Insert">${esc(b.sig)}</button><span>${esc(b.doc)}${b.motor ? ' <i class="csb code">motor</i>' : ''}</span></div>`).join('')}</details>`).join('')
         + `<details class="csref"><summary>Sensors</summary>${Object.entries(CS_SENSORS).map(([k, s]) => `<div class="csfn"><button data-ins='sensor("${k}")'>sensor("${k}")</button><span>${esc(s.doc)}${s.coded() ? '' : ' · <i>not in Step 2 · Commands yet</i>'}</span></div>`).join('')}</details>`;
     }
@@ -763,7 +763,7 @@ forward(30)   # 30% speed`)
   /* leaving the Conditions page with unsaved cards */
   async askLeave(p){
     const n = Object.keys(this.drafts).filter(k => this.dirty(k)).length;
-    const ok = await modal({title:'Save your code?', text:`<b>${n} card${n > 1 ? 's have' : ' has'}</b> unsaved changes. The robot only uses saved cards.`, ok:'Save all', cancel:'Keep editing', extra:'<button class="btn btn--ghost" id="csLeaveNo" style="margin-top:.6rem">Leave without saving</button>', onOpen:m => { m.querySelector('#csLeaveNo').onclick = () => { this.leaveOk = true; m._close(false); Page.set(p); this.leaveOk = false; }; }});
+    const ok = await modal({title:'Save your code?', text:`<b>${n} card${n > 1 ? 's have' : ' has'}</b> unsaved changes. The vehicle only uses saved cards.`, ok:'Save all', cancel:'Keep editing', extra:'<button class="btn btn--ghost" id="csLeaveNo" style="margin-top:.6rem">Leave without saving</button>', onOpen:m => { m.querySelector('#csLeaveNo').onclick = () => { this.leaveOk = true; m._close(false); Page.set(p); this.leaveOk = false; }; }});
     if (ok){ this.saveAll(); Page.set(p); }
   }
 };

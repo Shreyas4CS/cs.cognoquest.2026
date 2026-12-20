@@ -9,7 +9,7 @@ const Shoot = {
   start(btn){
     if (S.gCollect) return;                                            // the Gesture switch is on: Record is for gestures (gesture.js)
     const c = Data.byId(selId); if (!c){ toast('Add or pick an object first', 'warn'); return; }
-    if (Source.kind === 'none'){ toast('Turn on a camera first: laptop or robot camera', 'warn'); return; }
+    if (Source.kind === 'none'){ toast('Turn on a camera first: laptop or vehicle camera', 'warn'); return; }
     if (Data.count(c.id) >= MAX_PICS){ toast(`${c.name} already has ${MAX_PICS} photos`, 'warn'); return; }
     this.on = true; this.n = 0; this.btn = btn || $('#capBtn'); this.btn?.classList.add('on');
     this.one(); this.t = setInterval(() => this.one(), 200); renderMode();
@@ -60,10 +60,10 @@ function renderSel(){
       <div class="capinfo grow"><b id="selCount">0</b><small id="selHint"></small><div class="meter"><i id="selMeter"></i></div></div>
       <button class="btn btn--sm btn--ghost" id="selClear">Clear photos</button></div>
     <details class="seldd" id="galDD" ${LS.get('dd.gal', false) ? 'open' : ''}><summary>${icon('i-img')}<span>Photos</span><b id="galN">0</b>${icon('i-chev')}</summary><div class="gallery" id="gallery"></div></details>
-    ${c.bg ? '<p class="hint selbg">Photos of things that are <b>not</b> objects: empty track, walls, the QR cards. This stops the robot from guessing.</p>' : `<details class="seldd" id="aiDD" ${LS.get('dd.ai', false) ? 'open' : ''}><summary>${icon('i-sparkle')}<span>AI options</span><small>${[c.gray ? 'ignore colour' : '', c.text ? 'read "' + esc(c.text) + '"' : ''].filter(Boolean).join(' · ') || 'colour, text'}</small>${icon('i-chev')}</summary><div class="aiopts">
+    ${c.bg ? '<p class="hint selbg">Photos of things that are <b>not</b> objects: empty track, walls, the QR cards. This stops the vehicle from guessing.</p>' : `<details class="seldd" id="aiDD" ${LS.get('dd.ai', false) ? 'open' : ''}><summary>${icon('i-sparkle')}<span>AI options</span><small>${[c.gray ? 'ignore colour' : '', c.text ? 'read "' + esc(c.text) + '"' : ''].filter(Boolean).join(' · ') || 'colour, text'}</small>${icon('i-chev')}</summary><div class="aiopts">
       <p class="hint">${icon('i-sparkle')}<span>Take photos in <b>2 or 3 different places</b> (table, floor, the track), so the AI learns the object, not what is behind it.</span></p>
       <div class="tgrow"><span><b>Ignore colour</b><small>Learn the shape only: a pink one and a yellow one count as the same.</small></span><button class="toggle ${c.gray ? 'on' : ''}" id="selGray" role="switch" aria-checked="${c.gray ? 'true' : 'false'}" aria-label="Ignore colour"></button></div>
-      <div class="txtopt"><label for="selText"><b>Read text</b><small>Is there a word on it, like HOSPITAL? Type it. The robot then also finds it by the word, in any colour.</small></label>
+      <div class="txtopt"><label for="selText"><b>Read text</b><small>Is there a word on it, like HOSPITAL? Type it. The vehicle then also finds it by the word, in any colour.</small></label>
         <div class="row"><input class="inp" id="selText" maxlength="24" placeholder="e.g. HOSPITAL" value="${esc(c.text || '')}" autocomplete="off" spellcheck="false"><button class="btn btn--sm" id="selFind" title="Look for a word in this object's photos">${icon('i-eye')}Find in photos</button></div></div>
     </div></details>`}`;
   $('#galDD').ontoggle = e => LS.set('dd.gal', e.target.open); const ai = $('#aiDD'); if (ai) ai.ontoggle = () => LS.set('dd.ai', ai.open);
@@ -155,7 +155,7 @@ function renderSend(){
   const M = Brain.model, on = !!Link.conn?.open, b = $('#sendBtn');
   if (!b || $('#sendCard').classList.contains('sending')) return;
   b.disabled = !M || Brain.running; b.innerHTML = icon('i-send') + (Brain.sent?.at === M?.at ? 'Send again' : 'Send');
-  $('#sendTxt').innerHTML = !M ? 'Train first, then send the model to the phone on the robot.' : Brain.sent?.at === M.at ? `<b style="color:var(--mint-d)">On the robot camera ✓</b> The phone shows live labels too.` : on ? 'The robot camera is connected. Send the model so it can label what it sees.' : 'Connect the robot camera (top bar), then send.';
+  $('#sendTxt').innerHTML = !M ? 'Train first, then send the model to the phone on the vehicle.' : Brain.sent?.at === M.at ? `<b style="color:var(--mint-d)">On the vehicle camera ✓</b> The phone shows live labels too.` : on ? 'The vehicle camera is connected. Send the model so it can label what it sees.' : 'Connect the vehicle camera (top bar), then send.';
 }
 let predT = 0;
 function renderPreds(){

@@ -1,7 +1,7 @@
 'use strict';
 /* Cogno AI-Vision Mission · video source, Wi-Fi link, robot camera phone */
 /* =====================================================================
-   VIDEO SOURCE on the laptop: its own camera, or the robot camera
+   VIDEO SOURCE on the laptop: its own camera, or the vehicle camera
    ===================================================================== */
 const vid = $('#mVideo');
 /* camera zoom, focus and Wi-Fi path helpers (used by the laptop and the phone) */
@@ -78,11 +78,11 @@ const Source = {
   /* camera on / off button: off stops the laptop camera, or hides the robot camera (the phone stays paired) */
   async power(){
     if (this.kind !== 'none'){
-      if (['search', 'run'].includes(Mission.state) && !(await modal({title:'Turn the camera off?', text:'The mission is running. The robot cannot see or scan QR cards while the camera is off.', ok:'Turn off', danger:true}))) return;
+      if (['search', 'run'].includes(Mission.state) && !(await modal({title:'Turn the camera off?', text:'The mission is running. The vehicle cannot see or scan QR cards while the camera is off.', ok:'Turn off', danger:true}))) return;
       this.off = true; if (Shoot.on) Shoot.stop(); Drive.stopAll();
       if (this.kind === 'laptop') this.stopLocal();
       if (this.kind === 'phone') Link.send({t:'camOff'});          // phone stops its camera but stays connected
-      this.show('none'); toast(this.remote ? 'Camera off · the robot camera is paused, still connected' : 'Camera off');
+      this.show('none'); toast(this.remote ? 'Camera off · the vehicle camera is paused, still connected' : 'Camera off');
     } else { this.off = false; this.want === 'phone' ? this.phone() : await this.laptop(); if (this.kind !== 'none') toast('Camera on', 'ok'); }
   },
   /* quietly off (switching tabs): the laptop camera stops, the robot camera pauses and stays paired */
@@ -104,12 +104,12 @@ const Source = {
   setRemote(stream){
     this.remote = stream; $('#modal')._pair && $('#modal')._close?.(true);
     if (!this.off && (this.want === 'phone' || this.kind === 'none')){ this.want = 'phone'; LS.set('src', 'phone'); this.stopLocal(); this.show('phone'); }
-    toast('Robot camera connected', 'ok'); renderSource(); renderPairStatus();
+    toast('Vehicle camera connected', 'ok'); renderSource(); renderPairStatus();
   },
   remoteLost(why){
     const was = !!this.remote; this.remote = null;
     if (this.kind === 'phone'){ if (Shoot.on) Shoot.stop(); this.show('none'); if (Drive.moving()) Drive.stopAll(); }
-    if (was) toast(why || 'Robot camera disconnected. It reconnects when the phone is back.', 'warn');
+    if (was) toast(why || 'Vehicle camera disconnected. It reconnects when the phone is back.', 'warn');
     renderSource(); renderPairStatus();
   }
 };
@@ -117,14 +117,14 @@ function renderSource(){
   const k = Source.kind, on = k !== 'none';
   $('#stEmpty').hidden = on;
   $('#emTitle').textContent = Source.off ? 'Camera is off' : 'Choose a camera';
-  $('#emSub').textContent = Source.off && Source.remote ? 'The robot camera is paused and still connected. Press the power button to turn it back on.' : Source.off ? 'Press the power button to turn it back on, or pick a camera.' : 'Use this laptop\'s camera, or the phone on the robot over Wi-Fi.'; $('#det').hidden = !on; $('#pFps').hidden = !on; $('#pLat').hidden = k !== 'phone';
+  $('#emSub').textContent = Source.off && Source.remote ? 'The vehicle camera is paused and still connected. Press the power button to turn it back on.' : Source.off ? 'Press the power button to turn it back on, or pick a camera.' : 'Use this laptop\'s camera, or the phone on the vehicle over Wi-Fi.'; $('#det').hidden = !on; $('#pFps').hidden = !on; $('#pLat').hidden = k !== 'phone';
   const res = on && vid.videoHeight ? ` · ${vid.videoHeight}p` : '';
-  $('#pSrc').innerHTML = icon(k === 'laptop' ? 'i-laptop' : k === 'phone' ? 'i-phone' : 'i-cam') + `<span>${k === 'phone' ? 'Robot camera' + res : k === 'laptop' ? 'Laptop camera' + res : 'No camera'}</span>`;
+  $('#pSrc').innerHTML = icon(k === 'laptop' ? 'i-laptop' : k === 'phone' ? 'i-phone' : 'i-cam') + `<span>${k === 'phone' ? 'Vehicle camera' + res : k === 'laptop' ? 'Laptop camera' + res : 'No camera'}</span>`;
   $$('#srcSeg button').forEach(b => b.classList.toggle('on', b.dataset.src === (on ? k : Source.want)));
   const ph = !!Source.remote;
   $('#camChip').classList.toggle('on', ph); $('#camChipDot').dataset.s = ph ? 'ok' : Link.state === 'bad' ? 'bad' : '';
   const paused = ph && Source.off;
-  $('#camChipTxt').textContent = paused ? 'Camera paused' : ph ? 'Camera live' : 'Robot camera';
+  $('#camChipTxt').textContent = paused ? 'Camera paused' : ph ? 'Camera live' : 'Vehicle camera';
   if (paused) $('#camChipDot').dataset.s = 'busy';
   $('[data-v="torch"]').disabled = k !== 'phone'; $('[data-v="torch"]').classList.toggle('on', !!Link.info?.torch);
   $('[data-v="switch"]').disabled = !on;
@@ -133,7 +133,7 @@ function renderSource(){
   const dz = on ? Source.dz() : 1;
   vid.style.transform = `scale(${(S.mirror ? -1 : 1)*(S.rot ? -1 : 1)*dz},${(S.flip ? -1 : 1)*(S.rot ? -1 : 1)*dz})`;
   const zo = $('#zoneOut'); if (zo) zo.textContent = fullScan() ? 'Full' : S.zone + '%'; if (zo) zo.title = isWide() ? 'Ultrawide is on: the AI checks the full height' : fullScan() ? 'Left + centre + right: the AI checks the whole picture' : '';
-  const wb = $('[data-v="wide"]'), wok = k === 'phone' && !!Link.info?.wideOk; wb.classList.toggle('dim', !wok); wb.classList.toggle('on', wok && !!Link.info?.wide); wb.title = !wok ? 'Ultrawide (0.5x): needs a robot phone with an ultrawide lens' : Link.info?.wide ? 'Ultrawide on · click for the normal lens' : 'Ultrawide lens on the robot phone (0.5x)';
+  const wb = $('[data-v="wide"]'), wok = k === 'phone' && !!Link.info?.wideOk; wb.classList.toggle('dim', !wok); wb.classList.toggle('on', wok && !!Link.info?.wide); wb.title = !wok ? 'Ultrawide (0.5x): needs a vehicle phone with an ultrawide lens' : Link.info?.wide ? 'Ultrawide on · click for the normal lens' : 'Ultrawide lens on the vehicle phone (0.5x)';
   $('#zoomTxt').textContent = (S.zoom || 1) + 'x'; $('[data-v="zoom"]').disabled = !on; $('[data-v="zoom"]').classList.toggle('on', (S.zoom || 1) > 1);
   const fb = $('[data-v="focus"]'); fb.disabled = !on; fb.classList.toggle('on', Source.focus === 'lock'); fb.title = Source.focus === 'lock' ? 'Focus locked · click for auto focus' : 'Auto focus · click to lock. Click the video to focus on a spot';
   const net = k === 'phone' ? Link.info?.net : null;
@@ -223,7 +223,7 @@ const Link = {
     c = (c || '').toUpperCase().replace(/[^A-Z]/g, '');
     if (c.length !== 4){ toast('The code must be exactly 4 letters (A to Z)', 'warn'); return false; }
     if (c === this.code) return true;
-    if (Source.remote && !confirm(`The robot camera is connected with code ${this.code}. Changing the code disconnects it. Continue?`)) return false;
+    if (Source.remote && !confirm(`The vehicle camera is connected with code ${this.code}. Changing the code disconnects it. Continue?`)) return false;
     clearTimeout(this.retryT); this.idTries = 0; this.custom = true; this.code = c;
     if (Source.remote || this.call) this.drop(`Pairing code changed to ${c}. Reconnect the phone with the new code.`);
     this.start(); return true;
@@ -240,14 +240,14 @@ const Link = {
   onData(d){
     if (!d || typeof d !== 'object') return;
     this.seen = performance.now();
-    if (d.t === 'bye'){ this.drop('Robot camera phone was switched off. Disconnected.'); return; }
+    if (d.t === 'bye'){ this.drop('Vehicle camera phone was switched off. Disconnected.'); return; }
     if (d.t === 'ping') this.send({t:'pong', ts:d.ts});
     else if (d.t === 'rtt'){ this.rtt = d.v; $('#pLat').textContent = Math.round(d.v) + ' ms'; }
     else if (d.t === 'info'){
       const was = this.info?.net; this.info = d;
       if (d.zoom && d.zoom !== S.zoom){ S.zoom = d.zoom; saveS(); }
-      if (d.focus && d.focus !== Source.focus){ Source.focus = d.focus; if (was !== undefined) toast(d.focus === 'lock' ? 'Robot camera focus locked' : 'Robot camera auto focus'); }
-      if (d.net && d.net !== was && d.net !== 'unknown') d.net === 'lan' ? toast(`Robot camera on the same Wi-Fi · ${d.q}p HD`, 'ok') : toast('The phone is NOT on the same Wi-Fi as this laptop. Video goes over the internet, so it is slower and lower quality. Join the same Wi-Fi.', 'bad');
+      if (d.focus && d.focus !== Source.focus){ Source.focus = d.focus; if (was !== undefined) toast(d.focus === 'lock' ? 'Vehicle camera focus locked' : 'Vehicle camera auto focus'); }
+      if (d.net && d.net !== was && d.net !== 'unknown') d.net === 'lan' ? toast(`Vehicle camera on the same Wi-Fi · ${d.q}p HD`, 'ok') : toast('The phone is NOT on the same Wi-Fi as this laptop. Video goes over the internet, so it is slower and lower quality. Join the same Wi-Fi.', 'bad');
       renderSource(); renderPairStatus();
     }
     else if (d.t === 'note') toast(d.text, 'warn');
@@ -255,15 +255,15 @@ const Link = {
   }
 };
 /* heartbeat: the phone pings every 2 s. If nothing arrives for 6 s, the phone is off or gone */
-setInterval(() => { if (Source.remote && performance.now() - (Link.seen || 0) > 6000) Link.drop('Robot camera phone stopped responding. Disconnected.'); }, 1500);
+setInterval(() => { if (Source.remote && performance.now() - (Link.seen || 0) > 6000) Link.drop('Vehicle camera phone stopped responding. Disconnected.'); }, 1500);
 function openPair(){
   if (!Link.peer) Link.start();
-  modal({title:'Connect the robot camera', ok:'', cancel:'Close', wide:true, text:'Connect the phone to the <b>same Wi-Fi</b> as this laptop. Video then goes straight over Wi-Fi in HD.', extra:`
+  modal({title:'Connect the vehicle camera', ok:'', cancel:'Close', wide:true, text:'Connect the phone to the <b>same Wi-Fi</b> as this laptop. Video then goes straight over Wi-Fi in HD.', extra:`
     <div class="pair"><div class="qrbox" id="pairQr"></div><div>
       <small class="hint">Pairing code</small><div class="paircode" id="pairCode">${Link.code}</div>
       <div class="row wrap" style="margin-top:.5rem"><span class="tag" id="peerTag"></span><button class="btn btn--sm" id="copyLink">${icon('i-copy')}Copy link</button><button class="btn btn--sm btn--ghost" id="editCodeBtn">${icon('i-edit')}Change code</button><button class="btn btn--sm btn--ghost" id="newCodeBtn">Random</button></div>
       <div class="codeedit" id="codeEdit" hidden><input class="inp" id="codeIn" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="New pairing code"><button class="btn btn--sm btn--dark" id="codeSet">Save</button><button class="btn btn--sm btn--ghost" id="codeCancel">Cancel</button></div>
-      <ol class="psteps"><li>Phone on the <b>same Wi-Fi</b> as this laptop</li><li>Scan this QR with the phone camera, <b>or</b> open this page on the phone → <b>I'm the robot camera</b> → <b>Scan laptop QR</b></li><li>Mount the phone on the robot, camera facing forward</li></ol><p class="hint" style="margin-top:.4rem">No QR reader? Type the code instead.</p>
+      <ol class="psteps"><li>Phone on the <b>same Wi-Fi</b> as this laptop</li><li>Scan this QR with the phone camera, <b>or</b> open this page on the phone → <b>I'm the vehicle camera</b> → <b>Scan laptop QR</b></li><li>Mount the phone on the vehicle, camera facing forward</li></ol><p class="hint" style="margin-top:.4rem">No QR reader? Type the code instead.</p>
     </div></div>
     <p class="hint" id="fileWarn" style="margin-top:.8rem;color:var(--sun-d)" ${location.protocol === 'file:' ? '' : 'hidden'}><b>Heads-up:</b> this page is opened as a local file, so the phone cannot open the QR link. Host it on an https:// site, or just type the code on the phone.</p>`,
     onOpen:m => { m._pair = true; renderPairStatus();
@@ -290,7 +290,7 @@ function renderPairStatus(msg){
 }
 
 /* =====================================================================
-   ROBOT CAMERA (phone side)
+   VEHICLE CAMERA (phone side)
    ===================================================================== */
 const Cam = {
   stream:null, facing:'environment', torch:false, qSel:LS.get('camQSel', 'auto'), q:'480', net:'unknown', zoom:1, zoomF:1, focus:'auto', wide:LS.get('camWide', false), wideHow:undefined, wideDev:null, wideMin:1, scanning:false, peer:null, conn:null, call:null, code:'', joined:false, retryT:0, pingT:0, wake:null, model:null, detT:0,

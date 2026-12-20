@@ -104,7 +104,7 @@ const Engine = {
     while (true){
       const t0 = performance.now();
       if (View.cur === 'app' && Source.kind !== 'none'){ try { this.step(); } catch (e) { console.warn(e); } }
-      const gz = typeof gestOn === 'function' && gestOn() && Page.cur === 'mission';   // a Gesture zone: the hand drives, the robot camera can look less often
+      const gz = typeof gestOn === 'function' && gestOn() && Page.cur === 'mission';   // a Gesture zone: the hand drives, the vehicle camera can look less often
       await sleep(Math.max(gz ? 40 : 10, (gz ? 170 : 85) - (performance.now() - t0)));
     }
   },
