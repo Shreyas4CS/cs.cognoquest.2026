@@ -1,0 +1,86 @@
+/* CognoQuest 3.0 theme: cream, orange and charcoal, plus motion. Loaded last, so it only recolours and animates (no layout). */
+:root{
+  --bg:#FFF8F1;--bg2:#FFEFDD;--ink:#1D1C26;--ink2:#3A3744;--muted:#6E6873;--faint:#A39BA0;--line:#F3E3D2;--line2:#FFF4E8;
+  --brand:#F7941D;--brand-d:#C94A06;--brand-s:#FFEFDD;--brand-m:#FFCF9C;
+  --grad:linear-gradient(115deg,#F28310 0%,#EB6410 55%,#E0500A 100%);
+  --grad-soft:linear-gradient(135deg,#FFF3E4 0%,#FFE2C2 55%,#F1EDFF 100%);
+  --sh1:0 1px 2px rgba(90,50,15,.05),0 6px 18px -10px rgba(120,65,15,.22);
+  --sh2:0 2px 4px rgba(90,50,15,.05),0 22px 50px -24px rgba(120,65,15,.42);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+::selection{background:#FFCF9C;color:var(--ink)}
+button:focus-visible,a:focus-visible{outline-color:#F28310}
+
+/* ---- background ---- */
+.bgfx{background:radial-gradient(900px 600px at 0% 0%,#FFE3C4 0,transparent 60%),radial-gradient(800px 600px at 100% 10%,#F1EDFF 0,transparent 60%),radial-gradient(700px 500px at 60% 100%,#FFEBD6 0,transparent 60%),var(--bg)}
+.bgfx::after{background-image:radial-gradient(rgba(201,74,6,.1) 1px,transparent 1px)}
+body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:46vw;height:46vw;left:-8vw;top:22vh;border-radius:50%;background:radial-gradient(circle,rgba(247,148,29,.24),transparent 65%);animation:thDrift 18s ease-in-out infinite alternate}
+@keyframes thDrift{to{transform:translate(60vw,-18vh) scale(1.2)}}
+
+/* ---- buttons ---- */
+.btn:hover,.ibtn:hover,.obj:hover{border-color:var(--brand-m)}
+.btn .i,.ibtn .i,.hchip .i{transition:transform .3s var(--ease)}
+.btn:hover .i,.ibtn:hover .i{transform:scale(1.14) rotate(-6deg)}
+.btn--brand{background:#E5620C;border-color:#E5620C;box-shadow:0 10px 22px -12px rgba(229,98,12,.9)}
+.btn--grad{box-shadow:0 14px 30px -14px rgba(232,89,12,.95)}
+.btn--dark:hover{background:#34323F;border-color:#34323F}
+.ibtn.on{background:var(--brand-s);border-color:var(--brand-m);color:var(--brand-d)}
+#hTeam{animation:gradMove 7s ease infinite,thGlow 2.8s ease-out infinite}
+@keyframes thGlow{0%{box-shadow:0 14px 30px -14px rgba(232,89,12,.95),0 0 0 0 rgba(247,148,29,.45)}70%,100%{box-shadow:0 14px 30px -14px rgba(232,89,12,.95),0 0 0 18px rgba(247,148,29,0)}}
+
+/* ---- home ---- */
+.lnav.scrolled{background:rgba(255,248,241,.86)}
+.lnav nav a{position:relative}
+.lnav nav a::after{content:"";position:absolute;left:.85rem;right:.85rem;bottom:.25rem;height:3px;border-radius:3px;background:var(--grad);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
+.lnav nav a:hover::after{transform:none}
+.scene .disc::before{border-color:rgba(232,89,12,.3)}
+.scene .disc::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(247,148,29,.5);animation:thRing 3.6s ease-out infinite}
+@keyframes thRing{from{transform:scale(.72);opacity:.9}to{transform:scale(1.1);opacity:0}}
+.marq{background:var(--ink);border-color:var(--ink)}
+.marq span{color:#fff}
+.marq:hover>div{animation-play-state:paused}
+.jcard::after,.kitem::after{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--grad);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease)}
+.kitem{position:relative;overflow:hidden}
+.jcard:hover::after,.kitem:hover::after{transform:none}
+.jcard:hover,.kitem:hover,.win:hover{border-color:var(--brand-m)}
+.jcard .jn{transition:transform .4s var(--ease)}
+.jcard:hover .jn{transform:scale(1.15) rotate(-6deg)}
+.kitem .ki,.win .wi{transition:transform .4s var(--ease)}
+.kitem:hover .ki,.win:hover .wi{transform:scale(1.12) rotate(8deg)}
+.pts div{transition:padding .25s var(--ease),background .25s}
+.pts div:hover{padding-left:.5rem;background:var(--line2)}
+.faq details[open] p{animation:rise .35s var(--ease)}
+.ctaband .btn{background:var(--ink);border-color:var(--ink);color:#fff}
+.ctaband>div::before{animation:floaty 7s ease-in-out infinite}
+
+/* ---- team app ---- */
+.ahead{background:rgba(255,248,241,.9)}
+.stp:hover .sn{transform:translateY(-2px) rotate(-5deg)}
+.stp.on .sn{animation:thPop .45s var(--ease)}
+@keyframes thPop{0%{transform:scale(.6)}60%{transform:scale(1.14)}}
+.side:not([hidden])>*{animation:thIn .45s var(--ease) backwards}
+.side:not([hidden])>:nth-child(2){animation-delay:.06s}
+.side:not([hidden])>:nth-child(3){animation-delay:.12s}
+.side:not([hidden])>:nth-child(n+4){animation-delay:.18s}
+@keyframes thIn{from{opacity:0;transform:translateY(14px)}}
+.panel{transition:border-color .25s,box-shadow .25s}
+.panel:hover{border-color:#F5D3AE}
+.panel .ph h2 .i{color:var(--brand-d)}
+.stage,.stage-empty{background-color:#15141C}
+.stage-empty{background:radial-gradient(circle at 30% 20%,#4A3420,#1D1C26 45%,#15141C 80%)}
+.stage-empty .ei{background:var(--grad);border-color:transparent;box-shadow:0 14px 34px -10px rgba(247,148,29,.8)}
+.nextcta .go{background:var(--grad);color:#fff}
+.nextcta.dim .go{background:var(--bg2);color:var(--ink)}
+.nextcta .go .i{transition:transform .3s var(--ease)}
+.nextcta:hover .go .i{transform:translateX(5px)}
+.inp:focus{border-color:#F28310;box-shadow:0 0 0 3px rgba(247,148,29,.2)}
+.cmdr{border-left-color:var(--brand);transition:transform .2s var(--ease),box-shadow .2s}
+.cmdr:hover{transform:translateX(3px);box-shadow:var(--sh1)}
+.capbtn:hover{transform:scale(1.06)}
+.toast::before{background:var(--brand)}
+.modal .scrim{background:rgba(29,28,38,.5)}
+
+/* ---- arena ---- */
+.lcard:hover{border-color:var(--brand-m);transform:translateY(-2px)}
+.lcard.sel{border-color:var(--brand);box-shadow:0 0 0 3px rgba(247,148,29,.2),var(--sh1)}
+.pod.p1 .pav{animation:floaty 4s ease-in-out infinite}
