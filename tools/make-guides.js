@@ -509,9 +509,321 @@ ${CARDS.map((c, i) => { const m = MOTOR.exec(c.src); return `<tr><td>${i + 1}</t
 <tr><td><code>"Cones: " count("cone")</code></td><td>Join with <code>+</code>: <code>"Cones: " + count("cone")</code>.</td></tr></table>
 </section>`);
 
+/* =====================================================================
+   GUIDE 3 · CognoScript for kids (orange · black · white, CognoSpace logo)
+   ===================================================================== */
+const LOGO = (fs.readFileSync(path.join(__dirname, '..', 'js', 'logo.js'), 'utf8').match(/"(data:image\/[^"]+)"/) || [])[1] || '';
+const FOOT = 'CognoQuest 3.0 · Designed and developed by CognoSpace';
+const KSTYLE = `
+@page{size:A4;margin:15mm 13mm 18mm;
+  @bottom-left{content:"${FOOT}";font-family:"Nunito",sans-serif;font-size:8.5pt;font-weight:700;color:#1D1C26}
+  @bottom-right{content:"Page " counter(page);font-family:"Nunito",sans-serif;font-size:8.5pt;font-weight:800;color:#E5620C}}
+*{box-sizing:border-box}
+body{font-family:"Nunito","Segoe UI",sans-serif;color:#1D1C26;font-size:11.2pt;line-height:1.5;margin:0}
+h1,h2,h3{font-family:"Baloo 2","Nunito",sans-serif;line-height:1.1;margin:0;letter-spacing:-.01em}
+h2{font-size:20pt;margin:0 0 .35em;display:flex;align-items:center;gap:.4em}
+h2 .no{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;background:#F7941D;color:#fff;font-size:.78em}
+h3{font-size:13.5pt;margin:.8em 0 .3em;color:#E5620C}
+p{margin:.35em 0}
+b{font-weight:800}
+.page{break-before:page}
+.ph{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #1D1C26;padding-bottom:2.5mm;margin-bottom:5mm}
+.ph img{height:9mm}
+.ph span{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:10pt;color:#fff;background:#1D1C26;border-radius:99px;padding:.15em .9em}
+.cover{height:258mm;display:flex;flex-direction:column;background:#1D1C26;color:#fff;border-radius:7mm;padding:12mm 12mm 10mm;position:relative;overflow:hidden}
+.cover .logo{background:#fff;border-radius:4mm;padding:3.5mm 5mm;align-self:flex-start}
+.cover .logo img{height:13mm;display:block}
+.cover .sun{position:absolute;right:-40mm;top:40mm;width:150mm;height:150mm;border-radius:50%;background:radial-gradient(circle,#F7941D 0 38%,rgba(247,148,29,.35) 39% 55%,rgba(247,148,29,.12) 56% 70%,transparent 71%)}
+.cover .bot{position:absolute;right:22mm;top:82mm;font-size:62pt}
+.cover h1{font-size:44pt;margin-top:auto;position:relative}
+.cover h1 b{color:#F7941D}
+.cover .lead{font-size:14pt;color:#E9E4DF;max-width:125mm;margin:.4em 0 1.2em;position:relative}
+.cover .chips{display:flex;flex-wrap:wrap;gap:2.5mm;position:relative}
+.cover .chips span{background:#fff;color:#1D1C26;font-weight:800;border-radius:99px;padding:.3em .9em;font-size:10pt}
+.cover .chips span:nth-child(odd){background:#F7941D;color:#fff}
+.cover .cfoot{margin-top:9mm;border-top:1px solid rgba(255,255,255,.2);padding-top:3mm;font-size:9.5pt;color:#C9C3BD;display:flex;justify-content:space-between;position:relative}
+.cover .cfoot b{color:#F7941D}
+pre.code{font-family:"JetBrains Mono",Consolas,monospace;font-size:10pt;line-height:1.6;background:#1D1C26;color:#fff;border-radius:3.5mm;padding:3mm 4mm;margin:.45em 0 .7em;white-space:pre-wrap;break-inside:avoid;border-left:5px solid #F7941D}
+pre.code .ln{display:inline-block;width:1.7em;color:#6E6873;user-select:none}
+pre.code.bad{border-left-color:#F0434F}
+.k{color:#FFB156;font-weight:700}.a{color:#FFD36E}.n{color:#FFD36E}.s{color:#8EE6B4}.c{color:#A39BA0;font-style:italic}.m{color:#FF8A3D;font-weight:700}.f{color:#fff;font-weight:700}.v{color:#fff}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;background:#FFF1E3;color:#C94A06;padding:.05em .35em;border-radius:1.2mm;font-weight:700}
+table{width:100%;border-collapse:collapse;margin:.4em 0 .8em;font-size:10.4pt}
+th{text-align:left;background:#1D1C26;color:#fff;font-weight:800;padding:2mm 2.6mm}
+td{padding:1.8mm 2.6mm;border-bottom:1.2px solid #F3E3D2;vertical-align:top}
+tr{break-inside:avoid}
+tr:nth-child(even) td{background:#FFF8F1}
+.box{border-radius:3.5mm;padding:3mm 4mm;margin:.6em 0;break-inside:avoid;border:2px solid #1D1C26;background:#fff}
+.box.o{background:#FFF1E3;border-color:#F7941D}
+.box.k{background:#1D1C26;color:#fff;border-color:#1D1C26}
+.box.k b{color:#F7941D}
+.box b.t{display:block;font-family:"Baloo 2",sans-serif;font-size:13pt;margin-bottom:.1em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3mm}
+.card{border:2px solid #F3E3D2;border-radius:4mm;padding:3mm 3.5mm;break-inside:avoid;margin:.5em 0;background:#fff}
+.card .hd{display:flex;align-items:center;gap:.5em;margin-bottom:.25em}
+.card .hd .e{font-size:16pt}
+.card .hd b{font-family:"Baloo 2",sans-serif;font-size:13pt}
+.lbl{display:inline-block;font-size:8pt;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:.1em .55em;border-radius:1.2mm;background:#1D1C26;color:#fff;margin-right:.3em}
+.lbl.o{background:#F7941D}
+.anat{display:grid;grid-template-columns:1.1fr 1fr;gap:4mm;align-items:center;break-inside:avoid}
+.anat ol{margin:0;padding-left:1.2em}.anat li{margin:.25em 0}
+.say{font-family:"Baloo 2",sans-serif;font-size:14pt;background:#fff;border:2.5px dashed #F7941D;border-radius:4mm;padding:2.5mm 4mm;text-align:center;margin:.5em 0;break-inside:avoid}
+.say b{color:#E5620C}
+.blank{display:inline-block;min-width:34mm;border-bottom:2px solid #1D1C26;height:1.1em;vertical-align:bottom}
+.write{border:2px dashed #A39BA0;border-radius:3mm;height:21mm;margin:.4em 0 .8em;position:relative}
+.write::before{content:"Write your code here";position:absolute;left:3mm;top:1.5mm;font-size:8pt;color:#A39BA0;font-weight:700}
+.small{font-size:9.4pt;color:#6E6873}
+.ans{font-size:9.6pt}
+`;
+const kpage = (title, body) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>${KSTYLE}</style></head><body>${body}</body></html>`;
+const ph = t => `<div class="ph"><img src="${LOGO}" alt="CognoSpace"><span>${esc(t)}</span></div>`;
+const fnRows = list => `<table><tr><th style="width:36%">Write this</th><th>What it means</th></tr>${list.map(([c, d]) => `<tr><td><code>${esc(c)}</code></td><td>${d}</td></tr>`).join('')}</table>`;
+
+const STORIES = [
+  ['🚦', 'The traffic light', 'A red light means STOP. The robot must wait while the red light is there.', 'WHEN I see the red signal, DO stop.', `when:
+    see("Red signal")
+do:
+    stop()`],
+  ['🛑', 'The stop sign', 'At a stop sign you stop for 3 seconds, then go. Only once per sign!', 'WHEN a NEW stop sign appears, DO stop for 3 seconds.', `when:
+    seen_new("Stop sign")
+do:
+    stop(3)
+    say("Stopping at the sign")`],
+  ['🏫', 'The school zone', 'Children are crossing. Drive slowly from the "School zone" board until the "School zone end" board.', 'IF I am between the two boards, drive at speed 30.', `if between("School zone", "School zone end"):
+    forward(30)`],
+  ['🔶', 'Count the cones', 'The road has cones. At the 3rd cone, beep twice and turn left.', 'WHEN a new cone appears AND it is cone number 3, DO beep and turn.', `when:
+    seen_new("cone") and count("cone") == 3
+do:
+    beep(2)
+    turn_left(90)`],
+  ['🏥', 'Quiet near the hospital', 'Near a hospital, be slow and quiet for 5 seconds after you pass the board.', 'WHEN the hospital was seen less than 5 seconds ago, DO drive slowly.', `when:
+    last_seen("Hospital") < 5
+do:
+    forward(20)`],
+  ['🅿️', 'Park and smile', 'At the parking board, stop and take ONE photo, the first time only.', 'WHEN I see parking for the first time ever, DO stop and take a photo.', `when:
+    seen_new("Parking") and count("Parking") == 1
+do:
+    stop(2)
+    take_photo()
+    play_sound("win")`],
+];
+
+const kids = kpage('CognoScript for Kids · CognoQuest 3.0', `
+<div class="cover">
+  <div class="logo"><img src="${LOGO}" alt="CognoSpace"></div>
+  <div class="sun"></div><div class="bot">🤖</div>
+  <h1>Talk to your robot with <b>CognoScript</b></h1>
+  <p class="lead">A fun guide for young coders. Learn how a rule works, what every word means, and write your own lines to make your robot stop, turn, honk and park!</p>
+  <div class="chips"><span>1 · How a rule looks</span><span>2 · The golden rules</span><span>3 · Robot's eyes</span><span>4 · Robot's moves</span><span>5 · Sounds &amp; fun</span><span>6 · Thinking words</span><span>7 · Story missions</span><span>8 · Your turn!</span><span>9 · Fix the bug</span><span>10 · Cheat card</span></div>
+  <div class="cfoot"><span><b>CognoQuest 3.0</b> · Rule builder → Code</span><span>Designed and developed by <b>CognoSpace</b></span></div>
+</div>
+
+<section class="page">${ph('1 · How a rule looks')}
+<h2><span class="no">1</span>Your robot follows rules</h2>
+<p>Your robot has a camera and a smart AI brain. The AI tells the robot what it sees: a red light, a stop sign, a cone… But the robot does not know what to <b>do</b>. <b>You</b> tell it, by writing <b>rules</b>.</p>
+<div class="say">A rule is like a sentence: <b>WHEN</b> something happens, <b>DO</b> something.</div>
+<div class="anat"><div>${code(`when:
+    see("Red signal")
+do:
+    stop()`, 'rule', 'k-anat')}</div>
+<ol><li><code>when:</code> starts the question. What should the robot look for?</li>
+<li><code>see("Red signal")</code> is the question: “Do I see a red signal?” The answer is <b>true</b> (yes) or <b>false</b> (no).</li>
+<li><code>do:</code> starts the actions.</li>
+<li><code>stop()</code> is the action. The robot does it only when the answer is yes.</li></ol></div>
+<div class="box k"><b class="t">10 times every second!</b>Your robot looks at the camera and reads <b>all</b> your rules, from the top to the bottom, about <b>10 times every second</b>. So you never need to say “keep checking”: it already does!</div>
+<h3>Who wins? The top rule!</h3>
+<p>If two rules both want to move the robot, the rule <b>higher up</b> in the list wins. Put the most important rule (like stopping at a red light) at the <b>top</b>. The <b>Default</b> card at the bottom says what to do when no rule is busy, for example <code>forward()</code>.</p>
+<div class="box o"><b class="t">Where do I write code?</b>Go to <b>Step 4 · Rule builder</b> and press <b>Code</b> at the top right. Press <b>New code rule</b>, type your rule, press <b>Save</b>, then <b>Test</b>. Test keeps the motors off, so it is safe to try anything!</div>
+</section>
+
+<section class="page">${ph('2 · The golden rules')}
+<h2><span class="no">2</span>The 6 golden rules of writing a line</h2>
+<p>Computers are very fussy readers. Follow these 6 rules and your code will always work.</p>
+<table><tr><th style="width:28%">Golden rule</th><th style="width:36%">✅ Right</th><th>❌ Wrong</th></tr>
+<tr><td><b>1 · Names go in "quotes"</b></td><td><code>see("Stop sign")</code></td><td><code>see(Stop sign)</code></td></tr>
+<tr><td><b>2 · Every action has ( )</b></td><td><code>forward()</code></td><td><code>forward</code></td></tr>
+<tr><td><b>3 · Numbers go inside ( )</b></td><td><code>stop(3)</code> = stop 3 seconds</td><td><code>stop 3</code></td></tr>
+<tr><td><b>4 · A colon : ends when / do / if</b></td><td><code>if see("cone"):</code></td><td><code>if see("cone")</code></td></tr>
+<tr><td><b>5 · Move inside lines right by 4 spaces</b></td><td>Press <b>Tab</b> once</td><td>Lines starting at the edge</td></tr>
+<tr><td><b>6 · One action per line</b></td><td>two lines: <code>beep(1)</code> then <code>stop(2)</code></td><td><code>beep(1) stop(2)</code></td></tr></table>
+<div class="grid2"><div><p><b>✅ This works</b></p>${code(`when:
+    see("Red signal")
+do:
+    beep(1)
+    stop(2)`, 'rule', 'k-gold')}</div>
+<div><p><b>❌ Can you find 3 mistakes?</b></p>${bad(`when
+    see(Red signal)
+do:
+stop`).replace('class="code"', 'class="code bad"')}<p class="small">Answer: no <code>:</code> after when · no quotes · <code>stop</code> has no <code>( )</code> and no 4 spaces.</p></div></div>
+<div class="box o"><b class="t">Good news</b>Big or small letters do not matter: <code>Forward()</code> works too. And <code>"Stop sign"</code>, <code>"stop sign"</code> and <code>"stop_sign"</code> are the same object. The editor also helps: type <code>see("</code> and it shows your objects!</div>
+<div class="box"><b class="t"># Notes for humans</b>Anything after a <code>#</code> is a note. The robot skips it. Use notes to explain your idea: <code># stop at every red light</code></div>
+</section>
+
+<section class="page">${ph("3 · The robot's eyes")}
+<h2><span class="no">3</span>The robot's eyes: asking questions</h2>
+<p>These words <b>ask</b> the robot about what the camera saw. You put them after <code>when:</code> or <code>if</code>. Use the names of objects <b>you</b> trained in Step 1.</p>
+${fnRows([
+  ['see("cone")', 'Do I see a cone <b>right now</b>? Yes the whole time it is there.'],
+  ['seen_new("cone")', 'Did a cone <b>just appear</b>? Yes only for one moment. Great for doing something <b>once</b>.'],
+  ['count("cone")', 'How many cones have I seen so far? 0, 1, 2, 3…'],
+  ['seen_ever("cone")', 'Have I <b>ever</b> seen a cone in this mission? Once yes, always yes.'],
+  ['last_seen("cone")', 'How many <b>seconds ago</b> did I last see a cone?'],
+  ['between("School zone", "School zone end")', 'Am I <b>inside</b> a zone? Yes after the first board, until the second one.'],
+  ['confidence("cone")', 'How <b>sure</b> is the AI? From 0 (not sure) to 1 (very sure).'],
+  ['timer()', 'How many seconds since the mission started?'],
+  ['sensor("front")', 'How far is the wall in front? (in cm, if your robot has a distance sensor)'],
+])}
+<div class="box k"><b class="t">see() or seen_new()?</b>Think of a doorbell. <b>see()</b> is like <i>holding</i> the button: it rings the whole time. <b>seen_new()</b> is like <i>one press</i>: ding, once! Use <b>see()</b> to stop <i>while</i> something is there. Use <b>seen_new()</b> to honk or turn <i>once</i>.</div>
+</section>
+
+<section class="page">${ph("4 · The robot's moves")}
+<h2><span class="no">4</span>The robot's moves: actions</h2>
+<p>Actions go under <code>do:</code> (or under an <code>if</code>). Numbers inside the brackets are a <b>speed</b> (15 to 100 %), <b>seconds</b> or <b>degrees</b>.</p>
+${fnRows([
+  ['forward()', 'Drive forward at your normal speed.'],
+  ['forward(40, 2)', 'Drive forward at speed <b>40</b> for <b>2 seconds</b>.'],
+  ['backward(30, 1)', 'Reverse at speed 30 for 1 second.'],
+  ['turn_left(90)', 'Spin left by 90 degrees (a quarter turn). <code>turn_right(90)</code> spins right.'],
+  ['u_turn()', 'Spin all the way round to face the other way.'],
+  ['stop()', 'Stop the motors (while the rule is true).'],
+  ['stop(3)', 'Stop and wait <b>3 seconds</b>.'],
+  ['stop_until("Green signal")', 'Wait until the AI sees the green signal.'],
+  ['speed(50)', 'Change your normal driving speed to 50 %.'],
+  ['wait(1)', 'Keep doing the last move for 1 more second.'],
+  ['victory_dance()', 'Wiggle and honk. For the finish line! 🏁'],
+])}
+<div class="grid3">
+<div class="card"><div class="hd"><span class="e">↩️</span><b>Turn 90</b></div><p class="small">90° = a quarter turn, like turning a corner.</p></div>
+<div class="card"><div class="hd"><span class="e">🔄</span><b>Turn 180</b></div><p class="small">180° = a half turn. Same as <code>u_turn()</code>.</p></div>
+<div class="card"><div class="hd"><span class="e">⏱️</span><b>Timed moves</b></div><p class="small">Moves with seconds run one after another, in order.</p></div></div>
+${code(`# a little dance, step by step
+when:
+    seen_new("Green signal")
+do:
+    forward(40, 1)
+    turn_left(90)
+    forward(40, 1)`, 'rule', 'k-seq')}
+</section>
+
+<section class="page">${ph('5 · Sounds & fun')}
+<h2><span class="no">5</span>Sounds, words and photos</h2>
+<p>These do not move the wheels. They make your robot talk, beep and show things. They never block a moving rule.</p>
+${fnRows([
+  ['beep(1)', 'Beep once. <code>beep(3)</code> beeps 3 times.'],
+  ['honk(2)', 'Sound the horn 2 times (up to 5).'],
+  ['say("Hello!")', 'The laptop <b>speaks</b> your sentence out loud.'],
+  ['show("STOP")', 'Show big words on the camera picture for 3 seconds.'],
+  ['play_sound("siren")', 'Play a sound: <code>"chime"</code>, <code>"siren"</code>, <code>"alarm"</code> or <code>"win"</code>.'],
+  ['take_photo()', 'Take a mission photo.'],
+  ['print("Hi " + count("cone"))', 'Write a message in the Console. <code>+</code> joins words and numbers.'],
+])}
+${code(`when:
+    seen_new("Hospital")
+do:
+    show("Hospital: be quiet")
+    say("Slowing down near the hospital")`, 'rule', 'k-fun')}
+<div class="box o"><b class="t">Try this</b>Make your robot say your team name when it sees the green signal: <code>say("Go Team Rocket!")</code></div>
+</section>
+
+<section class="page">${ph('6 · Thinking words')}
+<h2><span class="no">6</span>Thinking words: if, and, or, not</h2>
+<h3>Choosing with if / elif / else</h3>
+<div class="grid2"><div>${code(`if see("Red signal"):
+    stop()
+elif see("School zone"):
+    forward(30)
+else:
+    forward(50)`, 'rule', 'k-if')}</div>
+<div><p><b>if</b> = “if this is true…”<br><b>elif</b> = “or else, if this is true…”<br><b>else</b> = “if nothing above was true…”</p><p class="small">The robot checks from the top and does only the <b>first</b> one that is true.</p></div></div>
+<h3>Joining questions</h3>
+<table><tr><th style="width:22%">Word</th><th style="width:44%">Example</th><th>Means</th></tr>
+<tr><td><b>and</b></td><td><code>see("cone") and timer() &gt; 10</code></td><td><b>Both</b> must be true</td></tr>
+<tr><td><b>or</b></td><td><code>see("Turn left") or see("Turn right")</code></td><td>At least <b>one</b> is true</td></tr>
+<tr><td><b>not</b></td><td><code>not seen_ever("Parking")</code></td><td>The <b>opposite</b></td></tr></table>
+<h3>Comparing numbers</h3>
+<table><tr><th style="width:22%">Symbol</th><th style="width:44%">Say it</th><th>Example</th></tr>
+<tr><td><code>==</code></td><td>is equal to (two = signs!)</td><td><code>count("cone") == 3</code></td></tr>
+<tr><td><code>!=</code></td><td>is not equal to</td><td><code>count("cone") != 0</code></td></tr>
+<tr><td><code>&gt;</code> · <code>&lt;</code></td><td>bigger than · smaller than</td><td><code>last_seen("Hospital") &lt; 5</code></td></tr>
+<tr><td><code>&gt;=</code> · <code>&lt;=</code></td><td>bigger or equal · smaller or equal</td><td><code>timer() &gt;= 60</code></td></tr></table>
+<h3>Doing it again: repeat</h3>
+<div class="grid2"><div>${code(`if seen_new("Green signal"):
+    repeat 3:
+        beep(1)`, 'rule', 'k-rep')}</div><div><p><code>repeat 3:</code> does the lines under it <b>3 times</b> (up to 20). The lines under it move right by 4 more spaces.</p></div></div>
+</section>
+
+<section class="page">${ph('7 · Story missions')}
+<h2><span class="no">7</span>Story missions: from idea to code</h2>
+<p>Good coders first say the idea <b>in words</b>, then turn it into code. Read each story, then the idea, then the code.</p>
+<div class="grid2">${STORIES.map(([e, t, story, idea, src], i) => `<div class="card"><div class="hd"><span class="e">${e}</span><b>${i + 1} · ${t}</b></div><p class="small">${story}</p><p><span class="lbl o">Idea</span>${idea}</p>${code(src, 'rule', 'k-story' + i)}</div>`).join('')}</div>
+<div class="box k"><b class="t">Put them in order</b>Safety first! A good order is: <b>Traffic light</b> → <b>Stop sign</b> → <b>Count the cones</b> → <b>School zone</b> → <b>Hospital</b> → <b>Park</b>, and <code>forward()</code> in the <b>Default</b> card at the bottom.</div>
+</section>
+
+<section class="page">${ph('8 · Your turn!')}
+<h2><span class="no">8</span>Your turn: write the line!</h2>
+<h3>A · Fill in the blanks</h3>
+<ol>
+<li>Stop for 5 seconds at a new stop sign:<br><code>when:</code> <code>seen_new("Stop sign")</code> <code>do:</code> <code>stop(</code><span class="blank"></span><code>)</code></li>
+<li>Honk 3 times when a green signal appears:<br><code>when:</code> <code>seen_new("Green signal")</code> <code>do:</code> <span class="blank"></span></li>
+<li>Turn right at the “Turn right” board:<br><code>when:</code> <code>seen_new(</code><span class="blank"></span><code>)</code> <code>do:</code> <code>turn_right(90)</code></li>
+<li>Do something at the 2nd cone:<br><code>seen_new("cone") and count("cone")</code> <span class="blank"></span> <code>2</code></li>
+</ol>
+<h3>B · Write it yourself</h3>
+<p><b>Mission 1.</b> When the robot sees a new “Turn left” board, it should say “Turning left” and turn left by 90 degrees.</p><div class="write"></div>
+<p><b>Mission 2.</b> While the robot is between “School zone” and “School zone end”, it should drive at speed 25.</p><div class="write"></div>
+<p><b>Mission 3.</b> When something is closer than 15 cm in front (<code>sensor("front")</code>), reverse at speed 40 for 1 second.</p><div class="write"></div>
+<p><b>Mission 4 ⭐ Challenge.</b> After the 3rd stop sign, do a victory dance and play the “win” sound.</p><div class="write"></div>
+<div class="box ans"><b class="t">Answers (no peeking!)</b>
+A: 1 → <code>5</code> · 2 → <code>honk(3)</code> · 3 → <code>"Turn right"</code> · 4 → <code>==</code><br>
+B: 1 → <code>when: seen_new("Turn left")</code> <code>do: say("Turning left")</code>, <code>turn_left(90)</code> · 2 → <code>if between("School zone", "School zone end"):</code> <code>forward(25)</code> · 3 → <code>when: sensor("front") &lt; 15</code> <code>do: backward(40, 1)</code> · 4 → <code>when: seen_new("Stop sign") and count("Stop sign") == 3</code> <code>do: victory_dance()</code>, <code>play_sound("win")</code></div>
+</section>
+
+<section class="page">${ph('9 · Fix the bug')}
+<h2><span class="no">9</span>Bug hunt: fix the code</h2>
+<p>A <b>bug</b> is a mistake in code. The editor draws a <b>red wavy line</b> under it. Hover over it to read the message. Can you fix these?</p>
+<table><tr><th style="width:34%">🐞 Buggy</th><th style="width:34%">✅ Fixed</th><th>Why</th></tr>
+<tr><td><code>see(cone)</code></td><td><code>see("cone")</code></td><td>Names need quotes</td></tr>
+<tr><td><code>turn_left</code></td><td><code>turn_left()</code></td><td>Actions need brackets</td></tr>
+<tr><td><code>if see("cone")</code></td><td><code>if see("cone"):</code></td><td>The line needs a <code>:</code> at the end</td></tr>
+<tr><td><code>count("cone") = 3</code></td><td><code>count("cone") == 3</code></td><td>To compare, use <b>two</b> = signs</td></tr>
+<tr><td><code>"Cones: " count("cone")</code></td><td><code>"Cones: " + count("cone")</code></td><td>Join with <code>+</code></td></tr>
+<tr><td><code>cones = 0</code></td><td><code>count("cone")</code></td><td>No variables: the robot already counts for you</td></tr>
+<tr><td><code>stop(count("Red signal"))</code></td><td><code>stop(3)</code></td><td><code>stop()</code> takes seconds</td></tr>
+<tr><td><code>see("Red signl")</code></td><td><code>see("Red signal")</code></td><td>Spell the name like you trained it</td></tr></table>
+<div class="grid2"><div><p><b>🐞 Buggy</b></p>${bad(`if see("Stop sign")
+stop(3)`).replace('class="code"', 'class="code bad"')}</div><div><p><b>✅ Fixed</b></p>${code(`if see("Stop sign"):
+    stop(3)`, 'rule', 'k-fix')}</div></div>
+<div class="box o"><b class="t">The coder's loop</b><b>Write</b> → <b>Save</b> → <b>Check</b> → <b>Test</b> (motors off) → fix → <b>Run</b>. Press <b>Space</b> any time to stop the robot.</div>
+</section>
+
+<section class="page">${ph('10 · Cheat card')}
+<h2><span class="no">10</span>Cheat card: keep it next to your laptop</h2>
+<div class="grid2">
+<div class="box k"><b class="t">A rule</b>${code(`when:
+    see("cone")
+do:
+    stop(2)`, 'rule', 'k-c1')}<b class="t">Or an if</b>${code(`if see("cone"):
+    stop(2)
+else:
+    forward()`, 'rule', 'k-c2')}</div>
+<div><table><tr><th>Ask (eyes)</th></tr>
+<tr><td><code>see("x")</code> · <code>seen_new("x")</code></td></tr><tr><td><code>count("x")</code> · <code>seen_ever("x")</code></td></tr>
+<tr><td><code>last_seen("x")</code> · <code>between("a", "b")</code></td></tr><tr><td><code>timer()</code> · <code>sensor("front")</code></td></tr></table>
+<table><tr><th>Move</th></tr><tr><td><code>forward(speed, sec)</code> · <code>backward(speed, sec)</code></td></tr>
+<tr><td><code>turn_left(90)</code> · <code>turn_right(90)</code> · <code>u_turn()</code></td></tr><tr><td><code>stop()</code> · <code>stop(3)</code> · <code>speed(50)</code> · <code>wait(1)</code></td></tr></table>
+<table><tr><th>Fun</th></tr><tr><td><code>beep(1)</code> · <code>honk(2)</code> · <code>say("hi")</code> · <code>show("GO")</code></td></tr><tr><td><code>play_sound("win")</code> · <code>take_photo()</code> · <code>victory_dance()</code></td></tr></table></div></div>
+<table><tr><th style="width:25%">Think</th><th>Compare</th><th style="width:30%">Remember</th></tr>
+<tr><td><code>if</code> · <code>elif</code> · <code>else</code><br><code>and</code> · <code>or</code> · <code>not</code><br><code>repeat 3:</code></td><td><code>==</code> equal · <code>!=</code> not equal<br><code>&gt;</code> bigger · <code>&lt;</code> smaller<br><code>&gt;=</code> · <code>&lt;=</code></td><td>"quotes" for names · ( ) on every action · <code>:</code> at the end · 4 spaces inside · top rule wins</td></tr></table>
+<div class="say">You are the boss. The robot does exactly what <b>you</b> write. Have fun coding! 🚀</div>
+</section>`);
+
 /* ---------- write + print ---------- */
 if (problems.length) { console.error('Examples with errors:\n  ' + problems.join('\n  ')); process.exit(1); }
-const files = [['CognoScript-Guide', guide], ['CognoScript-10-Objects', vguide]];
+const only = process.argv[2];   // node tools/make-guides.js kids  → builds just the kids guide
+const files = [['CognoScript-Guide', guide], ['CognoScript-10-Objects', vguide], ['CognoScript-Kids-Guide', kids]].filter(([n]) => !only || n.toLowerCase().includes(only.toLowerCase()));
 const browsers = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'];
 const browser = browsers.find(b => fs.existsSync(b));
 for (const [name, html] of files) {

@@ -47,7 +47,7 @@
 .csub .csi{width:28px;height:28px}
 
 /* + buttons */
-.cadd{display:flex;align-items:center;justify-content:center;gap:.4rem;width:100%;margin-top:.45rem;padding:.6rem;border-radius:13px;border:1.5px dashed #C9BDF8;background:var(--violet-s);color:#5B3FD9;font-weight:800;font-size:.86rem;transition:.15s}
+.cadd{display:flex;align-items:center;justify-content:center;gap:.4rem;width:100%;margin-top:.45rem;padding:.6rem;border-radius:13px;border:1.5px dashed #FFCF9C;background:var(--violet-s);color:#C94A06;font-weight:800;font-size:.86rem;transition:.15s}
 .cadd:hover{background:#E4DCFF;border-style:solid}
 .cadd .i{width:18px;height:18px}
 .cadd.sm{width:auto;align-self:flex-start;padding:.38rem .7rem;font-size:.78rem;border-radius:10px;margin-top:0}
@@ -73,7 +73,7 @@
 .ritem.citem>.toggle,.ritem.citem>.ibtn{margin-top:.25rem}
 .ritem.citem.editing{border-color:var(--violet);box-shadow:0 0 0 3px var(--violet-s)}
 .citem p{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem}
-.pwhen{font-weight:800;font-size:.86rem;padding:.12rem .5rem;border-radius:8px;background:var(--violet-s);color:#4B2FC9}
+.pwhen{font-weight:800;font-size:.86rem;padding:.12rem .5rem;border-radius:8px;background:var(--violet-s);color:#C94A06}
 .pwhen::after{content:" →";color:var(--faint);font-weight:700}
 .pchip{--c:#999;display:inline-flex;align-items:center;gap:.25rem;font-size:.76rem;font-weight:800;padding:.15rem .45rem;border-radius:8px;background:color-mix(in srgb,var(--c) 11%,#fff);color:color-mix(in srgb,var(--c) 75%,#000)}
 .pchip .i{width:13px;height:13px}

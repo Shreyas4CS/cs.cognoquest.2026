@@ -15,7 +15,7 @@
 .tk{stroke:rgba(255,255,255,.45);stroke-width:1.4}
 .tk.M{stroke:#fff;stroke-width:2.4}
 .tk.hot{stroke:#FF6B75}
-.tn{fill:#E7ECFF;font-family:var(--f-m);font-size:11px;font-weight:700;text-anchor:middle}
+.tn{fill:#FFF1E3;font-family:var(--f-m);font-size:11px;font-weight:700;text-anchor:middle}
 .tn.hot{fill:#FF6B75}
 .gneedle{transform-origin:100px 100px;transform-box:view-box;transition:transform .4s cubic-bezier(.3,1.35,.5,1);filter:drop-shadow(0 0 3px rgba(245,130,31,.9))}
 .gcap{fill:#1B2347;stroke:#F5821F;stroke-width:2}
@@ -33,7 +33,7 @@
 .cgear span[data-g="S"]{color:#7CC4FF;border-color:rgba(124,196,255,.6)}
 .cgear span[data-g="A"]{color:#B9A6FF;border-color:rgba(185,166,255,.7)}
 .cgear small,.cluster .wbars{display:none}
-.cdir{font-family:var(--f-m);font-size:.7rem;font-weight:700;letter-spacing:.08em;color:#E7ECFF;overflow:hidden;text-overflow:ellipsis}
+.cdir{font-family:var(--f-m);font-size:.7rem;font-weight:700;letter-spacing:.08em;color:#FFF1E3;overflow:hidden;text-overflow:ellipsis}
 .cmode{font-size:.64rem;font-weight:800;letter-spacing:.08em;color:#FFBE2E}
 .cmode:empty{display:none}
 .cmode b{color:#FF6B75}

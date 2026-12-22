@@ -5,7 +5,7 @@
 .csmode button{display:inline-flex;align-items:center;gap:.35rem;padding:.42rem .8rem;border-radius:10px;font-weight:800;font-size:.84rem;color:var(--muted);transition:.18s}
 .csmode button .i{width:17px;height:17px}
 .csmode button.on{background:#fff;color:var(--ink);box-shadow:var(--sh1)}
-.csmode button[data-m="code"].on{background:#1F2540;color:#fff}
+.csmode button[data-m="code"].on{background:#1D1C26;color:#fff}
 .csmode button:disabled{opacity:.45;cursor:not-allowed}
 #pRules>.phead{gap:.8rem}
 
@@ -37,13 +37,13 @@
 .cshint{display:flex;gap:.45rem;align-items:flex-start;font-size:.8rem;color:var(--muted);padding:.55rem 1.15rem 0;line-height:1.45}
 .cshint .i{width:16px;height:16px;margin-top:2px;color:var(--violet)}
 .cshint kbd{font-size:.66rem}
-.cshint code,.csok code,.gempty code,.csb+code{font-family:var(--f-m);font-size:.92em;background:var(--violet-s);color:#4B2FC9;padding:.02rem .3rem;border-radius:6px}
-.cscm{margin:.6rem 1.15rem 0;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:#FBFCFF;min-height:220px}
+.cshint code,.csok code,.gempty code,.csb+code{font-family:var(--f-m);font-size:.92em;background:var(--violet-s);color:#C94A06;padding:.02rem .3rem;border-radius:6px}
+.cscm{margin:.6rem 1.15rem 0;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:#FFFDFA;min-height:220px}
 .cscm .cm-editor{height:clamp(220px,36vh,420px);font-size:14px}
 .cscm .cm-editor.cm-focused{outline:none}
 .cscm .cm-scroller{font-family:var(--f-m);line-height:1.6}
 .cscm .cm-gutters{background:#F3F5FB;border-right:1px solid var(--line);color:var(--faint)}
-.cscm .cm-activeLine{background:#F4F1FF}
+.cscm .cm-activeLine{background:#FFF1E3}
 .cscm .cm-activeLineGutter{background:#E9E3FF;color:var(--violet)}
 .cscm .cm-csran{background:#E7F8EF!important}
 .cscm .cm-csdrive{background:#C9F2DD!important;box-shadow:inset 4px 0 0 var(--mint)}
@@ -54,7 +54,7 @@
 .cscm .cm-completionDetail{font-style:normal;opacity:.6;margin-left:.6rem}
 .cscm .cm-tooltip.cm-completionInfo{max-width:300px;padding:.45rem .6rem;font-family:var(--f-b);font-size:12.5px;border-radius:10px}
 .cscm .cm-tooltip-lint{border-radius:10px;font-family:var(--f-b);font-size:13px}
-.csta{display:block;width:100%;height:clamp(220px,36vh,420px);border:0;resize:vertical;padding:.7rem .9rem;font-family:var(--f-m);font-size:14px;line-height:1.6;background:#FBFCFF;tab-size:4;white-space:pre;outline:none}
+.csta{display:block;width:100%;height:clamp(220px,36vh,420px);border:0;resize:vertical;padding:.7rem .9rem;font-family:var(--f-m);font-size:14px;line-height:1.6;background:#FFFDFA;tab-size:4;white-space:pre;outline:none}
 .csstat{padding:.55rem 1.15rem 1rem;display:flex;flex-direction:column;gap:.35rem}
 .csnow{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.5rem .7rem;border-radius:12px;background:var(--mint-s);color:#0A6B4D;font-size:.84rem}
 .csnow.test{background:#FFF5D6;color:#6E5100}
@@ -73,7 +73,7 @@
 .cstabs{display:flex;gap:3px;flex-wrap:wrap}
 .cstabs button{display:inline-flex;align-items:center;gap:.3rem;padding:.35rem .65rem;border-radius:10px;font-weight:800;font-size:.8rem;color:var(--muted)}
 .cstabs button .i{width:15px;height:15px}
-.cstabs button.on{background:var(--violet-s);color:#4B2FC9}
+.cstabs button.on{background:var(--violet-s);color:#C94A06}
 .cstools .ph .r{margin-left:auto}
 .cstoolsb{max-height:240px;overflow-y:auto;font-size:.82rem}
 .csl{display:flex;gap:.5rem;align-items:baseline;padding:.2rem 0;border-bottom:1px dashed var(--line2);font-family:var(--f-m);font-size:12.5px;line-height:1.45}
@@ -83,7 +83,7 @@
 .csl.warn{color:#8A6200}.csl.error{color:#C81E2B;font-weight:700}
 .csvars{width:100%;border-collapse:collapse}
 .csvars td{padding:.35rem .5rem;border-bottom:1px solid var(--line2)}
-.csvars td:first-child{font-family:var(--f-m);font-weight:700;color:#4B2FC9;width:40%}
+.csvars td:first-child{font-family:var(--f-m);font-weight:700;color:#C94A06;width:40%}
 .cstick{display:flex;flex-direction:column;gap:.3rem}
 .cstick>div{display:flex;gap:.5rem;align-items:center;padding:.35rem .5rem;border-radius:10px;border:1.5px solid var(--line2);color:var(--faint)}
 .cstick>div.fire{border-color:#B8EBD3;background:#F2FCF7;color:var(--ink2)}
@@ -91,7 +91,7 @@
 .cstick .i{width:15px;height:15px;vertical-align:-3px}
 .csref{border:1.5px solid var(--line2);border-radius:12px;padding:.35rem .6rem;margin-bottom:.4rem}
 .csref summary{cursor:pointer;font-weight:800;font-size:.84rem}
-.csref pre{font-family:var(--f-m);font-size:12px;line-height:1.5;background:#FBFCFF;border-radius:10px;padding:.5rem .7rem;margin-top:.4rem;overflow-x:auto}
+.csref pre{font-family:var(--f-m);font-size:12px;line-height:1.5;background:#FFFDFA;border-radius:10px;padding:.5rem .7rem;margin-top:.4rem;overflow-x:auto}
 .csfn{display:flex;gap:.6rem;align-items:baseline;padding:.25rem 0;border-top:1px dashed var(--line2)}
 .csfn:first-of-type{border-top:0}
 .csfn button{font-family:var(--f-m);font-size:12px;font-weight:700;color:#1D6FE0;background:var(--sky-s);border-radius:7px;padding:.05rem .4rem;white-space:nowrap;flex:none}
@@ -100,8 +100,8 @@
 
 /* ---------- badges ---------- */
 .csb{display:inline-flex;align-items:center;font-family:var(--f-b);font-style:normal;font-size:.64rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:.1rem .42rem;border-radius:6px;white-space:nowrap}
-.csb.code{background:#1F2540;color:#fff}
-.csb.rule{background:var(--violet-s);color:#5B3FD9}
+.csb.code{background:#1D1C26;color:#fff}
+.csb.rule{background:var(--violet-s);color:#C94A06}
 .csb.pin{background:var(--line2);color:var(--muted)}
 
 /* ---------- the cards list ---------- */
@@ -149,12 +149,12 @@
 .csfoot .ibtn{height:auto;min-height:40px}
 
 /* ---------- autonomous zone banner (Mission) ---------- */
-.cszoneban{position:fixed;top:calc(var(--hh) + 10px);left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:.6rem;padding:.6rem 1.1rem;border-radius:16px;background:#1F2540;color:#fff;box-shadow:0 10px 30px -10px rgba(20,27,52,.6),0 0 0 3px #7C5CFF;font-size:.88rem;animation:csBan 1.6s ease-in-out infinite}
+.cszoneban{position:fixed;top:calc(var(--hh) + 10px);left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:.6rem;padding:.6rem 1.1rem;border-radius:16px;background:#1D1C26;color:#fff;box-shadow:0 10px 30px -10px rgba(29,28,38,.6),0 0 0 3px #F7941D;font-size:.88rem;animation:csBan 1.6s ease-in-out infinite}
 .cszoneban b{font-family:var(--f-d);letter-spacing:.04em}
 .cszoneban span{opacity:.85}
 .cszoneban kbd{color:var(--ink)}
 .cszoneban .i{color:#C9BBFF}
-@keyframes csBan{50%{box-shadow:0 10px 30px -10px rgba(20,27,52,.6),0 0 0 6px rgba(124,92,255,.45)}}
+@keyframes csBan{50%{box-shadow:0 10px 30px -10px rgba(29,28,38,.6),0 0 0 6px rgba(124,92,255,.45)}}
 
 /* ---------- admin ---------- */
 .csadm{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.8rem}
@@ -166,14 +166,14 @@
 
 /* ---------- fit the Conditions page in Code mode: editor grows, tools stay visible, the column scrolls ---------- */
 @media (min-width:1000px) and (min-height:560px){
-  .agrid.nocam #pRules.code>.rmain{display:flex;flex-direction:column;gap:.8rem;overflow-y:auto;scrollbar-width:auto;scrollbar-color:#C9BDF8 transparent}
+  .agrid.nocam #pRules.code>.rmain{display:flex;flex-direction:column;gap:.8rem;overflow-y:auto;scrollbar-width:auto;scrollbar-color:#FFCF9C transparent}
   .agrid.nocam #pRules.code .csedit{flex:1 0 auto;min-height:360px;display:flex;flex-direction:column}
   .agrid.nocam #pRules.code .cscm{flex:1 1 auto;min-height:150px;display:flex;flex-direction:column}
   .agrid.nocam #pRules.code .cscm .cm-editor{flex:1 1 auto;height:auto;min-height:150px}
   .agrid.nocam #pRules.code .cscm .csta{flex:1 1 auto;height:auto;min-height:150px}
   .agrid.nocam #pRules.code .cstools{flex:0 0 auto;height:clamp(190px,30vh,340px)}
   .agrid.nocam #pRules.code .cstoolsb{flex:1 1 auto;max-height:none;min-height:0;overflow-y:auto}
-  .agrid.nocam #pRules.code .cslbody{scrollbar-width:auto;scrollbar-color:#C9BDF8 transparent}
+  .agrid.nocam #pRules.code .cslbody{scrollbar-width:auto;scrollbar-color:#FFCF9C transparent}
 }
 .csrterr{display:flex;gap:.45rem;align-items:flex-start;text-align:left;padding:.45rem .65rem;border-radius:10px;font-size:.82rem;line-height:1.4;background:#C81E2B;color:#fff}
 .csrterr .i{width:16px;height:16px;margin-top:1px}
@@ -232,4 +232,4 @@
 .cssyn{border:1px solid var(--line);border-radius:12px;padding:.6rem .75rem;margin-bottom:.55rem}
 .cssyn b{font-size:.86rem}
 .cssyn p{font-size:.78rem;color:var(--muted);margin:.15rem 0 .4rem;line-height:1.45}
-.cssyn pre{margin:0;background:#1F2540;color:#E6E9F5;border-radius:9px;padding:.5rem .7rem;font-family:var(--f-m);font-size:12px;line-height:1.5;overflow-x:auto}
+.cssyn pre{margin:0;background:#1D1C26;color:#E6E9F5;border-radius:9px;padding:.5rem .7rem;font-family:var(--f-m);font-size:12px;line-height:1.5;overflow-x:auto}

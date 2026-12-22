@@ -3,7 +3,10 @@
   --bg:#FFF8F1;--bg2:#FFEFDD;--ink:#1D1C26;--ink2:#3A3744;--muted:#6E6873;--faint:#A39BA0;--line:#F3E3D2;--line2:#FFF4E8;
   --brand:#F7941D;--brand-d:#C94A06;--brand-s:#FFEFDD;--brand-m:#FFCF9C;
   --grad:linear-gradient(115deg,#F28310 0%,#EB6410 55%,#E0500A 100%);
-  --grad-soft:linear-gradient(135deg,#FFF3E4 0%,#FFE2C2 55%,#F1EDFF 100%);
+  --grad-soft:linear-gradient(135deg,#FFF3E4 0%,#FFE2C2 55%,#FFFFFF 100%);
+  /* CognoSpace palette: orange + black + white. Violet/pink accents now follow the brand */
+  --violet:#E5620C;--violet-s:#FFF1E3;--pink:#1D1C26;--pink-s:#F4EFEA;
+  --paper:#fff;--black:#141318;
   --sh1:0 1px 2px rgba(90,50,15,.05),0 6px 18px -10px rgba(120,65,15,.22);
   --sh2:0 2px 4px rgba(90,50,15,.05),0 22px 50px -24px rgba(120,65,15,.42);
   --ease:cubic-bezier(.2,.8,.2,1);
@@ -12,7 +15,7 @@
 button:focus-visible,a:focus-visible{outline-color:#F28310}
 
 /* ---- background ---- */
-.bgfx{background:radial-gradient(900px 600px at 0% 0%,#FFE3C4 0,transparent 60%),radial-gradient(800px 600px at 100% 10%,#F1EDFF 0,transparent 60%),radial-gradient(700px 500px at 60% 100%,#FFEBD6 0,transparent 60%),var(--bg)}
+.bgfx{background:radial-gradient(900px 600px at 0% 0%,#FFE3C4 0,transparent 60%),radial-gradient(800px 600px at 100% 10%,#FFFFFF 0,transparent 60%),radial-gradient(700px 500px at 60% 100%,#FFEBD6 0,transparent 60%),var(--bg)}
 .bgfx::after{background-image:radial-gradient(rgba(201,74,6,.1) 1px,transparent 1px)}
 body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:46vw;height:46vw;left:-8vw;top:22vh;border-radius:50%;background:radial-gradient(circle,rgba(247,148,29,.24),transparent 65%);animation:thDrift 18s ease-in-out infinite alternate}
 @keyframes thDrift{to{transform:translate(60vw,-18vh) scale(1.2)}}
@@ -134,3 +137,11 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
 @media (max-width:480px){#hLaunch .i:last-child{display:none}}
 .cfby b{color:#fff}.cfby strong{color:#FFB156}
 @media (max-width:1640px){#camChip span:not(.dot){display:none}}
+
+/* ---- CognoSpace orange · black · white polish ---- */
+.kidsguide{background:var(--ink);border-color:var(--ink);color:#fff}
+.kidsguide:hover{background:#000;border-color:#000;color:#FFB156}
+.kidsguide .i{color:#F7941D}
+.phead .k{color:var(--brand-d)}
+.stp.on .sn{background:var(--ink);color:#fff;box-shadow:0 0 0 3px var(--brand)}
+.tag.violet{background:var(--ink);color:#fff}

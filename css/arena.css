@@ -8,7 +8,7 @@
 .aside small.cap.sub{margin-top:1rem;font-size:.62rem;color:rgba(255,255,255,.35)}
 
 /* ---------- the map ---------- */
-.amap{width:100%;height:auto;display:block;border-radius:22px;background:linear-gradient(160deg,#FBFAFF 0%,#F3F6FF 55%,#FFF7F0 100%);font-family:var(--f-b);user-select:none;-webkit-user-select:none;touch-action:none}
+.amap{width:100%;height:auto;display:block;border-radius:22px;background:linear-gradient(160deg,#FFFDFA 0%,#F3F6FF 55%,#FFF7F0 100%);font-family:var(--f-b);user-select:none;-webkit-user-select:none;touch-action:none}
 .amap .abg{stroke:rgba(124,92,255,.12);stroke-width:2}
 .aedge line{stroke-linecap:round;fill:none}
 .aedge .hit{stroke:transparent;stroke-width:30;cursor:pointer}
@@ -25,7 +25,7 @@
 .aedge.cur .flow{stroke-width:7;animation-duration:.8s}
 .aedge.done .base{opacity:.5}
 .aedge.done .flow{stroke-dasharray:none;animation:none}
-.aedge .chip{fill:#fff;stroke:var(--c);stroke-width:2;filter:drop-shadow(0 4px 8px rgba(20,27,52,.12))}
+.aedge .chip{fill:#fff;stroke:var(--c);stroke-width:2;filter:drop-shadow(0 4px 8px rgba(29,28,38,.12))}
 .aedge text{font-size:13px;font-weight:800;fill:var(--ink);text-anchor:middle;pointer-events:none}
 .aedge .chipg{cursor:pointer}
 .aedge.sel .chip{fill:var(--c)}
@@ -33,7 +33,7 @@
 
 .anode{cursor:pointer}
 .anode .ring{fill:var(--c);opacity:.12;transition:.2s}
-.anode .dot{fill:#fff;stroke:var(--c);stroke-width:5;filter:drop-shadow(0 6px 10px rgba(20,27,52,.18));transition:.2s}
+.anode .dot{fill:#fff;stroke:var(--c);stroke-width:5;filter:drop-shadow(0 6px 10px rgba(29,28,38,.18));transition:.2s}
 .anode .nm{font-family:var(--f-d);font-weight:800;font-size:19px;text-anchor:middle;fill:var(--ink);pointer-events:none}
 .anode .kd{font-size:11px;font-weight:800;letter-spacing:.1em;text-anchor:middle;fill:var(--c);pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:4px}
 .anode.k-start .dot,.anode.k-end .dot{fill:var(--c)}
@@ -52,7 +52,7 @@
 .acar{transition:transform .9s cubic-bezier(.3,.7,.3,1)}
 .acar .pulse{transform-box:fill-box;transform-origin:center;animation:arPulse 1.6s ease-in-out infinite}
 .acar > g{transition:transform .6s}
-.acar .body{fill:#FF4F87;stroke:#fff;stroke-width:3;filter:drop-shadow(0 6px 10px rgba(255,79,135,.5))}
+.acar .body{fill:#E5620C;stroke:#fff;stroke-width:3;filter:drop-shadow(0 6px 10px rgba(255,79,135,.5))}
 .acar .wh{fill:var(--ink)}
 .acar .nose{fill:#fff}
 
@@ -75,7 +75,7 @@
 .amacts{gap:.4rem;flex-wrap:wrap}
 .okc{color:#0A8A62}
 .badc{color:var(--red)}
-.newm{min-height:260px;border:2px dashed #D9D2FF;border-radius:var(--r);background:var(--grad-soft);display:grid;place-items:center;color:var(--violet);font-weight:800;transition:.2s}
+.newm{min-height:260px;border:2px dashed #FFCF9C;border-radius:var(--r);background:var(--grad-soft);display:grid;place-items:center;color:var(--violet);font-weight:800;transition:.2s}
 .newm span{display:inline-flex;align-items:center;gap:.5rem}
 .newm:hover{border-color:var(--violet);transform:translateY(-2px)}
 
@@ -191,7 +191,7 @@
 .rank.r3{background:#FFC08A;color:#6E3400}
 
 /* ---------- team: Mission page panel ---------- */
-#arenaPanel{padding:1rem;display:grid;gap:.8rem;background:linear-gradient(180deg,#fff,#FCFBFF);border:1px solid #E7E1FF}
+#arenaPanel{padding:1rem;display:grid;gap:.8rem;background:linear-gradient(180deg,#fff,#FFFDFA);border:1px solid #E7E1FF}
 #arenaPanel:empty{display:none}
 .arsign{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
 .arsign b{display:block;font-family:var(--f-d);font-size:1.05rem}
@@ -319,7 +319,7 @@
 .amap.edit .anode.sel .ring{animation:arPulse 1.4s ease-in-out infinite}
 .amap.edit .anode:hover .dot{stroke-width:7}
 /* quick menu that pops up on a line / point */
-.aqm{position:absolute;transform:translate(-50%,calc(-100% - 26px));z-index:3;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px -12px rgba(20,27,52,.35);padding:.45rem;animation:arFade .2s both;max-width:min(560px,96%)}
+.aqm{position:absolute;transform:translate(-50%,calc(-100% - 26px));z-index:3;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px -12px rgba(29,28,38,.35);padding:.45rem;animation:arFade .2s both;max-width:min(560px,96%)}
 .aqm::after{content:"";position:absolute;left:50%;bottom:-7px;width:14px;height:14px;background:#fff;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateX(-50%) rotate(45deg)}
 .aqm small{display:block;font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:.1rem .35rem .35rem}
 .aqm > div{display:flex;flex-wrap:wrap;gap:.3rem}
@@ -354,8 +354,8 @@
 #aLive:fullscreen .lfs-only{display:inline-grid}
 
 /* ---------- map, polished ---------- */
-.amap{background:radial-gradient(900px 420px at 15% 110%,rgba(16,192,138,.07),transparent 60%),radial-gradient(800px 400px at 100% 0%,rgba(124,92,255,.08),transparent 60%),linear-gradient(160deg,#FCFBFF,#F4F6FF 55%,#FFF8F1)}
-.amap .abgv{fill:none;stroke:rgba(20,27,52,.06);stroke-width:2}
+.amap{background:radial-gradient(900px 420px at 15% 110%,rgba(16,192,138,.07),transparent 60%),radial-gradient(800px 400px at 100% 0%,rgba(124,92,255,.08),transparent 60%),linear-gradient(160deg,#FFFDFA,#F4F6FF 55%,#FFF8F1)}
+.amap .abgv{fill:none;stroke:rgba(29,28,38,.06);stroke-width:2}
 .amap .acase{stroke:#DDE2F0;stroke-width:30;stroke-linecap:round;fill:none}
 .aedge .base{stroke-width:22;opacity:.16}
 .aedge .road{stroke:#fff;stroke-width:16;stroke-linecap:round;opacity:.95}
@@ -367,14 +367,14 @@
 .aedge.done .road{stroke:color-mix(in srgb,var(--c) 18%,#fff)}
 .aedge.cur .road{stroke:color-mix(in srgb,var(--c) 12%,#fff)}
 .aedge .arr{fill:none;stroke:var(--c);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.aedge .chip{stroke-width:2;filter:drop-shadow(0 6px 10px rgba(20,27,52,.14))}
+.aedge .chip{stroke-width:2;filter:drop-shadow(0 6px 10px rgba(29,28,38,.14))}
 .aedge .cdot{fill:color-mix(in srgb,var(--c) 15%,#fff)}
 .aedge .cico{color:var(--c);fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .aedge.sel .cdot{fill:rgba(255,255,255,.25)}
 .aedge.sel .cico{color:#fff}
 .anode .dot{stroke-width:6}
 .anode .nm{font-size:18px}
-.anode .tag rect{fill:#fff;stroke:var(--c);stroke-width:1.5;filter:drop-shadow(0 3px 6px rgba(20,27,52,.12))}
+.anode .tag rect{fill:#fff;stroke:var(--c);stroke-width:1.5;filter:drop-shadow(0 3px 6px rgba(29,28,38,.12))}
 .anode .tag text{font-size:11px;font-weight:800;letter-spacing:.04em;text-anchor:middle;fill:var(--ink)}
 .anode.k-start .tag rect,.anode.k-end .tag rect{fill:var(--c);stroke:none}
 .anode.k-start .tag text,.anode.k-end .tag text{fill:#fff}
@@ -382,7 +382,7 @@
 .anode .tag{pointer-events:none}
 .amap.mini .anode .tag{display:none}
 /* map hidden for teams after the admin's time */
-.armask{position:relative;display:grid;place-items:center;text-align:center;gap:.4rem;aspect-ratio:1000/560;border-radius:22px;background:repeating-linear-gradient(135deg,#F4F2FF 0 14px,#FBFAFF 14px 28px);border:1.5px dashed #D9D2FF;color:var(--muted);padding:1rem}
+.armask{position:relative;display:grid;place-items:center;text-align:center;gap:.4rem;aspect-ratio:1000/560;border-radius:22px;background:repeating-linear-gradient(135deg,#F4F2FF 0 14px,#FFFDFA 14px 28px);border:1.5px dashed #FFCF9C;color:var(--muted);padding:1rem}
 .armask .i{width:40px;height:40px;padding:9px;border-radius:14px;background:var(--violet);color:#fff}
 .armask b{font-family:var(--f-d);font-size:1.15rem;color:var(--ink)}
 .arpeek{display:flex;align-items:center;gap:.5rem;font-size:.8rem;font-weight:800;color:#B5610C;background:#FFF4E5;border:1px solid #FFE0B8;padding:.4rem .75rem;border-radius:99px;justify-self:start}
@@ -394,7 +394,7 @@
 
 /* compact line chips: icon + key number only (full text on hover) */
 .aedge .chipg text{font-size:11px}
-.aedge .chip{stroke-width:1.5;filter:drop-shadow(0 2px 5px rgba(20,27,52,.12))}
+.aedge .chip{stroke-width:1.5;filter:drop-shadow(0 2px 5px rgba(29,28,38,.12))}
 .aedge .chipg:hover .chip{fill:color-mix(in srgb,var(--c) 10%,#fff)}
 .aedge.sel .chipg:hover .chip{fill:var(--c)}
 
@@ -421,5 +421,5 @@
 /* Live: team name as the title + a name tag over its car */
 .ldteam{display:flex;align-items:center;gap:.7rem;min-width:0}
 .ldteam h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.acar .cname rect{fill:#141B34;opacity:.88}
+.acar .cname rect{fill:#1D1C26;opacity:.88}
 .acar .cname text{fill:#fff;font-size:12px;font-weight:800;text-anchor:middle}
