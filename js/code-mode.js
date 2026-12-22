@@ -301,7 +301,7 @@ const CodeMode = {
   reboot(){ if (this.rt){ this.rt = null; this.boot(); } },
   halt(){ this.cap = 100; if (this.holdStop){ this.holdStop = false; setTimeout(() => Drive.update()); } if (this.zoneLock?.src === 'code') this.zone(false, true); if (!this.rt && !this.sent) return; this.rt = null; this.last = null; if (!this.testing) this.sendStop(); this.sent = ''; this.renderLive(); },
   kill(why = 'Stopped'){
-    const was = this.rt || this.armed || this.testing; this.armed = false;   // the code arms itself again: it keeps watching for your conditions this.testing = false; this.zone(false, true); this.rt = null; this.last = null;
+    const was = this.rt || this.armed || this.testing; this.armed = false; this.stopped = true; this.testing = false; this.zone(false, true); this.rt = null; this.last = null;
     this.sendStop(); this.sent = '';
     if (was){ this.say('info', `${why} · script and motors stopped`); toast(`${why}: script and motors stopped`, 'warn'); }
     this.renderAll();
