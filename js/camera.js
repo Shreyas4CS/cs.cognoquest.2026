@@ -34,7 +34,13 @@ async function netType(pc){                             // 'lan' = same Wi-Fi (d
     return near(L) && near(Rm) ? 'lan' : 'internet';
   } catch { return 'unknown'; }
 }
-const NET_TXT = {lan:'Same Wi-Fi', internet:'Not on the same Wi-Fi', relay:'Not on the same Wi-Fi (relayed)', unknown:'Checking Wi-Fi…'};
+const NET_TXT = {lan:'Same Wi-Fi', internet:'Over the internet', relay:'Over the internet (relayed)', unknown:'Checking the network…'};
+/* STUN lets two devices on different networks find each other. TURN relays the video when a network blocks a direct link.
+   Set CQ_TURN in firebase-config.js to use your own relay; otherwise the free shared PeerJS relay is used. */
+const peerOpts = () => ({debug:1, config:{iceServers:[
+  {urls:['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478']},
+  ...(window.CQ_TURN ? [].concat(window.CQ_TURN) : [{urls:['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username:'peerjs', credential:'peerjsp'}])
+]}});
 const pairCodeFrom = s => { const m = /[#&?]cam=([A-Za-z]{4})/.exec(s || '') || /^\s*([A-Za-z]{4})\s*$/.exec(s || ''); return m ? m[1].toUpperCase() : null; };
 
 const Source = {
@@ -117,7 +123,7 @@ function renderSource(){
   const k = Source.kind, on = k !== 'none';
   $('#stEmpty').hidden = on;
   $('#emTitle').textContent = Source.off ? 'Camera is off' : 'Choose a camera';
-  $('#emSub').textContent = Source.off && Source.remote ? 'The vehicle camera is paused and still connected. Press the power button to turn it back on.' : Source.off ? 'Press the power button to turn it back on, or pick a camera.' : 'Use this laptop\'s camera, or the phone on the vehicle over Wi-Fi.'; $('#det').hidden = !on; $('#pFps').hidden = !on; $('#pLat').hidden = k !== 'phone';
+  $('#emSub').textContent = Source.off && Source.remote ? 'The vehicle camera is paused and still connected. Press the power button to turn it back on.' : Source.off ? 'Press the power button to turn it back on, or pick a camera.' : 'Use this laptop\'s camera, or the phone on the vehicle.'; $('#det').hidden = !on; $('#pFps').hidden = !on; $('#pLat').hidden = k !== 'phone';
   const res = on && vid.videoHeight ? ` · ${vid.videoHeight}p` : '';
   $('#pSrc').innerHTML = icon(k === 'laptop' ? 'i-laptop' : k === 'phone' ? 'i-phone' : 'i-cam') + `<span>${k === 'phone' ? 'Vehicle camera' + res : k === 'laptop' ? 'Laptop camera' + res : 'No camera'}</span>`;
   $$('#srcSeg button').forEach(b => b.classList.toggle('on', b.dataset.src === (on ? k : Source.want)));
@@ -137,7 +143,7 @@ function renderSource(){
   $('#zoomTxt').textContent = (S.zoom || 1) + 'x'; $('[data-v="zoom"]').disabled = !on; $('[data-v="zoom"]').classList.toggle('on', (S.zoom || 1) > 1);
   const fb = $('[data-v="focus"]'); fb.disabled = !on; fb.classList.toggle('on', Source.focus === 'lock'); fb.title = Source.focus === 'lock' ? 'Focus locked · click for auto focus' : 'Auto focus · click to lock. Click the video to focus on a spot';
   const net = k === 'phone' ? Link.info?.net : null;
-  if (net && net !== 'unknown'){ const n = $('#pSrc'); n.insertAdjacentHTML('beforeend', `<span class="nettag ${net === 'lan' ? 'ok' : 'bad'}">${icon(net === 'lan' ? 'i-wifi' : 'i-warn')}${net === 'lan' ? 'Same Wi-Fi' : 'Not same Wi-Fi'}</span>`); }
+  if (net && net !== 'unknown'){ const n = $('#pSrc'); n.insertAdjacentHTML('beforeend', `<span class="nettag ${net === 'lan' ? 'ok' : 'net'}">${icon('i-wifi')}${net === 'lan' ? 'Same Wi-Fi' : 'Internet'}</span>`); }
   if (Page.cur === 'mission' && Mission.state === 'idle') Mission.render();
 }
 vid.addEventListener('resize', renderSource);
@@ -193,7 +199,7 @@ const Link = {
     try { this.peer?.destroy(); } catch {}
     if (!window.Peer){ this.state = 'bad'; renderPairStatus('The Wi-Fi link library did not load. Check the internet connection.'); return; }
     this.state = 'busy'; renderPairStatus();
-    const p = this.peer = new Peer(PEER_PREFIX + this.code.toLowerCase(), {debug:1});
+    const p = this.peer = new Peer(PEER_PREFIX + this.code.toLowerCase(), peerOpts());
     p.on('open', () => { if (p === this.peer){ this.idTries = 0; this.state = 'ready'; renderPairStatus(); renderSource(); } });
     p.on('error', e => {
       if (p !== this.peer) return;
@@ -247,7 +253,7 @@ const Link = {
       const was = this.info?.net; this.info = d;
       if (d.zoom && d.zoom !== S.zoom){ S.zoom = d.zoom; saveS(); }
       if (d.focus && d.focus !== Source.focus){ Source.focus = d.focus; if (was !== undefined) toast(d.focus === 'lock' ? 'Vehicle camera focus locked' : 'Vehicle camera auto focus'); }
-      if (d.net && d.net !== was && d.net !== 'unknown') d.net === 'lan' ? toast(`Vehicle camera on the same Wi-Fi · ${d.q}p HD`, 'ok') : toast('The phone is NOT on the same Wi-Fi as this laptop. Video goes over the internet, so it is slower and lower quality. Join the same Wi-Fi.', 'bad');
+      if (d.net && d.net !== was && d.net !== 'unknown') d.net === 'lan' ? toast(`Vehicle camera on the same Wi-Fi · ${d.q}p HD`, 'ok') : toast(`Vehicle camera connected over the internet · ${d.q}p`, 'ok');
       renderSource(); renderPairStatus();
     }
     else if (d.t === 'note') toast(d.text, 'warn');
@@ -258,12 +264,12 @@ const Link = {
 setInterval(() => { if (Source.remote && performance.now() - (Link.seen || 0) > 6000) Link.drop('Vehicle camera phone stopped responding. Disconnected.'); }, 1500);
 function openPair(){
   if (!Link.peer) Link.start();
-  modal({title:'Connect the vehicle camera', ok:'', cancel:'Close', wide:true, text:'Connect the phone to the <b>same Wi-Fi</b> as this laptop. Video then goes straight over Wi-Fi in HD.', extra:`
+  modal({title:'Connect the vehicle camera', ok:'', cancel:'Close', wide:true, text:'The phone connects with this code from <b>any Wi-Fi or mobile data</b>. The same Wi-Fi as this laptop gives the sharpest, fastest video.', extra:`
     <div class="pair"><div class="qrbox" id="pairQr"></div><div>
       <small class="hint">Pairing code</small><div class="paircode" id="pairCode">${Link.code}</div>
       <div class="row wrap" style="margin-top:.5rem"><span class="tag" id="peerTag"></span><button class="btn btn--sm" id="copyLink">${icon('i-copy')}Copy link</button><button class="btn btn--sm btn--ghost" id="editCodeBtn">${icon('i-edit')}Change code</button><button class="btn btn--sm btn--ghost" id="newCodeBtn">Random</button></div>
       <div class="codeedit" id="codeEdit" hidden><input class="inp" id="codeIn" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="New pairing code"><button class="btn btn--sm btn--dark" id="codeSet">Save</button><button class="btn btn--sm btn--ghost" id="codeCancel">Cancel</button></div>
-      <ol class="psteps"><li>Phone on the <b>same Wi-Fi</b> as this laptop</li><li>Scan this QR with the phone camera, <b>or</b> open this page on the phone → <b>I'm the vehicle camera</b> → <b>Scan laptop QR</b></li><li>Mount the phone on the vehicle, camera facing forward</li></ol><p class="hint" style="margin-top:.4rem">No QR reader? Type the code instead.</p>
+      <ol class="psteps"><li><span>Turn on Wi-Fi or mobile data on the phone</span></li><li><span>Scan this QR with the phone camera, <b>or</b> open this page on the phone → <b>I'm the vehicle camera</b> → <b>Scan laptop QR</b></span></li><li><span>Mount the phone on the vehicle, camera facing forward</span></li></ol><p class="hint" style="margin-top:.4rem">No QR reader? Type the code instead.</p>
     </div></div>
     <p class="hint" id="fileWarn" style="margin-top:.8rem;color:var(--sun-d)" ${location.protocol === 'file:' ? '' : 'hidden'}><b>Heads-up:</b> this page is opened as a local file, so the phone cannot open the QR link. Host it on an https:// site, or just type the code on the phone.</p>`,
     onOpen:m => { m._pair = true; renderPairStatus();
@@ -323,7 +329,7 @@ const Cam = {
     if (!window.Peer){ camStatus('bad', 'Link library missing', 'Check the internet connection and reload'); return; }
     camStatus('busy', 'Connecting…', 'Looking for laptop ' + code);
     try { this.peer?.destroy(); } catch {}
-    const p = this.peer = new Peer({debug:1});
+    const p = this.peer = new Peer(peerOpts());
     p.on('open', () => { if (p === this.peer) this.connect(); });
     p.on('error', e => {
       if (p !== this.peer) return;
@@ -337,7 +343,8 @@ const Cam = {
     clearTimeout(this.retryT);
     if (!this.joined || this.asleep || !this.peer || this.peer.destroyed) return;
     const id = PEER_PREFIX + this.code.toLowerCase();
-    try { this.conn?.close(); } catch {} try { this.call?.close(); } catch {}
+    const oc = this.conn, ok = this.call; this.conn = this.call = null; this.linkUp = false;   // forget the old link first, so closing it does not start another retry
+    try { oc?.close(); } catch {} try { ok?.close(); } catch {}
     const conn = this.conn = this.peer.connect(id, {reliable:true});
     conn.on('open', () => { this.sendInfo(); this.startPing(); });
     conn.on('data', d => this.onCmd(d));
@@ -348,8 +355,9 @@ const Cam = {
     const pc = call.peerConnection;
     pc?.addEventListener('iceconnectionstatechange', () => {
       if (this.call !== call) return; const s = pc.iceConnectionState;
-      if (s === 'connected' || s === 'completed'){ if (this.paused) camStatus('busy', 'Camera paused', `Still connected to laptop ${this.code}`); else { this.okStatus(); $('#camLive').hidden = false; } setTimeout(() => this.checkNet(pc), 600); }
-      else if (s === 'failed' || s === 'disconnected') this.lost();
+      if (s === 'connected' || s === 'completed'){ this.linkUp = true; if (this.paused) camStatus('busy', 'Camera paused', `Still connected to laptop ${this.code}`); else { this.okStatus(); $('#camLive').hidden = false; } setTimeout(() => this.checkNet(pc), 600); }
+      else if (s === 'failed') this.lost();
+      else if (s === 'disconnected') setTimeout(() => { if (this.call === call && pc.iceConnectionState === 'disconnected') this.lost(); }, 3000);   // short internet hiccups heal by themselves
     });
   },
   /* which way the video goes: same Wi-Fi (direct, HD) or through the internet */
@@ -358,7 +366,6 @@ const Cam = {
     const changed = n !== this.net; this.net = n;
     if (changed && this.qSel === 'auto' && !this.paused && (n === 'lan' ? '720' : '480') !== this.q) await this.open();
     this.setBitrate(); this.sendInfo(); if (!this.paused) this.okStatus();
-    if (changed && n !== 'lan' && n !== 'unknown') toast('This phone is not on the same Wi-Fi as the laptop. Join the same Wi-Fi for HD video.', 'warn');
   },
   setBitrate(){
     const snd = this.call?.peerConnection?.getSenders?.().find(s => s.track?.kind === 'video'); if (!snd?.getParameters) return;
@@ -366,7 +373,7 @@ const Cam = {
     p.encodings[0].maxBitrate = this.net === 'lan' ? {480:1500000, 720:3500000, 1080:6000000}[this.q] : 900000;
     snd.setParameters(p).catch(() => {});
   },
-  okStatus(){ const lan = this.net === 'lan'; camStatus(lan || this.net === 'unknown' ? 'ok' : 'busy', lan ? `Same Wi-Fi · HD ${this.q}p` : this.net === 'unknown' ? 'Streaming to the laptop' : 'Not on the same Wi-Fi', lan ? `Laptop ${this.code} · keep this screen on` : this.net === 'unknown' ? `Laptop ${this.code} · ${this.q}p` : `Join the laptop's Wi-Fi for HD · now ${this.q}p`); },
+  okStatus(){ const lan = this.net === 'lan'; camStatus('ok', lan ? `Same Wi-Fi · HD ${this.q}p` : this.net === 'unknown' ? 'Streaming to the laptop' : `Over the internet · ${this.q}p`, this.net === 'unknown' ? `Laptop ${this.code} · ${this.q}p` : `Laptop ${this.code} · keep this screen on`); },
   note(t){ toast(t, 'warn'); this.conn?.open && this.conn.send({t:'note', text:t}); },
   /* does this phone have an ultrawide view? a separate "Ultra Wide" back lens, or a camera that zooms out below 1x */
   async detectWide(tr){
@@ -438,7 +445,7 @@ const Cam = {
     this.keepAwake();
     if (!this.peer || this.peer.destroyed) this.join(this.code); else this.connect();
   },
-  lost(){ if (this.asleep) return; $('#camLive').hidden = true; clearInterval(this.pingT); if (this.joined){ camStatus('busy', 'Reconnecting…', 'Connection to the laptop dropped'); this.retry(); } },
+  lost(){ if (this.asleep) return; $('#camLive').hidden = true; clearInterval(this.pingT); if (this.joined){ this.linkUp ? camStatus('busy', 'Reconnecting…', 'Connection to the laptop dropped') : camStatus('busy', 'Could not connect yet', 'Retrying… If this goes on, try another network or the same Wi-Fi'); this.retry(); } },
   retry(){ clearTimeout(this.retryT); this.retryT = setTimeout(() => this.connect(), 2500); },
   startPing(){ clearInterval(this.pingT); this.pingT = setInterval(() => { if (this.conn?.open) this.conn.send({t:'ping', ts:performance.now()}); }, 2000); },
   onCmd(d){

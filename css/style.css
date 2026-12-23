@@ -861,7 +861,7 @@ details.more[open]>summary .i{transform:rotate(180deg)}
 .ibtn.zoomb b{font-size:.78rem}
 .nettag{display:inline-flex;align-items:center;gap:.25rem;margin-left:.4rem;padding:.05rem .45rem;border-radius:999px;font-size:.68rem;font-weight:800}
 .nettag .i{width:12px;height:12px}
-.nettag.ok{background:rgba(16,192,138,.9);color:#fff}.nettag.bad{background:rgba(240,68,82,.92);color:#fff}
+.nettag.ok{background:rgba(16,192,138,.9);color:#fff}.nettag.net{background:var(--sky-d);color:#fff}
 .focusring{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:2px solid #FFD23F;border-radius:12px;pointer-events:none;z-index:6;animation:focusR .9s ease-out forwards}
 @keyframes focusR{0%{transform:scale(1.5);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0}}
 .wifireq{display:flex;gap:.55rem;align-items:flex-start;text-align:left;padding:.65rem .75rem;border-radius:14px;background:var(--sky-s);border:1.5px solid #B5DCFF;font-size:.86rem;color:var(--ink);line-height:1.45}

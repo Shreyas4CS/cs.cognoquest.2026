@@ -56,6 +56,15 @@ window.CQ_FIREBASE = {
   messagingSenderId: "958557024860",
   appId: "1:958557024860:web:e3531027ff88f00a7a6c99"
 };
+/* VIDEO RELAY (TURN), used when the phone and laptop are on different networks and a direct link is blocked
+   (common on mobile data and school / office Wi-Fi).
+   null = the free shared PeerJS relay: fine for testing, no guarantee on the event day.
+   For a reliable event, get a TURN server (for example metered.ca) and write its details here.
+   These details are visible to anyone who opens the site, so set a usage limit with the provider. */
+window.CQ_TURN = null;
+/* example:
+window.CQ_TURN = { urls: ['turn:your-server:80', 'turns:your-server:443?transport=tcp'], username: '…', credential: '…' };
+*/
 /* example:
 window.CQ_FIREBASE = {
   apiKey: "AIza…",
