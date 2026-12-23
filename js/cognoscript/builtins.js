@@ -50,6 +50,8 @@
         if (!ea || ea.lastSeen === null) return false;
         return !eb || eb.lastSeen === null || eb.lastSeen < ea.lastSeen;
       } },
+    seen_first: { min: 1, max: 1, group: 'Perception', label: true, sig: 'seen_first("label")', doc: 'true only the very first time the object appears this mission (never again after that), so the rule runs once',
+      fn: (rt, [l], line) => { const e = rt.track.get(normLabel(str(l, 'seen_first', line))); return !!e && e.edge && e.count === 1; } },
     seen_ever: { min: 1, max: 1, group: 'Perception', label: true, sig: 'seen_ever("label")', doc: 'true once the object has been seen at least once this mission',
       fn: (rt, [l], line) => { const e = rt.track.get(normLabel(str(l, 'seen_ever', line))); return !!e && e.lastSeen !== null; } },
     top: { min: 0, max: 0, group: 'Perception', sig: 'top()', doc: 'the name of what the AI sees most right now ("" if nothing)',

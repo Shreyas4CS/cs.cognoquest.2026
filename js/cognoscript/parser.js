@@ -134,15 +134,7 @@
       if (tk.t === 'NAME') {
         next();
         const fn = canon(tk.v);
-        if (!is('OP', '(') && fn !== tk.v && BUILTINS[fn] && BUILTINS[fn].min === 0) return { type: 'Call', name: fn, args: [], line: tk.line, col: tk.col, nameEnd: tk.end, end: tk.end };
-        /* no brackets:  forward 30, 2   ·   if seen_new "stand"   ·   stop 5 */
-        if (!is('OP', '(') && BUILTINS[fn] && BUILTINS[fn].max > 0 && (['NUM', 'STR', 'NAME'].includes(peek().t) || (is('OP', '-') && peek(1).t === 'NUM'))) {
-          const args = [add()];
-          while (args.length < BUILTINS[fn].max && is('OP', ',')) { next(); args.push(add()); }
-          const l = args[args.length - 1];
-          return { type: 'Call', name: fn, args, line: tk.line, col: tk.col, nameEnd: tk.end, end: l.end || tk.end };
-        }
-        if (!is('OP', '(') && BUILTINS[fn] && BUILTINS[fn].min === 0) return { type: 'Call', name: fn, args: [], line: tk.line, col: tk.col, nameEnd: tk.end, end: tk.end };   // stop  →  stop()
+        if (!is('OP', '(') && BUILTINS[fn]) fail(`write ${fn}(${BUILTINS[fn].min ? '...' : ''}) with brackets, e.g. ${BUILTINS[fn].sig}`, tk);   // brackets are a must
         if (is('OP', '(')) {
           next(); const args = [];
           if (!is('OP', ')')) {
@@ -226,7 +218,7 @@
     const labelSet = new Set(labels.map(normLabel)), fnNames = Object.keys(BUILTINS);
     const add = (n, msg, sev = 'error', col, end, fix) => diags.push({ line: n.line, col: col || n.col || 1, endCol: end || n.end || (n.col || 1) + 1, msg, sev, ...(fix ? { fix } : {}) });
     const inSetup = mode === 'setup' || mode === 'script', noVars = !!opts.noVars;
-    const NOVAR = 'CognoScript has no variables: use a function instead, e.g. count("cone") == 3 to count, between("School zone", "School zone end") for a zone, last_seen("Hospital") < 10 for "recently".';
+    const NOVAR = 'CognoScript has no variables: use a function instead, e.g. seen_first("stop sign") to do something only once, seen_ever("C") for "already passed C", count("cone") == 3 to count, between("School zone", "School zone end") for a zone, last_seen("Hospital") < 10 for "recently".';
     const declared = new Set(vars);
     const visitE = (e, where) => walkE(e, n => {
       if (n.type === 'Name') {
