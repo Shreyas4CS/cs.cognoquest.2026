@@ -8,13 +8,38 @@ const Sizer = {
     const h = p.id || (p.querySelector('.ph h2')?.textContent || '').trim();
     return h ? `sz:${page}:${h}` : '';
   },
+  /* the list / gallery inside the card that scrolls: it grows or shrinks with the card */
+  inner(p){
+    let best = null, bh = 0;
+    p.querySelectorAll('*').forEach(el => {
+      if (!el.offsetParent || el.closest('.psz')) return;
+      const cs = getComputedStyle(el);
+      if (!/(auto|scroll)/.test(cs.overflowY) || (cs.maxHeight === 'none' && !el.dataset.szIn)) return;
+      if (el.parentElement.closest('[data-sz-in]') && !el.dataset.szIn) return;
+      const hh = el.getBoundingClientRect().height; if (hh > bh){ bh = hh; best = el; }
+    });
+    return best;
+  },
   set(p, h){
-    if (h){ h = Math.max(this.MIN, Math.round(h)); Object.assign(p.style, {height:h + 'px', maxHeight:'none', flex:'none', overflow:'auto'}); p.classList.add('sized'); }
-    else { ['height', 'maxHeight', 'flex', 'overflow'].forEach(k => p.style[k] = ''); p.classList.remove('sized'); }
+    const q = p.querySelector('[data-sz-in]') || this.inner(p);
+    if (q){ q.style.maxHeight = ''; q.style.height = ''; }
+    ['height', 'maxHeight', 'flex', 'overflow'].forEach(k => p.style[k] = ''); p.classList.remove('sized');
+    if (h){
+      h = Math.max(this.MIN, Math.round(h));
+      if (q){                                                          // grow / shrink the inner list so the card has no empty space
+        q.dataset.szIn = '1';
+        const extra = h - p.getBoundingClientRect().height, qh = Math.max(60, q.getBoundingClientRect().height + extra);
+        q.style.maxHeight = qh + 'px'; q.style.height = qh + 'px';
+      }
+      Object.assign(p.style, {height:h + 'px', maxHeight:'none', flex:'none', overflow:'auto'}); p.classList.add('sized');
+    } else if (q) delete q.dataset.szIn;
     const k = this.key(p); if (k){ if (h) LS.set(k, h); else LS.del(k); }
   },
   add(p){
-    if (p.querySelector(':scope > .psz') || p.closest('.modal')) return;
+    if (p.querySelector(':scope > .psz') || p.closest('.modal')){
+      if (p.classList.contains('sized') && !p.querySelector('[data-sz-in]') && this.inner(p)) this.set(p, parseFloat(p.style.height));   // its list appeared later
+      return;
+    }
     const bar = document.createElement('div');
     bar.className = 'psz';
     bar.title = 'Set how tall this card is: ▲ shorter · ▼ taller · drag the middle · double-click = normal';
