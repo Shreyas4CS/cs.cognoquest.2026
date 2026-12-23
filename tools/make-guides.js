@@ -513,7 +513,7 @@ ${CARDS.map((c, i) => { const m = MOTOR.exec(c.src); return `<tr><td>${i + 1}</t
    GUIDE 3 · CognoScript for kids (orange · black · white, CognoSpace logo)
    ===================================================================== */
 const LOGO = (fs.readFileSync(path.join(__dirname, '..', 'js', 'logo.js'), 'utf8').match(/"(data:image\/[^"]+)"/) || [])[1] || '';
-const FOOT = 'CognoQuest 3.0 · Designed and developed by CognoSpace';
+const FOOT = 'CognoQuest 3.0 · Designed and developed by R&D, CognoSpace · www.cognospace.in';
 const KSTYLE = `
 @page{size:A4;margin:15mm 15mm 17mm;
   @bottom-left{content:"${FOOT}";font-family:"Nunito",sans-serif;font-size:8.5pt;font-weight:700;color:#A39BA0}
@@ -571,9 +571,36 @@ code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em;background:
 .ans{margin-top:6mm;font-size:10pt;color:#6E6873;border-top:1.5px solid #F3E3D2;padding-top:3mm}
 .ans code{white-space:normal}
 .big{text-align:center;font-family:"Baloo 2",sans-serif;font-size:20pt;margin-top:8mm}
+/* ---- same look as the website (fonts, colours, cards, code editor) ---- */
+body{font-family:"Plus Jakarta Sans","Segoe UI",sans-serif;font-size:12pt;line-height:1.6}
+h1,h2,h3,.say,.big,.ok,.no,.ph span,.words th,.steps li::before{font-family:"Bricolage Grotesque","Plus Jakarta Sans",sans-serif;letter-spacing:-.01em}
+h2{font-size:24pt;margin-bottom:.3em}
+.ph{padding-bottom:3mm;border-bottom:1.5px solid #F6DEC3}
+.ph span{background:none;padding:0;font-size:10pt;letter-spacing:.08em;text-transform:uppercase;color:#C94A06}
+.intro{font-size:12.5pt}
+.card{border:1px solid #F6DEC3;border-top:4px solid #F7941D;background:#FFF8F1;border-radius:4mm;box-shadow:0 3mm 6mm -5mm rgba(201,74,6,.35)}
+.tip{border:1px solid #F6DEC3;border-left:4px solid #F7941D}
+.say{background:linear-gradient(115deg,#FFF1E2,#FFE4CC);border:1px solid #F6DEC3}
+.words{border:1px solid #F6DEC3;border-radius:4mm;border-collapse:separate;border-spacing:0;overflow:hidden}
+.words th{background:#FFF1E2;color:#C94A06;padding:2.2mm 3mm;border-bottom:1px solid #F6DEC3}
+.words td{padding:2.6mm 3mm;border-bottom:1px solid #F8EADB}
+.words tr:nth-child(odd) td{background:#FFFCF8}
+pre.code{position:relative;background:linear-gradient(90deg,#FFF1E2 0 11mm,#FFFDF8 11mm);color:#1F2540;border:1.5px solid #F6DEC3;border-radius:4mm;padding:9.5mm 5mm 3.5mm 3mm;box-shadow:0 3mm 6mm -5mm rgba(201,74,6,.3);font-size:11pt}
+pre.code::before{content:'●  ●  ●     Text code';position:absolute;left:0;right:0;top:0;height:6.5mm;line-height:6.5mm;padding-left:3mm;font:700 7.5pt "Plus Jakarta Sans",sans-serif;color:#C94A06;background:#FFE9D2;border-bottom:1px solid #F6DEC3;border-radius:3.5mm 3.5mm 0 0;letter-spacing:.03em}
+pre.code .ln{display:inline-block;width:6mm;margin-right:5mm;text-align:right;color:#C9AE95;font-weight:500}
+pre.code.bad{background:linear-gradient(90deg,#FFE3E3 0 11mm,#FFF7F7 11mm);border-color:#F5B5B5}
+pre.code.bad::before{content:'✗  Wrong code';color:#C92A2A;background:#FFE3E3;border-color:#F5B5B5}
+.k{color:#7048E8;font-weight:800}.f{color:#1D6FE0;font-weight:700}.m{color:#D9480F;font-weight:800}.s{color:#0C8A5C}.n,.a{color:#E8590C;font-weight:700}.c{color:#9A8F86;font-style:italic}.v{color:#1F2540}
+.exg{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.ex{background:#fff;border:1px solid #F6DEC3;border-radius:4mm;padding:3.5mm 4mm 1mm;break-inside:avoid}
+.ex h3{margin:0;font-size:13pt;display:flex;gap:2mm;align-items:center}
+.ex h3 i{font-style:normal;flex:none;width:7mm;height:7mm;border-radius:50%;background:linear-gradient(115deg,#F28310,#E0500A);color:#fff;display:grid;place-items:center;font-size:10pt}
+.ex p{margin:.3em 0 .1em;font-size:10.5pt;color:#6E6873}
+.ex pre.code{font-size:10pt}
+code,pre,pre *{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 `;
 const kpage = (title, body) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800;900&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>${KSTYLE}</style></head><body>${body}</body></html>`;
 const ph = t => `<div class="ph"><img src="${LOGO}" alt="CognoSpace"><span>${esc(t)}</span></div>`;
 /* a word list: [word, what it means, example]. Every example is compiled: q = a question (goes after if), a = an action */
@@ -583,7 +610,7 @@ function words(kind, list) {
     return `<tr><td><code>${esc(w)}</code></td><td>${d}</td><td><code>${esc(ex)}</code></td></tr>`;
   }).join('')}</table>`;
 }
-const PAGES = ['Hello!', 'Where to write', 'Golden rules', 'Looking words', 'Hand gestures', 'Keys, sensors, timers', 'Moving words', 'Stop and wait', 'Speed words', 'Zones', 'Sounds and screen', 'Mission and numbers', 'If, elif, else', 'And, or, not', 'Repeat', 'Story missions', 'A full mission', 'Your turn', 'Bug hunt', 'Cheat card'];
+const PAGES = ['Hello!', 'Where to write', 'Golden rules', 'Looking words', 'Hand gestures', 'Keys, sensors, timers', 'Moving words', 'Stop and wait', 'Speed words', 'Zones', 'Sounds and screen', 'Mission and numbers', 'If, elif, else', 'And, or, not', 'Repeat', 'Story missions', 'A full mission', 'Your turn', 'Bug hunt', 'Cheat card', 'Example codes'];
 const sec = (i, title, intro, body) => `<section class="page">${ph(`${i} · ${PAGES[i - 1]}`)}<h2>${title}</h2>${intro ? `<p class="intro">${intro}</p>` : ''}${body}</section>`;
 
 const kids = kpage('CognoScript for Kids · CognoQuest 3.0', `
@@ -864,7 +891,35 @@ else:
 <div class="card"><h3>🔊 Fun</h3><p><code>honk(2)</code> <code>say("hi")</code><br><code>show("GO")</code> <code>take_photo()</code></p></div>
 </div>
 <p><b>Think:</b> <code>if</code> <code>elif</code> <code>else</code> <code>and</code> <code>or</code> <code>not</code> <code>repeat 3:</code> · <b>Compare:</b> <code>==</code> <code>!=</code> <code>&gt;</code> <code>&lt;</code></p>
-<p class="big">You are the boss. Have fun coding! 🚀</p>`)}`);
+<p class="big">You are the boss. Have fun coding! 🚀</p>`)}
+${sec(21, 'Example codes ✨', 'Copy one into <b>Text code</b>, press <b>Compile</b>, then <b>Test</b>. Change the numbers and see what happens!', `
+<div class="exg"><div class="ex"><h3><i>1</i>Stop at the stop sign</h3><p>Stop for 3 seconds at the sign, otherwise drive.</p>${code(`if see("Stop sign"):
+    stop(3)
+else:
+    forward(40)`, 'rule', 'k-ex1')}</div><div class="ex"><h3><i>2</i>Red and green signal</h3><p>Wait at red, go at green.</p>${code(`if see("Red signal"):
+    stop()
+elif see("Green signal"):
+    forward(50)`, 'rule', 'k-ex2')}</div><div class="ex"><h3><i>3</i>Honk at the school, only once</h3><p>The first time it sees the school: honk and go slow.</p>${code(`if seen_first("School zone"):
+    honk(2)
+    slow_for(25, 5)
+else:
+    forward(40)`, 'rule', 'k-ex3')}</div><div class="ex"><h3><i>4</i>Drive yourself</h3><p>Between the Start and End cards the vehicle drives by itself.</p>${code(`if between("Start", "End"):
+    auto_zone(40)`, 'rule', 'k-ex4')}</div><div class="ex"><h3><i>5</i>Stop, then go</h3><p>At the hospital: stop 3 s, then forward for 5 s.</p>${code(`if seen_new("Hospital"):
+    stop(3)
+    forward(30, 5)`, 'rule', 'k-ex5')}</div><div class="ex"><h3><i>6</i>Wall in front</h3><p>Something closer than 20 cm: stop, back up, turn.</p>${code(`if sensor("front") < 20:
+    stop()
+    backward(40, 1)
+    turn_left(90)
+else:
+    forward(50)`, 'rule', 'k-ex6')}</div><div class="ex"><h3><i>7</i>Turn at the arrow</h3><p>Turn when the arrow card appears.</p>${code(`if seen_new("Turn left"):
+    turn_left(90)
+elif seen_new("Turn right"):
+    turn_right(90)
+else:
+    forward(40)`, 'rule', 'k-ex7')}</div><div class="ex"><h3><i>8</i>Park at the end</h3><p>After it sees the Parking card it stays stopped.</p>${code(`if seen_ever("Parking"):
+    stop()
+else:
+    forward(40)`, 'rule', 'k-ex8')}</div></div>`)}`);
 
 /* ---------- write + print ---------- */
 if (problems.length) { console.error('Examples with errors:\n  ' + problems.join('\n  ')); process.exit(1); }
