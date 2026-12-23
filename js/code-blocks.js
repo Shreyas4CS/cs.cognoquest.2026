@@ -68,14 +68,17 @@ const Prog = {
   onLine(p){
     const k = p[1];
     if (k === 'BEGIN'){ this.reading = []; return; }
-    if (k === 'END'){ if (this.reading){ this.robot = this.reading; this.reading = null; renderCode(); renderStepper(); } return; }
+    if (k === 'END'){ if (this.reading){ this.robot = this.reading; this.reading = null; renderCode(); renderStepper(); this.autoScan(); } return; }
     if (k === 'OK'){ this.robot = this.lines(); this.done(true); return; }
     if (k === 'ERR'){ this.done(false, p.slice(2).join(',')); return; }
     if (k === 'RESTART'){ this.restarting = p[2]; toast(`Vehicle restarts as ${p[2]}… reconnecting`, 'ok'); return; }
     if (this.reading) this.reading.push(p.slice(1).join(','));
   },
   onDist(parts){
-    for (const x of parts){ const [id, v] = x.split('='); if (SENS[id]) this.dist[id] = +v || 0; }
+    /* the vehicle uses the positions saved on it; the page may already have a newer choice for the same pins */
+    const now0 = {}, pageId = id => { const l = this.robot?.find(x => x.startsWith(`U,${id},`))?.split(','); return (l && this.d.sensors.find(s => s.trig === +l[2] && s.echo === +l[3])?.id) || id; };
+    for (const x of parts){ const [id, v] = x.split('='); if (SENS[id]) now0[pageId(id)] = +v || 0; }
+    this.dist = now0;
     const now = performance.now(); if (now - this.distAt < 120) return; this.distAt = now; renderDist();
   },
   onObstacle(p){
@@ -98,9 +101,42 @@ const Prog = {
     }
     this.d = d; this.save();
   },
+  /* ---- find the ultrasonic sensors: the vehicle (aiv-2.1) tries its free pins and tells us which ones answer ---- */
+  scanning:false, found:[], scanMsg:null, manual:false, autoScanned:false,
+  autoScan(){ if (this.autoScanned || Page.cur !== 'code' || !BLE.canScan || this.d.sensors.length || this.robot?.some(l => l[0] === 'U')) return; this.autoScanned = true; this.findSensors(); },
+  onScan(p){
+    if (!this.scanning) return;
+    if (p[1] === 'P') this.found.push({trig:+p[2], echo:+p[3], cm:+p[4] || 0});
+    else if (p[1] === 'END') this.scanDone(this.found);
+    else if (p[1] === 'ERR') this.scanDone(null, p.slice(2).join(','));
+  },
+  scanDone(list, err){ const w = this.scanW; this.scanW = null; clearTimeout(this.scanT); if (w) w({list, err}); },
+  async findSensors(){
+    if (this.scanning || this.busy) return;
+    if (!BLE.connected){ toast('Connect the vehicle first', 'warn'); return; }
+    if (!BLE.canScan){ toast('This vehicle needs the new vehicle code (aiv-2.1) to find sensors by itself', 'warn'); return; }
+    /* send the result by ourselves only when that cannot overwrite something else on the vehicle */
+    const safe = this.synced() || (this.robot?.length === 1 && this.robot[0] === `N,${this.d.name}`);
+    Drive.stopAll(); this.scanning = true; this.found = []; this.scanMsg = null; renderCode();
+    const res = new Promise(r => { this.scanW = r; this.scanT = setTimeout(() => this.scanDone(null, 'The vehicle did not answer. Try again.'), 15000); });
+    BLE.send('X');
+    const {list, err} = await res; this.scanning = false;
+    if (err){ this.scanMsg = {bad:true, t:err}; toast(err, 'bad'); renderCode(); return; }
+    if (!list.length){ this.scanMsg = {bad:true, t:'No sensors found. Check VCC → 5V, GND → GND, and that TRIG and ECHO are pushed in. Then search again.'}; renderCode(); return; }
+    /* same pins keep their position; moved ones take over a position that lost its sensor; new ones get the next free one */
+    const old = this.d.sensors, out = list.map(f => ({trig:f.trig, echo:f.echo, cm:f.cm, id:old.find(s => s.trig === f.trig && s.echo === f.echo)?.id}));
+    const kept = new Set(out.map(s => s.id)), free = [...new Set([...old.map(s => s.id), ...Object.keys(SENS)])].filter(id => !kept.has(id));
+    for (const s of out) if (!s.id) s.id = free.shift();
+    this.dist = Object.fromEntries(out.map(s => [s.id, s.cm]));
+    this.d.sensors = out.map(({id, trig, echo}) => ({id, trig, echo})); this.save();
+    const n = out.length;
+    this.scanMsg = {t:`Found ${n} sensor${n > 1 ? 's' : ''}. Hold your hand in front of one: its number turns orange. Then choose where it is on the vehicle.`};
+    toast(`Found ${n} ultrasonic sensor${n > 1 ? 's' : ''}`, 'ok');
+    if (safe && !this.synced()) await this.upload(); else renderCode();
+  },
   done(ok, err){ const w = this.wait; this.wait = null; clearTimeout(this.waitT); if (w) w(ok ? null : (err || 'No answer')); },
   async upload(){
-    if (this.busy) return;
+    if (this.busy || this.scanning) return;
     if (!BLE.connected){ toast('Connect the vehicle first', 'warn'); return; }
     if (!BLE.canProg){ toast('This vehicle has old firmware. Upload the new vehicle code once with the Arduino IDE.', 'bad'); return; }
     const pr = this.problems(); if (pr.length){ toast(pr[0].t, 'bad'); renderCode(); return; }
@@ -116,7 +152,7 @@ const Prog = {
 };
 
 /* ---------- Commands page: settings form (manual-control keys + robot setup) ---------- */
-const pinOpts = (list, cur, taken) => list.map(p => `<option value="${p}" ${p === cur ? 'selected' : ''} ${taken.has(p) && p !== cur ? 'disabled' : ''}>${p}${taken.has(p) && p !== cur ? ' ·used' : ''}</option>`).join('');
+const pinOpts = (list, cur, taken) => [...new Set([...list, cur])].map(p => `<option value="${p}" ${p === cur ? 'selected' : ''} ${taken.has(p) && p !== cur ? 'disabled' : ''}>${p}${taken.has(p) && p !== cur ? ' ·used' : ''}</option>`).join('');
 function renderCode(){
   if (Page.cur !== 'code') return;
   const d = Prog.d, pr = Prog.problems(), bad = new Set(pr.map(x => x.w)), taken = new Set(d.sensors.flatMap(s => [s.trig, s.echo]));
@@ -131,10 +167,17 @@ function renderCode(){
   $('#cPal').innerHTML = `<button class="cadd" data-add="key" ${freeKeys.length ? '' : 'disabled'}>${icon('i-plus')}Move command</button><button class="cadd" data-add="speed" ${freeKeys.length ? '' : 'disabled'}>${icon('i-gauge')}Speed command</button>`;
   $('#cProg').innerHTML = `
     <div class="cset ${bad.has('name') ? 'bad' : ''}"><label for="cName">Bluetooth name</label><div class="cname"><span>Cogno</span><input id="cName" maxlength="19" value="${esc(d.name.replace(/^Cogno/, ''))}" aria-label="Bluetooth name after Cogno"></div></div>
-    <div class="cset"><label>${icon('i-motor')}Motor driver pins <small>different for each team</small></label><p class="hint" style="margin:0">Every team has its own motor driver pins, set in its vehicle code. Do not use those pins for the sensors below.</p></div>
+    <div class="cset"><label>${icon('i-motor')}Motor driver pins <small>different for each team</small></label><p class="hint" style="margin:0">Every team has its own motor driver pins, set in its vehicle code. The sensor search below skips them by itself.</p></div>
     <div class="cset"><label>Ultrasonic sensors <small>${d.sensors.length}/4</small></label>
-      ${d.sensors.map(s => `<div class="csens ${bad.has('s' + s.id) ? 'bad' : ''}"><select class="inp" data-sid="${s.id}" data-sf="id" aria-label="Position">${Object.entries(SENS).map(([k, v]) => `<option value="${k}" ${k === s.id ? 'selected' : ''} ${k !== s.id && Prog.sensor(k) ? 'disabled' : ''}>${v}</option>`).join('')}</select><label>TRIG<select class="inp" data-sid="${s.id}" data-sf="trig">${pinOpts(TRIG_PINS, s.trig, taken)}</select></label><label>ECHO<select class="inp" data-sid="${s.id}" data-sf="echo">${pinOpts(ECHO_PINS, s.echo, taken)}</select></label><button class="ibtn danger" data-xs="${s.id}" title="Remove sensor" aria-label="Remove sensor">${icon('i-trash')}</button></div>`).join('')}
-      <button class="cadd" data-add="sensor" ${freeSens.length ? '' : 'disabled'}>${icon('i-plus')}Add sensor</button></div>
+      ${Prog.scanning ? `<div class="cscan"><span class="csr">${icon('i-sonar')}</span><div><b>Searching the pins…</b><small>Keep the vehicle still for a few seconds</small></div></div>`
+        : `<button class="btn btn--block ${d.sensors.length ? '' : 'btn--grad'}" id="cFind" ${BLE.connected && BLE.canScan && !Prog.busy ? '' : 'disabled'}>${icon('i-sonar')}${d.sensors.length ? 'Search again' : 'Find my sensors'}</button>`}
+      ${!BLE.connected ? `<p class="hint">Plug the sensors into any free pins, then connect the vehicle. It finds the pins by itself.</p>` : !BLE.canScan ? `<p class="hint">This vehicle has older code. Upload vehicle code aiv-2.1 once to find sensors automatically, or set the pins by hand.</p>` : ''}
+      ${Prog.scanMsg && !Prog.scanning ? `<p class="hint ${Prog.scanMsg.bad ? 'cwarn' : ''}">${esc(Prog.scanMsg.t)}</p>` : ''}
+      <div class="cslist">${d.sensors.map(s => { const pos = `<select class="inp" data-sid="${s.id}" data-sf="id" aria-label="Position">${Object.entries(SENS).map(([k, v]) => `<option value="${k}" ${k === s.id ? 'selected' : ''}>${v}</option>`).join('')}</select>`, del = `<button class="ibtn danger" data-xs="${s.id}" title="Remove sensor" aria-label="Remove sensor">${icon('i-trash')}</button>`, er = bad.has('s' + s.id) ? 'bad' : '';
+        return Prog.manual ? `<div class="csens ${er}">${pos}<label>TRIG<select class="inp" data-sid="${s.id}" data-sf="trig">${pinOpts(TRIG_PINS, s.trig, taken)}</select></label><label>ECHO<select class="inp" data-sid="${s.id}" data-sf="echo">${pinOpts(ECHO_PINS, s.echo, taken)}</select></label>${del}</div>`
+          : `<div class="csens auto ${er}">${pos}<b class="csv" data-ud="${s.id}">—</b><small>TRIG ${s.trig}<br>ECHO ${s.echo}</small>${del}</div>`; }).join('')}</div>
+      ${Prog.manual ? `<button class="cadd" data-add="sensor" ${freeSens.length ? '' : 'disabled'}>${icon('i-plus')}Add sensor</button>` : ''}
+      <button class="btn btn--ghost btn--sm" id="cManual">${Prog.manual ? 'Done setting pins' : 'Set pins by hand'}</button></div>
     ${nObs ? `<p class="hint">${icon('i-sonar')} ${nObs} obstacle rule${nObs > 1 ? 's' : ''} from the <a href="#" class="lnk" data-go="obs">Rule builder</a> are sent with these settings.</p>` : ''}
     ${pr.length ? `<div class="warnlist" style="margin-top:.5rem">${pr.map(x => `<span class="tag bad">${esc(x.t)}</span>`).join('')}</div>` : ''}`;
   renderCodeRobot(); renderDist();
@@ -162,6 +205,7 @@ function renderDist(){
       : `<span class="${near ? 'near' : ''}">${s.id} ${!has ? '—' : v ? v + ' cm' : 'clear'}</span>`; };
   const html = !S0.length ? `<p class="hint">No sensors yet. Add one in <b>Vehicle setup</b>.</p>` : `${live ? '' : `<p class="hint" style="margin-bottom:.5rem">Connect the vehicle and send your commands to see live distances.</p>`}<div class="uslive">${S0.map(s => box(s, true)).join('')}</div>`;
   for (const id of ['#cLive', '#oLive']){ const el = $(id); if (el && el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; } }
+  for (const el of $$('[data-ud]')){ const v = Prog.dist[el.dataset.ud], has = live && v !== undefined; el.textContent = !has ? '—' : v ? v + ' cm' : 'clear'; el.parentElement.classList.toggle('hand', has && v > 0 && v < 15); }
   const st = $('#usStrip'); if (st){ st.hidden = !S0.length || !live; const h = S0.map(s => box(s, false)).join(''); if (st.dataset.h !== h){ st.dataset.h = h; st.innerHTML = h; } }
 }
 function addBlock(kind){
@@ -190,6 +234,8 @@ function codeEvents(){
     else if (xk){ d.keys.splice(+xk.dataset.xk, 1); Prog.save(); renderCode(); renderKeys(); }
     else if (add) addBlock(add.dataset.add);
     else if (go){ e.preventDefault(); if (go.dataset.go === 'obs'){ Page.set('rules'); openObs(true); } else Page.set(go.dataset.go); }
+    else if (t.closest('#cFind')) Prog.findSensors();
+    else if (t.closest('#cManual')){ Prog.manual = !Prog.manual; renderCode(); }
     else if (t.closest('#cConnect')) BLE.pair();
     else if (t.closest('#cUpload')) Prog.upload();
     else if (t.closest('#cUseRobot')){ if (await modal({title:"Use the vehicle's commands?", text:'Your commands will be replaced by the ones saved on the vehicle.', ok:'Use it'})){ Prog.fromLines(Prog.robot); renderCode(); renderKeys(); } }
@@ -198,8 +244,12 @@ function codeEvents(){
   P.addEventListener('change', e => {
     const t = e.target, d = Prog.d;
     if (t.dataset.sid){ const s = Prog.sensor(t.dataset.sid), f = t.dataset.sf;
-      if (f === 'id'){ const old = s.id; s.id = t.value; d.obs.forEach(o => { if (o.s === old) o.s = s.id; }); } else s[f] = +t.value;
-      Prog.save(); renderCode(); }
+      const was = Prog.synced();
+      if (f === 'id'){ const old = s.id, other = Prog.sensor(t.value); s.id = t.value;
+        if (other && other !== s) other.id = old;                                   // two sensors trade places; the rules stay with the position
+        else d.obs.forEach(o => { if (o.s === old) o.s = s.id; }); }
+      else s[f] = +t.value;
+      Prog.save(); renderCode(); if (f === 'id' && was && BLE.connected && BLE.canProg) Prog.upload(); }
     if (t.dataset.ki){ const k = d.keys[+t.dataset.ki]; k[t.dataset.kf] = t.value; Prog.save(); renderCode(); renderKeys(); }
   });
   P.addEventListener('input', e => { if (e.target.id === 'cName'){ Prog.d.name = 'Cogno' + e.target.value.trim(); Prog.save(); clearTimeout(Prog.nameT); Prog.nameT = setTimeout(() => { const f = document.activeElement === e.target, pos = e.target.selectionStart; renderCode(); if (f){ const n = $('#cName'); n.focus(); n.setSelectionRange(pos, pos); } }, 400); renderCodeRobot(); } });

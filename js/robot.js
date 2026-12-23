@@ -17,7 +17,7 @@ const BLE = {
     if (!dev._cq){ dev._cq = true; dev.addEventListener('gattserverdisconnected', () => this.onDisc()); }
     const svc = await (await dev.gatt.connect()).getPrimaryService(SVC);
     this.rx = await svc.getCharacteristic(RXU);
-    this.fw = null; this.fwG = false; this.gyro = false; this.heading = null; this.inbuf = ''; this.canProg = false; this.name = dev.name || ''; Prog.robot = null; Prog.reading = null; Prog.dist = {}; Rules.autoSent = false;
+    this.fw = null; this.fwG = false; this.gyro = false; this.heading = null; this.inbuf = ''; this.canProg = false; this.canScan = false; Prog.autoScanned = false; Prog.scanDone(null, 'The vehicle disconnected'); this.name = dev.name || ''; Prog.robot = null; Prog.reading = null; Prog.dist = {}; Rules.autoSent = false;
     try { const tx = await svc.getCharacteristic(TXU); if (!tx._cq){ tx._cq = true; tx.addEventListener('characteristicvaluechanged', e => this.onData(e.target.value)); } await tx.startNotifications(); } catch {}
     this.connected = true; this.connecting = false; this.busy = false; this.latest = null; this.q = [];
     toast('Vehicle connected over Bluetooth', 'ok'); renderBle(); this.send('S'); this.send('H');
@@ -33,9 +33,10 @@ const BLE = {
   },
   onLine(ln){
     const p = ln.split(','), k = p[0];
-    if (k === 'I'){ this.fw = p[1] || '?'; this.name = p[2] || this.name; this.fwG = false; this.canProg = /^aiv-([2-9]|\d\d)/.test(this.fw); if (this.canProg) this.send('G?'); renderBle(); renderCode(); renderObs(); Rules.renderBar(); }
+    if (k === 'I'){ this.fw = p[1] || '?'; this.name = p[2] || this.name; this.fwG = false; this.canProg = /^aiv-([2-9]|\d\d)/.test(this.fw); const fv = /^aiv-(\d+)\.(\d+)/.exec(this.fw); this.canScan = !!fv && (+fv[1] > 2 || (+fv[1] === 2 && +fv[2] >= 1)); if (this.canProg) this.send('G?'); renderBle(); renderCode(); renderObs(); Rules.renderBar(); }
     else if (k === 'G') Prog.onLine(p);
     else if (k === 'U') Prog.onDist(p.slice(1));
+    else if (k === 'X') Prog.onScan(p);
     else if (k === 'O') Prog.onObstacle(p);
     else if (k === 'Y'){ this.heading = (+p[1] || 0)/10; renderGyro(); }
     else if (k === 'TD') Rules.turnDone(p[1]);

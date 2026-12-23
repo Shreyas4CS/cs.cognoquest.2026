@@ -215,3 +215,16 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
   .cam-status{align-self:flex-end}
   #vCam.idle .cam-tools{transform:translateX(18px)}
 }
+
+/* ---------- Commands: ultrasonic sensors found by the vehicle ---------- */
+.cset .hint{margin:.5rem 0 0}
+.cslist{margin:.6rem 0 .3rem}
+.csens.auto{grid-template-columns:minmax(0,1.2fr) minmax(74px,auto) auto 36px;gap:.6rem;align-items:center;transition:border-color .2s,background .2s}
+.csens.auto small{font-family:var(--f-m);font-size:.68rem;line-height:1.4;color:var(--muted)}
+.csv{font-family:var(--f-m);font-size:1.05rem;text-align:right}
+.csens.auto.hand{border-color:var(--brand);background:var(--brand-s)}.csens.auto.hand .csv{color:var(--brand-d)}
+.cscan{display:flex;align-items:center;gap:.8rem;padding:.7rem .8rem;border-radius:14px;background:var(--brand-s)}
+.cscan b,.cscan small{display:block}.cscan small{color:var(--muted);font-size:.78rem}
+.csr{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:#fff;flex:none}
+.csr::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--brand);animation:csPing 1.2s ease-out infinite}
+@keyframes csPing{to{transform:scale(1.7);opacity:0}}
