@@ -145,3 +145,32 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
 .phead .k{color:var(--brand-d)}
 .stp.on .sn{background:var(--ink);color:#fff;box-shadow:0 0 0 3px var(--brand)}
 .tag.violet{background:var(--ink);color:#fff}
+
+/* ---------- phones, upright and sideways: nothing runs off the edge ---------- */
+.camscan b,.camscan .btn{position:relative;z-index:1}
+#vCam:has(#camScan:not([hidden])) .cam-bottom{visibility:hidden}
+.lnav nav a{white-space:nowrap}
+@media (max-width:1000px){.lnav nav{display:none}.lnav .acts{margin-left:auto}}
+@media (max-width:480px){
+  .lnav>div{padding:.6rem .8rem;gap:.5rem}
+  .lnav img{height:29px}
+  .lnav .acts{gap:.3rem}
+  .lnav .acts .btn{padding:.45rem .6rem;gap:.35rem}
+  #hLaunch .i:last-child,.stepper .sline{display:none}
+  .stepper .stp{min-width:0}
+}
+@media (orientation:landscape) and (max-height:560px) and (max-width:1180px){
+  .lnav>div{padding:.45rem max(1rem,env(safe-area-inset-right)) .45rem max(1rem,env(safe-area-inset-left))}
+  .lnav img{height:32px}
+  .stage-empty{padding:2.6rem .8rem .6rem}
+  .stage-empty .ei{display:none}
+  .stage-empty b{font-size:1.15rem}
+  .stage-empty p{font-size:.82rem;margin:.25rem auto .7rem}
+  .stage-empty .row{flex-wrap:wrap;gap:.45rem}
+  .stage-empty .btn{padding:.5rem .8rem;font-size:.82rem}
+}
+@media (orientation:landscape) and (max-height:560px) and (max-width:760px){
+  .stepper .sline,.stepper .stp.on b{display:none}
+  .stepper .stp,.stepper .stp.on{flex:none;padding:.3rem}
+  .ahead>div{gap:.4rem} .nextcta .ni{display:none}
+}
