@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CognoQuest 3.0 · How to use the website</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  @page{size:A4;margin:0}
+  :root{--bg:#FFF8F1;--bg2:#FFEFDD;--ink:#1D1C26;--muted:#6B6670;--brand:#F7941D;--brand-d:#C94A06;--grad:linear-gradient(115deg,#F28310,#EB6410,#E0500A);--line:#F6DEC3;--green:#10A574}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#fff;color:var(--ink);font:400 10.5pt/1.5 'Plus Jakarta Sans',system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .page{width:210mm;height:297mm;padding:14mm 14mm 12mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;background:radial-gradient(120% 60% at 100% 0,#FFF1E2 0,#fff 55%)}
+  .page:last-child{page-break-after:auto;break-after:auto}
+  h1,h2,h3{font-family:'Bricolage Grotesque',sans-serif;margin:0;letter-spacing:-.01em}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6mm;padding-bottom:3mm;border-bottom:1.5px solid var(--line)}
+  .top img{height:9mm}
+  .top span{font-size:8.5pt;font-weight:700;color:var(--brand-d);letter-spacing:.08em;text-transform:uppercase}
+  .k{display:inline-block;font-size:8.5pt;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--brand-d);margin-bottom:1.5mm}
+  h2{font-size:24pt;line-height:1.1;margin-bottom:2mm}
+  .lead{font-size:11pt;color:var(--muted);margin:0 0 5mm;max-width:165mm}
+  .shot{border-radius:4mm;overflow:hidden;border:1px solid var(--line);box-shadow:0 6mm 12mm -8mm rgba(201,74,6,.35);background:#fff}
+  .shot img{display:block;width:100%}
+  .crop{width:100%;background-size:100% auto;background-repeat:no-repeat;background-position:top}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-top:5mm}
+  .box{background:var(--bg);border:1px solid var(--line);border-radius:4mm;padding:4mm 5mm}
+  .box h3{font-size:12.5pt;margin-bottom:2mm;display:flex;align-items:center;gap:2mm}
+  ol,ul{margin:0;padding-left:5mm}
+  li{margin:.9mm 0}
+  ol li::marker{color:var(--brand-d);font-weight:800}
+  b{font-weight:700}
+  code,.btn{font-family:'JetBrains Mono',monospace;font-size:9pt}
+  code{background:#fff;border:1px solid var(--line);border-radius:1.5mm;padding:.2mm 1.2mm;color:var(--brand-d)}
+  .btn{display:inline-block;font-family:'Plus Jakarta Sans';font-weight:700;font-size:8.8pt;background:var(--grad);color:#fff;border-radius:2mm;padding:.2mm 2mm}
+  .btn.w{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .tip{margin-top:5mm;display:flex;gap:3mm;align-items:flex-start;background:var(--ink);color:#fff;border-radius:4mm;padding:4mm 5mm}
+  .tip b{color:#FFB156}
+  .tip .ic{flex:none;width:8mm;height:8mm;border-radius:2mm;background:var(--grad);display:grid;place-items:center;font-weight:800}
+  .foot{position:absolute;left:14mm;right:14mm;bottom:7mm;display:flex;justify-content:space-between;font-size:8pt;color:var(--muted)}
+  .foot b{color:var(--brand-d)}
+  pre{margin:2mm 0 0;background:var(--ink);color:#F5F2EC;border-radius:3mm;padding:3mm 4mm;font:500 9pt/1.55 'JetBrains Mono',monospace;white-space:pre}
+  pre .f{color:#FFB156}pre .s{color:#8BE3B4}pre .w{color:#B8A9FF}
+  /* cover */
+  .cover{background:#1D1C26;color:#fff;padding:0}
+  .cover .in{padding:16mm 16mm 0;position:relative;z-index:2}
+  .cover .logo{background:#fff;border-radius:4mm;padding:3mm 5mm;display:inline-block}
+  .cover .logo img{height:12mm;display:block}
+  .cover h1{font-size:40pt;line-height:1.02;margin:12mm 0 4mm;font-weight:800}
+  .cover h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .cover p{font-size:12.5pt;color:#D6D2CC;max-width:150mm;margin:0}
+  .cover .glow{position:absolute;width:160mm;height:160mm;border-radius:50%;background:radial-gradient(circle,#F7941D 0,rgba(247,148,29,0) 65%);opacity:.35;right:-50mm;top:-40mm}
+  .cover .shot{margin:12mm 16mm 0;transform:rotate(-1.5deg);border:none;box-shadow:0 10mm 25mm -6mm rgba(0,0,0,.6)}
+  .steps6{display:grid;grid-template-columns:repeat(6,1fr);gap:2.5mm;margin:12mm 16mm 0}
+  .steps6 div{background:#2A2934;border-radius:3mm;padding:3mm;font-size:8.8pt;font-weight:700}
+  .steps6 i{display:grid;place-items:center;width:7mm;height:7mm;border-radius:50%;background:var(--grad);font-style:normal;font-weight:800;margin-bottom:2mm}
+  .cover .cf{position:absolute;left:16mm;right:16mm;bottom:10mm;display:flex;justify-content:space-between;font-size:9pt;color:#A9A4AE}
+  .cover .cf strong{color:#FFB156}
+  .toc{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin-top:4mm}
+  .toc div{display:flex;gap:3mm;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:3mm;padding:3mm 4mm;font-weight:600}
+  .toc i{flex:none;display:grid;place-items:center;width:8mm;height:8mm;border-radius:2mm;background:var(--grad);color:#fff;font-style:normal;font-weight:800}
+  .toc small{display:block;color:var(--muted);font-weight:400;font-size:8.5pt}
+  .legend{display:grid;grid-template-columns:repeat(2,1fr);gap:2mm 5mm;margin-top:4mm}
+  .legend div{display:flex;gap:2.5mm;align-items:baseline}
+  .legend i{flex:none;font-style:normal;font-weight:800;color:#fff;background:var(--brand-d);border-radius:50%;width:5.5mm;height:5.5mm;display:grid;place-items:center;font-size:8pt}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+  .two .shot{box-shadow:0 4mm 8mm -6mm rgba(201,74,6,.35)}
+  .cap{font-size:8.5pt;color:var(--muted);margin:1.5mm 0 0;text-align:center}
+
+  /* annotations: coloured boxes + labels with arrows */
+  .shot[data-a]{position:relative}
+  .an{position:absolute;border:2.2px solid var(--c);border-radius:1.6mm;box-shadow:0 0 0 1.2mm color-mix(in srgb,var(--c) 22%,transparent);pointer-events:none}
+  .al{position:absolute;white-space:nowrap;background:var(--c);color:#fff;font:800 7.6pt/1 'Plus Jakarta Sans',sans-serif;padding:1.2mm 2mm;border-radius:99px;box-shadow:0 1mm 2.5mm rgba(0,0,0,.3);z-index:2}
+  .al::after{content:'';position:absolute;left:3mm;border:1.6mm solid transparent}
+  .al.up{transform:translateY(calc(-100% - 2.2mm))}.al.up::after{top:100%;border-top-color:var(--c);border-bottom:0}
+  .al.dn{margin-top:2.2mm}.al.dn::after{bottom:100%;border-bottom-color:var(--c);border-top:0}
+  .al.r::after{left:auto;right:3mm}
+  .al.n{width:5mm;height:5mm;padding:0;display:grid;place-items:center;border-radius:50%}
+  .al.in::after{display:none}
+  .al.n::after{left:50%;margin-left:-1.6mm}
+</style>
+</head>
+<body>
+
+<!-- 1 · cover -->
+<section class="page cover">
+  <div class="glow"></div>
+  <div class="in">
+    <div class="logo"><img src="logo.png" alt="CognoSpace"></div>
+    <h1>How to use<br><em>CognoQuest 3.0</em></h1>
+    <p>A picture guide for beginners to the <b style="color:#fff">Cogno AI-Vision Mission</b> website. Look at each screen, follow the numbered steps and you are ready to drive.</p>
+  </div>
+  <div class="shot"><img src="01-home.jpg" alt=""></div>
+  <div class="steps6">
+    <div><i>1</i>Collect data</div><div><i>2</i>Commands</div><div><i>3</i>Calibrate</div><div><i>4</i>Rule builder</div><div><i>5</i>Train</div><div><i>6</i>Mission</div>
+  </div>
+  <div class="cf"><span>cscognoquest3.netlify.app</span><span>Designed and developed by <strong>R&amp;D, CognoSpace</strong> · www.cognospace.in</span></div>
+</section>
+
+<!-- 2 · contents -->
+<section class="page">
+  <div class="top"><img src="logo.png" alt=""><span>How to use the website</span></div>
+  <span class="k">Start here</span>
+  <h2>What is inside</h2>
+  <p class="lead">The website has <b>6 steps</b>. Do them in order, from left to right in the top bar. Each page of this guide shows one screen.</p>
+  <div class="toc">
+    <div><i>A</i><span>Home and sign in<small>open the website and log in</small></span></div>
+    <div><i>B</i><span>The top bar<small>steps, camera, vehicle, account</small></span></div>
+    <div><i>1</i><span>Collect data<small>take photos of each object</small></span></div>
+    <div><i>2</i><span>Commands<small>keys and vehicle setup</small></span></div>
+    <div><i>3</i><span>Calibrate &amp; check<small>test motors and sensors</small></span></div>
+    <div><i>4</i><span>Rule builder · Conditions<small>WHEN it sees… DO…</small></span></div>
+    <div><i>4</i><span>Rule builder · Text code<small>write rules as code</small></span></div>
+    <div><i>5</i><span>Train the AI<small>the AI learns your objects</small></span></div>
+    <div><i>6</i><span>Mission<small>drive and score points</small></span></div>
+    <div><i>★</i><span>Tips and help<small>card sizes, problems, fixes</small></span></div>
+  </div>
+  <div class="tip"><div class="ic">!</div><div><b>What you need:</b> a laptop with <b>Google Chrome</b>, your team's Gmail, the CognoSpace vehicle (switched on) and, if you like, a phone on the vehicle as its camera.</div></div>
+  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>2</span></div>
+</section>
+
+<!-- 3 · home + sign in -->
+<section class="page">
+  <div class="top"><img src="logo.png" alt=""><span>A · Home and sign in</span></div>
+  <span class="k">Part A</span>
+  <h2>Open the website and sign in</h2>
+  <p class="lead">The home page tells you about the mission. Press <span class="btn">Start as a team</span> to begin, then sign in with your team's Google account.</p>
+  <div class="two">
+    <div><div class="shot" data-a="01-home"><img src="01-home.jpg" alt=""></div><p class="cap">The home page</p></div>
+    <div><div class="shot" data-a="02b-signin"><img src="02b-signin.jpg" alt=""></div><p class="cap">The sign-in window</p></div>
+  </div>
+  <div class="cols">
+    <div class="box"><h3>How to sign in</h3><ol>
+      <li>Open the website in <b>Google Chrome</b>.</li>
+      <li>Press <span class="btn">Start as a team</span> on the home page.</li>
+      <li>Press <span class="btn w">Sign in with Google</span>.</li>
+      <li>Pick your <b>team's Gmail</b>. You land on <b>Step 1 · Collect data</b>.</li>
+    </ol></div>
+    <div class="box"><h3>"Does not have access"?</h3><ul>
+      <li>Your mail is not on the list yet.</li>
+      <li>Ask your organiser to add it in <b>Admin → Teams</b>.</li>
+      <li>Then press <b>Sign in with Google</b> again.</li>
+    </ul></div>
+  </div>
+  <div class="shot" style="margin-top:5mm"><div class="crop" style="background-image:url(02-about.jpg);aspect-ratio:2880/1000"></div></div>
+  <p class="cap">Scroll down on the home page to read <b>About CognoQuest 3.0</b> and how the mission works.</p>
+  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>3</span></div>
+</section>
+
+<!-- 4 · top bar -->
+<section class="page">
+  <div class="top"><img src="logo.png" alt=""><span>B · The top bar</span></div>
+  <span class="k">Part B</span>
+  <h2>The top bar is your map</h2>
+  <p class="lead">It stays at the top of every page. Tap a step to open it. A green tick means that step is done.</p>
+  <div class="shot" data-a="topbar" data-crop="95"><div class="crop" style="background-image:url(03-collect.jpg);aspect-ratio:2880/190"></div></div>
+  <div class="legend">
+    <div><i>1</i><span><b>CognoSpace logo</b>: back to the home page.</span></div>
+    <div><i>2</i><span><b>Steps 1–6</b>: the six pages. The orange ring shows where you are.</span></div>
+    <div><i>3</i><span><b>Phone</b>: is the vehicle camera (phone) linked?</span></div>
+    <div><i>4</i><span><b>Vehicle</b>: is the vehicle connected over Bluetooth?</span></div>
+    <div><i>5</i><span><b>Your account</b> (first letter of your name).</span></div>
+    <div><i>6</i><span><b>Printer</b>: opens this user guide.</span></div>
+    <div><i>7</i><span><b>Exit</b>: sign out.</span></div>
+    <div><i>8</i><span><b>Lock</b>: admin mode (organisers only).</span></div>
+    <div><i>9</i><span><b>Bin</b>: clears this device. Careful: it removes your photos.</span></div>
+  </div>
+  <h3 style="margin-top:7mm;font-size:14pt">Every page looks the same</h3>
+  <div class="shot" style="margin-top:3mm" data-a="06-conditions"><img src="06-conditions.jpg" alt=""></div>
+  <div class="cols">
+    <div class="box"><h3>Top left</h3><ul><li><b>STEP</b> number and the page name.</li><li>One line that says what the page is for.</li></ul></div>
+    <div class="box"><h3>At the bottom</h3><ul><li>The dark <b>Next</b> bar tells you what to do next.</li><li>Press its orange button to go to the next step.</li></ul></div>
+  </div>
+  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>4</span></div>
+</section>
+
+<!-- 5 · collect -->
+<section class="page">
+  <div class="top"><img src="logo.png" alt=""><span>Step 1 · Collect data</span></div>
+  <span class="k">Step 1</span>
+  <h2>Collect data: teach by showing</h2>
+  <p class="lead">The AI learns by looking at photos. Here you give each object a name and take many photos of it.</p>
+  <div class="shot" data-a="03-collect"><img src="03-collect.jpg" alt=""></div>
+  <div class="cols">
+    <div class="box"><h3>Do this</h3><ol>
+      <li>Turn on a camera: <span class="btn w">Laptop</span> or <span class="btn w">Vehicle cam</span> (bottom left).</li>
+      <li>Type an object name, e.g. <b>Stop sign</b>, and press <span class="btn">+ Add</span>.</li>
+      <li>Hold the object in front of the camera.</li>
+      <li><b>Drag the box</b> on the camera so it fits the object.</li>
+      <li><b>Hold</b> the shutter button to take many photos.</li>
+      <li>Do the same for every object on the track.</li>
+    </ol></div>
+    <div class="box"><h3>Good to know</h3><ul>
+      <li>Aim for <b>30+ photos</b> per object, from many angles and distances.</li>
+      <li><b>All objects</b> lists everything you added, with a photo count.</li>
+      <li><b>Nothing / floor</b>: take photos of the empty track, so the AI knows when nothing is there.</li>
+      <li><b>Gesture</b> switch: record hand signs instead of objects.</li>
+    </ul></div>
+  </div>
+  <div class="tip"><div class="ic">✓</div><div>When every object has at least 5 photos, the Next bar says <b>"objects ready"</b>. Press <b>Commands →</b>.</div></div>
+  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>5</span></div>
+</section>
+
+<!-- 6 · commands -->
+<section class="page">
+  <div class="top"><img src="logo.png" alt=""><span>Step 2 · Commands</span></div>
+  <span class="k">Step 2</span>
+  <h2>Commands: connect and set the keys</h2>
+  <p class="lead">Choose what each keyboard key does, set up the vehicle, then send everything to it over Bluetooth. The vehicle remembers it even after you switch it off.</p>
+  <div class="shot" data-a="04-commands"><img src="04-commands.jpg" alt=""></div>
+  <div class="cols">
+    <div class="box"><h3>Do this</h3><ol>
+      <li>Switch the vehicle on.</li>
+      <li>Press <span class="btn">Connect vehicle</span> and pick its name (e.g. <b>Cogno AIV-Car-01</b>).</li>
+      <li>Press <span class="btn w">+ Move command</span> to give a key a move (forward, back, left, right).</li>
+      <li>Press <span class="btn w">Speed command</span> to give a key a speed.</li>
+      <li>Send the commands to the vehicle.</li>
+    </ol></div>
+    <div class="box"><h3>Vehicle setup</h3><ul>
+      <li><b>Bluetooth name</b>: the name of your vehicle.</li>
+      <li><b>Find my sensors</b>: plug in the ultrasonic sensors, then press it. The vehicle finds the pins by itself.</li>
+      <li><b>Sensors live</b>: shows the distance each sensor reads.</li>
+      <li>The tag at the top right changes from <b>Not uploaded</b> to uploaded.</li>
+    </ul></div>
+  </div>
+  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>6</span></div>
+</section>
+
+<!-- 7 · calibrate -->
+<section class="page">
+  <div class="top"><img src="logo.png" alt=""><span>Step 3 · Calibrate &amp; check</span></div>
+  <span class="k">Step 3</span>
+  <h2>Calibrate: test before you drive</h2>
+  <p class="lead">Test every motor and sensor. Each test says if it works, and how to fix it if not.</p>
+  <div class="shot" data-a="05-calibrate"><img src="05-calibrate.jpg" alt=""></div>
+  <div class="cols">
+    <div class="box"><h3>Do this</h3><ol>
+      <li>Keep the vehicle connected (from Step 2).</li>
+      <li>Lift the wheels off the table, or put the vehicle on the floor.</li>
+      <li><b>Motors</b>: run each test and check the wheels turn the right way.</li>
+      <li><b>Drive straight &amp; turn</b>: if it drifts, move the slider until it drives straight.</li>
+      <li><b>Ultrasonic sensors</b>: hold your hand in front and watch the number change.</li>
+    </ol></div>
+    <div class="box"><h3>Good to know</h3><ul>
+      <li>The tag at the top counts your checks, e.g. <b>5/10 checked</b>.</li>
+      <li>A red result tells you what to fix: a wire, a pin, or the battery.</li>
+      <li>You can come back to this step at any time.</li>
+    </ul></div>
+  </div>
+  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>7</span></div>
+</section>
+
+<!-- 8 · conditions -->
+<section class="page">
+  <div class="top"><img src="logo.png" alt=""><span>Step 4 · Rule builder · Conditions</span></div>
+  <span class="k">Step 4 · Conditions</span>
+  <h2>Rules made like a sentence</h2>
+  <p class="lead">Tell the vehicle what to do when it sees something: <b>WHEN</b> it sees a stop sign, <b>DO</b> stop for 3 seconds. No typing needed.</p>
+  <div class="shot" data-a="06b-newcondition"><img src="06b-newcondition.jpg" alt=""></div>
+  <div class="cols">
+    <div class="box"><h3>Make a condition</h3><ol>
+      <li>Pick the <span class="btn w">Conditions</span> tab at the top.</li>
+      <li>Press <span class="btn">+ New condition</span>.</li>
+      <li><b>WHEN</b>: choose <i>the AI sees…</i>, then tap an object (e.g. <b>Stop sign</b>).</li>
+      <li><b>DO</b>: press <b>+ Add an action</b>, e.g. <i>Stop 3 s</i> then <i>Forward</i>.</li>
+      <li>Press <span class="btn">Save condition</span>.</li>
+    </ol></div>
+    <div class="box"><h3>Your conditions</h3><ul>
+      <li>Every saved condition is listed on the right.</li>
+      <li>The <b>switch</b> turns a condition on or off.</li>
+      <li><b>The top one wins</b>: drag the most important to the top.</li>
+      <li><b>Obstacle conditions</b>: rules for the ultrasonic sensor.</li>
+      <li>Other WHEN types: <i>ultrasonic sensor, mission starts, time passes, a hand gesture</i>.</li>
+    </ul></div>
+  </div>
+  <div class="tip"><div class="ic">i</div><div>Rules only work when a <b>camera is on</b>. The vehicle cannot see anything without a camera.</div></div>
+  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>8</span></div>
+</section>
+
+<!-- 9 · text code -->
+<section class="page">
+  <div class="top"><img src="logo.png" alt=""><span>Step 4 · Rule builder · Text code</span></div>
+  <span class="k">Step 4 · Text code</span>
+  <h2>Write your rules as code</h2>
+  <p class="lead">For teams who like typing. The <span class="btn w">Text code</span> tab uses <b>CognoScript</b>, which reads almost like English.</p>
+  <div class="shot" data-a="07-textcode"><img src="07-textcode.jpg" alt=""></div>
+  <div class="cols">
+    <div class="box"><h3>Do this</h3><ol>
+      <li>Pick the <span class="btn w">Text code</span> tab.</li>
+      <li>Press <b>+ New code rule</b> or choose one from <b>Templates…</b>.</li>
+      <li>Type your rule in the editor.</li>
+      <li>Press <span class="btn w">Compile</span> to check for mistakes.</li>
+      <li>Press <span class="btn w">Test</span> to try it live with the camera (motors stay off).</li>
+      <li>Press <span class="btn">Save</span>.</li>
+    </ol></div>
+    <div class="box"><h3>An example</h3>
+<pre><span class="w">if</span> <span class="f">see</span>(<span class="s">"Stop sign"</span>):
+    <span class="f">stop</span>(3)
+<span class="w">elif</span> <span class="f">seen_new</span>(<span class="s">"School"</span>):
+    <span class="f">honk</span>(2)
+<span class="w">else</span>:
+    <span class="f">forward</span>(50)</pre>
+      <ul style="margin-top:2mm"><li>Brackets <code>( )</code> are a must.</li><li>Put <b>4 spaces</b> before the lines under <code>if</code>.</li></ul>
+    </div>
+  </div>
+  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>9</span></div>
+</section>
+
+<!-- 10 · tools tabs -->
+<section class="page">
+  <div class="top"><img src="logo.png" alt=""><span>Step 4 · Text code · help tabs</span></div>
+  <span class="k">Step 4 · Text code</span>
+  <h2>Help is next to the editor</h2>
+  <p class="lead">Under <b>Your conditions</b> there are 4 tabs that help you write code.</p>
+  <div class="shot" data-a="08-functions"><img src="08-functions.jpg" alt=""></div>
+  <div class="cols">
+    <div class="box"><h3>The 4 tabs</h3><ul>
+      <li><b>Console</b>: messages from your code, like errors and what it did.</li>
+      <li><b>Syntax</b>: small examples (if, else, zones, only once…).</li>
+      <li><b>Functions</b>: tap a card to add it to your code.</li>
+      <li><b>Live tick</b>: which rule is driving right now.</li>
+    </ul></div>
+    <div class="box"><h3>Words kids use most</h3><ul>
+      <li><code>see("cone")</code> it sees a cone now</li>
+      <li><code>seen_first("cone")</code> only the first time</li>
+      <li><code>between("A", "B")</code> between two points</li>
+      <li><code>forward(50, 2)</code> forward for 2 seconds</li>
+      <li><code>auto_zone(40)</code> the vehicle drives itself</li>
+    </ul></div>
+  </div>
+  <div class="tip"><div class="ic">PDF</div><div>Press <b>Coding guide (PDF)</b> at the top of this page for the full CognoScript guide with every word explained.</div></div>
+  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>10</span></div>
+</section>
+
+<!-- 11 · train -->
+<section class="page">
+  <div class="top"><img src="logo.png" alt=""><span>Step 5 · Train the AI</span></div>
+  <span class="k">Step 5</span>
+  <h2>Train: the AI learns your objects</h2>
+  <p class="lead">The AI learns from your photos, then tests itself on photos it has never seen.</p>
+  <div class="shot" data-a="09-train"><img src="09-train.jpg" alt=""></div>
+  <div class="cols">
+    <div class="box"><h3>Do this</h3><ol>
+      <li>Press <span class="btn">Train model</span>.</li>
+      <li>Wait while it goes through the 4 stages: <b>Read photos → Find features → Learn → Test</b>.</li>
+      <li>Read the <b>accuracy</b>. Higher is better.</li>
+      <li>Try the <b>Live test</b>: show objects to the camera and see what the AI thinks.</li>
+      <li>Press <span class="btn w">Send</span> to send the model to the phone on the vehicle.</li>
+    </ol></div>
+    <div class="box"><h3>Low accuracy?</h3><ul>
+      <li>Go back to <b>Step 1</b> and take more photos.</li>
+      <li>Take photos from different angles, near and far.</li>
+      <li>Take photos in the same light as the track.</li>
+      <li>Then press <b>Train model</b> again.</li>
+    </ul></div>
+  </div>
+  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>11</span></div>
+</section>
+
+<!-- 12 · mission -->
+<section class="page">
+  <div class="top"><img src="logo.png" alt=""><span>Step 6 · Mission</span></div>
+  <span class="k">Step 6</span>
+  <h2>Mission: drive and score</h2>
+  <p class="lead">Drive with the keyboard, find the <b>START QR</b> card on the track and follow the mission rules.</p>
+  <div class="shot" data-a="10-mission"><img src="10-mission.jpg" alt=""></div>
+  <div class="cols">
+    <div class="box"><h3>Do this</h3><ol>
+      <li>Check the 3 boxes are green: <b>Camera on</b>, <b>Vehicle connected</b>, <b>Model trained</b>.</li>
+      <li>Type your <b>Team name</b>.</li>
+      <li>Type the 4-digit <b>Mission code</b> from your organiser and press <span class="btn">Open</span>.</li>
+      <li>Press <span class="btn">Start mission</span>. The clock starts.</li>
+      <li>Drive to the <b>START QR</b> card to unlock your mission.</li>
+    </ol></div>
+    <div class="box"><h3>While driving</h3><ul>
+      <li>Drive with the arrow keys or the keys you set in Step 2.</li>
+      <li><b>Space</b> = emergency STOP, always.</li>
+      <li>The dials show speed and motor power.</li>
+      <li>The <b>CODE</b> bar shows what your rules are doing.</li>
+      <li>In a <b>self-driving zone</b> the keyboard is off and your rules drive.</li>
+    </ul></div>
+  </div>
+  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>12</span></div>
+</section>
+
+<!-- 13 · tips -->
+<section class="page">
+  <div class="top"><img src="logo.png" alt=""><span>Tips and help</span></div>
+  <span class="k">Tips</span>
+  <h2>Tips and quick fixes</h2>
+  <p class="lead">Small things that make the website easier to use.</p>
+  <div class="box"><h3>Make a card bigger or smaller</h3>
+    <p style="margin:0 0 2mm">At the bottom of every card there is a small bar: <b>▲ ▬ ▼</b>.</p>
+    <ul><li><b>▲</b> makes the card shorter, <b>▼</b> makes it taller.</li><li>Drag the middle bar to any size.</li><li>Double-click the middle bar to go back to normal.</li><li>The size is saved on your laptop.</li></ul>
+  </div>
+  <div class="cols">
+    <div class="box"><h3>Something is wrong?</h3><ul>
+      <li><b>The vehicle does not move</b>: check it is connected (top bar: Vehicle) and the battery is charged.</li>
+      <li><b>Rules do nothing</b>: turn a camera on. Rules wait for a camera.</li>
+      <li><b>The AI is wrong</b>: add more photos in Step 1, then train again.</li>
+      <li><b>The code does not run</b>: press Compile and read the red message.</li>
+    </ul></div>
+    <div class="box"><h3>Keep in mind</h3><ul>
+      <li>Your work is saved on <b>this laptop</b>. Use the same laptop each time.</li>
+      <li>Do not press the <b>Bin</b> button in the top bar unless you want to start again.</li>
+      <li>Press <b>Space</b> any time to stop the vehicle.</li>
+      <li>Ask your organiser if a step is locked.</li>
+    </ul></div>
+  </div>
+  <div class="tip" style="margin-top:8mm"><div class="ic">★</div><div><b>Order to remember:</b> Collect → Commands → Calibrate → Rule builder → Train → Mission. Good luck, and have fun!</div></div>
+  <div style="position:absolute;left:14mm;right:14mm;bottom:20mm;text-align:center">
+    <img src="logo.png" alt="CognoSpace" style="height:14mm">
+    <p style="margin:2mm 0 0;color:var(--muted);font-size:9pt">Cogno AI-Vision Mission · Designed and developed by <b style="color:var(--brand-d)">R&amp;D, CognoSpace</b> · www.cognospace.in</p>
+  </div>
+  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>13</span></div>
+</section>
+
+<script>
+const ANN = {"01-home": [{"x": 80.69, "y": 1.89, "w": 10.87, "h": 4.08, "t": "Open the app"}, {"x": 7.4, "y": 75.95, "w": 14.57, "h": 7.34, "t": "Start here"}, {"x": 54.98, "y": 1.8, "w": 9.98, "h": 4.26, "t": "This guide"}], "02b-signin": [{"x": 37.01, "y": 55.45, "w": 25.97, "h": 6.22, "t": "Tap to sign in"}], "topbar": [{"x": 1, "y": 1.83, "w": 11.47, "h": 4, "t": "1"}, {"x": 14.07, "y": 0.82, "w": 59.53, "h": 6.02, "t": "2"}, {"x": 75.21, "y": 1.94, "w": 3.71, "h": 3.78, "t": "3"}, {"x": 79.41, "y": 1.94, "w": 3.71, "h": 3.78, "t": "4"}, {"x": 83.62, "y": 1.79, "w": 2.55, "h": 4.09, "t": "5"}, {"x": 86.67, "y": 1.61, "w": 2.78, "h": 4.44, "t": "6"}, {"x": 89.95, "y": 1.83, "w": 2.5, "h": 4, "t": "7"}, {"x": 92.95, "y": 1.61, "w": 2.78, "h": 4.44, "t": "8"}, {"x": 96.22, "y": 1.61, "w": 2.78, "h": 4.44, "t": "9"}], "03-collect": [{"x": 1.9, "y": 87.3, "w": 15.8, "h": 4.6, "t": "1 \u00b7 Turn on a camera"}, {"x": 58.27, "y": 27.57, "w": 39.5, "h": 4.42, "t": "2 \u00b7 Name + Add"}, {"x": 58.32, "y": 43.18, "w": 3.89, "h": 6.22, "t": "5 \u00b7 Hold for photos"}, {"x": 57.25, "y": 63.15, "w": 41.52, "h": 14.66, "t": "All your objects"}, {"x": 57.25, "y": 79.23, "w": 41.52, "h": 7.41, "t": "Next step"}], "04-commands": [{"x": 82.83, "y": 21.76, "w": 12.43, "h": 5.09, "t": "2 \u00b7 Connect"}, {"x": 2.57, "y": 49.83, "w": 28.49, "h": 4.72, "t": "3 \u00b7 Move keys"}, {"x": 31.62, "y": 49.83, "w": 28.49, "h": 4.72, "t": "4 \u00b7 Speed keys"}, {"x": 62.79, "y": 32.3, "w": 35.43, "h": 42.74, "t": "Vehicle setup"}, {"x": 62.79, "y": 76.46, "w": 35.43, "h": 12.49, "t": "Sensor numbers"}], "05-calibrate": [{"x": 1.22, "y": 31.23, "w": 47.14, "h": 98.06, "t": "3 \u00b7 Motors"}, {"x": 50.39, "y": 31.23, "w": 47.14, "h": 50.87, "t": "4 \u00b7 Drive straight"}, {"x": 50.39, "y": 83.52, "w": 47.14, "h": 22.89, "t": "5 \u00b7 Sensors"}], "06-conditions": [{"x": 1.22, "y": 9.73, "w": 40.26, "h": 8.72, "t": "Step and page name"}, {"x": 42.37, "y": 11.63, "w": 26.07, "h": 4.92, "t": "Tabs"}, {"x": 1.22, "y": 90.37, "w": 97, "h": 7.41, "t": "Next bar"}], "06b-newcondition": [{"x": 42.72, "y": 12.19, "w": 8.38, "h": 3.81, "t": "1 \u00b7 Conditions"}, {"x": 6.55, "y": 28.32, "w": 8.49, "h": 3.45, "t": "3 \u00b7 WHEN"}, {"x": 2.57, "y": 45.97, "w": 52.26, "h": 4.72, "t": "4 \u00b7 DO"}, {"x": 4.24, "y": 63.2, "w": 11.77, "h": 5.09, "t": "5 \u00b7 Save"}, {"x": 57.51, "y": 19.87, "w": 40.71, "h": 69.07, "t": "Your conditions", "p": "in"}], "07-textcode": [{"x": 50.26, "y": 12.19, "w": 7.84, "h": 3.81, "t": "1 \u00b7 Text code"}, {"x": 38.14, "y": 21.91, "w": 10.36, "h": 3.78, "t": "2 \u00b7 Templates"}, {"x": 2.64, "y": 35.53, "w": 52.13, "h": 46.1, "t": "3 \u00b7 Write here", "p": "in"}, {"x": 2.57, "y": 27.17, "w": 13.21, "h": 4.08, "t": "4 \u00b7 Compile  5 \u00b7 Test"}, {"x": 48.94, "y": 21.76, "w": 5.89, "h": 4.08, "t": "6 \u00b7 Save"}], "08-functions": [{"x": 58.86, "y": 29.45, "w": 25.12, "h": 3.45, "t": "The 4 help tabs"}, {"x": 58.86, "y": 47.26, "w": 11.99, "h": 8.24, "t": "Tap a card to add it"}], "09-train": [{"x": 2.57, "y": 61.14, "w": 45.14, "h": 6.39, "t": "1 \u00b7 Train model"}, {"x": 50.39, "y": 19.87, "w": 47.83, "h": 12.49, "t": "4 \u00b7 Live test"}, {"x": 86.9, "y": 36.08, "w": 9.98, "h": 5.32, "t": "5 \u00b7 Send"}], "10-mission": [{"x": 64.27, "y": 70.8, "w": 32.46, "h": 4.2, "t": "2 \u00b7 Team name"}, {"x": 88.78, "y": 42.99, "w": 7.18, "h": 5.09, "t": "3 \u00b7 Code + Open"}, {"x": 58.6, "y": 89.14, "w": 38.14, "h": 5.7, "t": "4 \u00b7 Start"}, {"x": 1.22, "y": 69.19, "w": 54.81, "h": 15.73, "t": "Speed dials"}]};
+const COL = ['#E8590C','#7048E8','#0CA678','#1C7ED6','#D6336C','#F08C00','#0B7285','#5F3DC4','#C2255C'];
+document.querySelectorAll('.shot[data-a]').forEach(sh => {
+  const list = ANN[sh.dataset.a]; if (!list) return;
+  const k = sh.dataset.crop ? 900 / +sh.dataset.crop : 1;
+  list.forEach((a, i) => {
+    const c = COL[i % COL.length], y = a.y * k, h = Math.min(a.h * k, 99 - y), x = Math.max(a.x, .4), w = Math.min(a.w, 99.4 - x);
+    const b = document.createElement('div'); b.className = 'an'; b.style.cssText = `--c:${c};left:${x}%;top:${y}%;width:${w}%;height:${h}%`; sh.appendChild(b);
+    const l = document.createElement('div'), num = /^[0-9]$/.test(a.t), inn = a.p === 'in', up = !num && !inn && y > 9, right = x > 62;
+    l.className = 'al ' + (inn ? 'in' : up ? 'up' : 'dn') + (right ? ' r' : '') + (num ? ' n' : ''); l.textContent = a.t;
+    l.style.cssText = `--c:${c};top:${inn ? y + 1.2 : up ? y : y + h}%;` + (inn ? `left:${x + .8}%` : num ? `left:calc(${x + w / 2}% - 2.5mm)` : right ? `right:${100 - x - w}%` : `left:${x}%`);
+    sh.appendChild(l);
+  });
+});
+</script>
+</body>
+</html>
