@@ -217,7 +217,6 @@ const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting
 $$('.rv, [data-count]').forEach(el => io.observe(el));
 const mq = [['i-cam', 'Collect photos'], ['i-brain', 'Train in the browser'], ['i-send', 'Send to the vehicle'], ['i-wifi', 'Wi-Fi video'], ['i-bt', 'Bluetooth driving'], ['i-qr', 'QR missions'], ['i-trophy', 'Live scoring'], ['i-shield', 'Data stays on device']];
 $('#marq').innerHTML = [...mq, ...mq].map(([i, t]) => `<span>${icon(i)}${t}</span>`).join('');
-renderPts('#ptsList');
 // phone
 $('#camHome').onclick = () => go('home');
 $('#camJoinBtn').onclick = () => Cam.join($('#camCode').value);
