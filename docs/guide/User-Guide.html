@@ -35,7 +35,9 @@
   .tip{margin-top:5mm;display:flex;gap:3mm;align-items:flex-start;background:var(--ink);color:#fff;border-radius:4mm;padding:4mm 5mm}
   .tip b{color:#FFB156}
   .tip .ic{flex:none;width:8mm;height:8mm;border-radius:2mm;background:var(--grad);display:grid;place-items:center;font-weight:800}
-  .foot{position:absolute;left:14mm;right:14mm;bottom:7mm;display:flex;justify-content:space-between;font-size:8pt;color:var(--muted)}
+  .shot[data-a]:not([data-crop]){width:86%;margin-left:auto;margin-right:auto}
+  .two .shot[data-a]{width:100%}
+  .foot{position:absolute;left:14mm;right:14mm;bottom:0;padding:2.5mm 0 6mm;background:#fff;border-top:1px solid var(--line);z-index:5;display:flex;justify-content:space-between;font-size:8pt;color:var(--muted)}
   .foot b{color:var(--brand-d)}
   pre{margin:2mm 0 0;background:var(--ink);color:#F5F2EC;border-radius:3mm;padding:3mm 4mm;font:500 9pt/1.55 'JetBrains Mono',monospace;white-space:pre}
   pre .f{color:#FFB156}pre .s{color:#8BE3B4}pre .w{color:#B8A9FF}
@@ -73,7 +75,7 @@
   .al.up{transform:translateY(calc(-100% - 2.2mm))}.al.up::after{top:100%;border-top-color:var(--c);border-bottom:0}
   .al.dn{margin-top:2.2mm}.al.dn::after{bottom:100%;border-bottom-color:var(--c);border-top:0}
   .al.r::after{left:auto;right:3mm}
-  .al.n{width:5mm;height:5mm;padding:0;display:grid;place-items:center;border-radius:50%}
+  .al.n{width:6.5mm;height:6.5mm;font-size:9.5pt;padding:0;display:grid;place-items:center;border-radius:50%}
   .al.in::after{display:none}
   .al.n::after{left:50%;margin-left:-1.6mm}
 </style>
@@ -114,7 +116,7 @@
     <div><i>★</i><span>Tips and help<small>card sizes, problems, fixes</small></span></div>
   </div>
   <div class="tip"><div class="ic">!</div><div><b>What you need:</b> a laptop with <b>Google Chrome</b>, your team's Gmail, the CognoSpace vehicle (switched on) and, if you like, a phone on the vehicle as its camera.</div></div>
-  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>2</span></div>
+  <div class="foot"><span>CognoQuest 3.0 · Designed and developed by <b>R&amp;D, CognoSpace</b> · www.cognospace.in</span><span>2</span></div>
 </section>
 
 <!-- 3 · home + sign in -->
@@ -142,7 +144,7 @@
   </div>
   <div class="shot" style="margin-top:5mm"><div class="crop" style="background-image:url(02-about.jpg);aspect-ratio:2880/1000"></div></div>
   <p class="cap">Scroll down on the home page to read <b>About CognoQuest 3.0</b> and how the mission works.</p>
-  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>3</span></div>
+  <div class="foot"><span>CognoQuest 3.0 · Designed and developed by <b>R&amp;D, CognoSpace</b> · www.cognospace.in</span><span>3</span></div>
 </section>
 
 <!-- 4 · top bar -->
@@ -151,25 +153,25 @@
   <span class="k">Part B</span>
   <h2>The top bar is your map</h2>
   <p class="lead">It stays at the top of every page. Tap a step to open it. A green tick means that step is done.</p>
-  <div class="shot" data-a="topbar" data-crop="95"><div class="crop" style="background-image:url(03-collect.jpg);aspect-ratio:2880/190"></div></div>
+  <div class="shot" data-a="topbar" data-crop="150"><div class="crop" style="background-image:url(03-collect.jpg);aspect-ratio:2880/300"></div></div>
   <div class="legend">
     <div><i>1</i><span><b>CognoSpace logo</b>: back to the home page.</span></div>
     <div><i>2</i><span><b>Steps 1–6</b>: the six pages. The orange ring shows where you are.</span></div>
     <div><i>3</i><span><b>Phone</b>: is the vehicle camera (phone) linked?</span></div>
     <div><i>4</i><span><b>Vehicle</b>: is the vehicle connected over Bluetooth?</span></div>
     <div><i>5</i><span><b>Your account</b> (first letter of your name).</span></div>
-    <div><i>6</i><span><b>Printer</b>: opens this user guide.</span></div>
+    <div><i>6</i><span><b>Guide</b> (book button): opens this user guide.</span></div>
     <div><i>7</i><span><b>Exit</b>: sign out.</span></div>
     <div><i>8</i><span><b>Lock</b>: admin mode (organisers only).</span></div>
     <div><i>9</i><span><b>Bin</b>: clears this device. Careful: it removes your photos.</span></div>
   </div>
   <h3 style="margin-top:7mm;font-size:14pt">Every page looks the same</h3>
-  <div class="shot" style="margin-top:3mm" data-a="06-conditions"><img src="06-conditions.jpg" alt=""></div>
+  <div class="shot" style="margin-top:3mm;width:66%" data-a="06-conditions"><img src="06-conditions.jpg" alt=""></div>
   <div class="cols">
     <div class="box"><h3>Top left</h3><ul><li><b>STEP</b> number and the page name.</li><li>One line that says what the page is for.</li></ul></div>
     <div class="box"><h3>At the bottom</h3><ul><li>The dark <b>Next</b> bar tells you what to do next.</li><li>Press its orange button to go to the next step.</li></ul></div>
   </div>
-  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>4</span></div>
+  <div class="foot"><span>CognoQuest 3.0 · Designed and developed by <b>R&amp;D, CognoSpace</b> · www.cognospace.in</span><span>4</span></div>
 </section>
 
 <!-- 5 · collect -->
@@ -196,7 +198,7 @@
     </ul></div>
   </div>
   <div class="tip"><div class="ic">✓</div><div>When every object has at least 5 photos, the Next bar says <b>"objects ready"</b>. Press <b>Commands →</b>.</div></div>
-  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>5</span></div>
+  <div class="foot"><span>CognoQuest 3.0 · Designed and developed by <b>R&amp;D, CognoSpace</b> · www.cognospace.in</span><span>5</span></div>
 </section>
 
 <!-- 6 · commands -->
@@ -221,7 +223,7 @@
       <li>The tag at the top right changes from <b>Not uploaded</b> to uploaded.</li>
     </ul></div>
   </div>
-  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>6</span></div>
+  <div class="foot"><span>CognoQuest 3.0 · Designed and developed by <b>R&amp;D, CognoSpace</b> · www.cognospace.in</span><span>6</span></div>
 </section>
 
 <!-- 7 · calibrate -->
@@ -245,7 +247,7 @@
       <li>You can come back to this step at any time.</li>
     </ul></div>
   </div>
-  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>7</span></div>
+  <div class="foot"><span>CognoQuest 3.0 · Designed and developed by <b>R&amp;D, CognoSpace</b> · www.cognospace.in</span><span>7</span></div>
 </section>
 
 <!-- 8 · conditions -->
@@ -272,7 +274,7 @@
     </ul></div>
   </div>
   <div class="tip"><div class="ic">i</div><div>Rules only work when a <b>camera is on</b>. The vehicle cannot see anything without a camera.</div></div>
-  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>8</span></div>
+  <div class="foot"><span>CognoQuest 3.0 · Designed and developed by <b>R&amp;D, CognoSpace</b> · www.cognospace.in</span><span>8</span></div>
 </section>
 
 <!-- 9 · text code -->
@@ -301,7 +303,7 @@
       <ul style="margin-top:2mm"><li>Brackets <code>( )</code> are a must.</li><li>Put <b>4 spaces</b> before the lines under <code>if</code>.</li></ul>
     </div>
   </div>
-  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>9</span></div>
+  <div class="foot"><span>CognoQuest 3.0 · Designed and developed by <b>R&amp;D, CognoSpace</b> · www.cognospace.in</span><span>9</span></div>
 </section>
 
 <!-- 10 · tools tabs -->
@@ -327,7 +329,7 @@
     </ul></div>
   </div>
   <div class="tip"><div class="ic">PDF</div><div>Press <b>Coding guide (PDF)</b> at the top of this page for the full CognoScript guide with every word explained.</div></div>
-  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>10</span></div>
+  <div class="foot"><span>CognoQuest 3.0 · Designed and developed by <b>R&amp;D, CognoSpace</b> · www.cognospace.in</span><span>10</span></div>
 </section>
 
 <!-- 11 · train -->
@@ -352,7 +354,7 @@
       <li>Then press <b>Train model</b> again.</li>
     </ul></div>
   </div>
-  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>11</span></div>
+  <div class="foot"><span>CognoQuest 3.0 · Designed and developed by <b>R&amp;D, CognoSpace</b> · www.cognospace.in</span><span>11</span></div>
 </section>
 
 <!-- 12 · mission -->
@@ -378,7 +380,7 @@
       <li>In a <b>self-driving zone</b> the keyboard is off and your rules drive.</li>
     </ul></div>
   </div>
-  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>12</span></div>
+  <div class="foot"><span>CognoQuest 3.0 · Designed and developed by <b>R&amp;D, CognoSpace</b> · www.cognospace.in</span><span>12</span></div>
 </section>
 
 <!-- 13 · tips -->
@@ -410,7 +412,7 @@
     <img src="logo.png" alt="CognoSpace" style="height:14mm">
     <p style="margin:2mm 0 0;color:var(--muted);font-size:9pt">Cogno AI-Vision Mission · Designed and developed by <b style="color:var(--brand-d)">R&amp;D, CognoSpace</b> · www.cognospace.in</p>
   </div>
-  <div class="foot"><span>CognoQuest 3.0 · <b>CognoSpace</b></span><span>13</span></div>
+  <div class="foot"><span>CognoQuest 3.0 · Designed and developed by <b>R&amp;D, CognoSpace</b> · www.cognospace.in</span><span>13</span></div>
 </section>
 
 <script>
@@ -424,7 +426,7 @@ document.querySelectorAll('.shot[data-a]').forEach(sh => {
     const b = document.createElement('div'); b.className = 'an'; b.style.cssText = `--c:${c};left:${x}%;top:${y}%;width:${w}%;height:${h}%`; sh.appendChild(b);
     const l = document.createElement('div'), num = /^[0-9]$/.test(a.t), inn = a.p === 'in', up = !num && !inn && y > 9, right = x > 62;
     l.className = 'al ' + (inn ? 'in' : up ? 'up' : 'dn') + (right ? ' r' : '') + (num ? ' n' : ''); l.textContent = a.t;
-    l.style.cssText = `--c:${c};top:${inn ? y + 1.2 : up ? y : y + h}%;` + (inn ? `left:${x + .8}%` : num ? `left:calc(${x + w / 2}% - 2.5mm)` : right ? `right:${100 - x - w}%` : `left:${x}%`);
+    l.style.cssText = `--c:${c};top:${inn ? y + 1.2 : up ? y : y + h}%;` + (inn ? `left:${x + .8}%` : num ? `left:calc(${x + w / 2}% - 3.25mm)` : right ? `right:${100 - x - w}%` : `left:${x}%`);
     sh.appendChild(l);
   });
 });
