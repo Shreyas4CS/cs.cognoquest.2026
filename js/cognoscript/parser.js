@@ -135,6 +135,13 @@
         next();
         const fn = canon(tk.v);
         if (!is('OP', '(') && fn !== tk.v && BUILTINS[fn] && BUILTINS[fn].min === 0) return { type: 'Call', name: fn, args: [], line: tk.line, col: tk.col, nameEnd: tk.end, end: tk.end };
+        /* no brackets:  forward 30, 2   ·   if seen_new "stand"   ·   stop 5 */
+        if (!is('OP', '(') && BUILTINS[fn] && BUILTINS[fn].max > 0 && (['NUM', 'STR', 'NAME'].includes(peek().t) || (is('OP', '-') && peek(1).t === 'NUM'))) {
+          const args = [add()];
+          while (args.length < BUILTINS[fn].max && is('OP', ',')) { next(); args.push(add()); }
+          const l = args[args.length - 1];
+          return { type: 'Call', name: fn, args, line: tk.line, col: tk.col, nameEnd: tk.end, end: l.end || tk.end };
+        }
         if (!is('OP', '(') && BUILTINS[fn] && BUILTINS[fn].min === 0) return { type: 'Call', name: fn, args: [], line: tk.line, col: tk.col, nameEnd: tk.end, end: tk.end };   // stop  →  stop()
         if (is('OP', '(')) {
           next(); const args = [];

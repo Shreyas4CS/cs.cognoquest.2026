@@ -144,7 +144,7 @@ function ruleToCode(r){
   }
   if (r.src === 'timer' && r.every) lines.push(`reset_timer(${csQ('every ' + r.at)})`);
   if (!lines.length) lines.push('pass');
-  return `# from Rule Builder: ${String(trigShort(r) || '').replace(/\n/g, ' ')}\n${notes.map(n => '# note: ' + n + '\n').join('')}when:\n    ${when}\ndo:\n${lines.map(l => '    ' + l).join('\n')}\n`;
+  return `# from Conditions: ${String(trigShort(r) || '').replace(/\n/g, ' ')}\n${notes.map(n => '# note: ' + n + '\n').join('')}when:\n    ${when}\ndo:\n${lines.map(l => '    ' + l).join('\n')}\n`;
 }
 const rbName = r => `${trigShort(r) || 'Condition'}${r.acts?.[0] ? ' → ' + stepShort(r.acts[0]) : ''}`;
 
@@ -328,6 +328,8 @@ const CodeMode = {
   tick(){
     if (this.on() && !this.testing && !this.armed && !this.stopped && this.missionActive()) this.armed = true;   // no Run button on the Mission page: the code arms itself
     const want = this.on() && (this.testing ? View.cur === 'app' && Page.cur === 'rules' : this.armed && this.missionActive());
+    if (want && !camOn()){ if (!this.noCam){ this.noCam = true; toast('Camera is off: your rules wait until a camera is on', 'warn'); } if (this.rt) this.halt(); return; }
+    this.noCam = false;
     if (!want){ if (this.rt) this.halt(); if (this.testing && !(View.cur === 'app' && Page.cur === 'rules')){ this.testing = false; this.renderAll(); } return; }
     if (!this.rt && !this.boot()) return;
     const now = performance.now(), t = !this.testing && Mission.state === 'run' && Mission.t0 ? (now - Mission.t0)/1000 : (now - this.t0)/1000;
@@ -447,7 +449,7 @@ const CodeMode = {
   },
   async del(id){
     const it = CodeStore.items().find(x => x.id === id); if (!it) return;
-    if (!(await modal({title:`Delete “${it.type === 'code' ? it.r.name : rbName(it.r)}”?`, text:it.type === 'rule' ? 'This deletes the Rule Builder condition too.' : 'This code card will be gone.', ok:'Delete', danger:true}))) return;
+    if (!(await modal({title:`Delete “${it.type === 'code' ? it.r.name : rbName(it.r)}”?`, text:it.type === 'rule' ? 'This deletes the condition too.' : 'This code card will be gone.', ok:'Delete', danger:true}))) return;
     if (it.type === 'rule'){ Rules.list = Rules.list.filter(x => x !== it.r); Rules.save(); } else CodeStore.d.rules = CodeStore.d.rules.filter(x => x !== it.r);
     CodeStore.d.order = CodeStore.d.order.filter(x => x !== id); delete this.drafts[id]; CodeStore.save();
     if (this.sel === id) this.sel = 'default'; this.renderAll(); renderStepper();
@@ -461,11 +463,11 @@ const CodeMode = {
     const items = CodeStore.items(), i = items.findIndex(x => x.id === id); if (i < 0 || items[i].type !== 'rule') return;
     const rr = items[i].r, r = {id:newId('c'), name:rbName(rr).slice(0, 40), on:true, src:ruleToCode(rr)};
     rr.on = false; Rules.save(); CodeStore.d.rules.push(r); CodeStore.d.order.splice(i + 1, 0, r.id); CodeStore.save();
-    this.open(r.id); toast('Converted. The Rule Builder card is kept, switched off.', 'ok');
+    this.open(r.id); toast('Converted. The condition card is kept, switched off.', 'ok');
   },
   convertAll(){
     const rb = CodeStore.items().filter(x => x.type === 'rule' && x.r.on !== false);
-    if (!rb.length){ toast(Rules.list.length ? 'All your Rule Builder conditions are already switched off' : 'You have no Rule Builder conditions yet', 'warn'); return; }
+    if (!rb.length){ toast(Rules.list.length ? 'All your conditions are already switched off' : 'You have no conditions yet', 'warn'); return; }
     for (const it of rb) this.convert(it.id);
     toast(`Converted ${rb.length} condition${rb.length > 1 ? 's' : ''} to code`, 'ok');
   },
@@ -518,7 +520,7 @@ const CodeMode = {
   setMode(m){
     if ((m === 'code' || m === 'mix') && !csCfg().enabled){ toast('The organisers switched Code mode off for this event', 'warn'); return; }
     if (['search', 'reveal', 'run'].includes(Mission.state)){ toast('Finish the mission before switching mode', 'warn'); return; }
-    CodeStore.d.mode = m; CodeStore.save(); if (m === 'rules') this.kill('Switched to Rule Builder'); this.stopped = false;
+    CodeStore.d.mode = m; CodeStore.save(); if (m === 'rules') this.kill('Switched to Conditions'); this.stopped = false;
     Rules.form = null; renderRules(); this.renderAll(); renderStepper();
   },
   exportJSON(){
@@ -533,7 +535,7 @@ const CodeMode = {
       try {
         const f = inp.files[0]; if (!f) return; const j = JSON.parse(await f.text());
         if (j.app !== 'cognoscript' || !Array.isArray(j.rules)) throw new Error('not a rules file');
-        if (!(await modal({title:'Replace your rules?', text:`This file has <b>${j.rules.length} code cards</b>${Array.isArray(j.ruleBuilder) ? ` and <b>${j.ruleBuilder.length} Rule Builder conditions</b>` : ''}. They replace the ones on this device.`, ok:'Replace', danger:true}))) return;
+        if (!(await modal({title:'Replace your rules?', text:`This file has <b>${j.rules.length} code cards</b>${Array.isArray(j.ruleBuilder) ? ` and <b>${j.ruleBuilder.length} conditions</b>` : ''}. They replace the ones on this device.`, ok:'Replace', danger:true}))) return;
         const d = CodeStore.d; d.setup = String(j.setup ?? ''); d.def = String(j.def ?? 'stop()\n');
         d.rules = j.rules.filter(r => r && typeof r.src === 'string').map(r => ({id:String(r.id || newId('c')), name:String(r.name || 'Code rule').slice(0, 40), on:r.on !== false, src:r.src}));
         d.order = Array.isArray(j.order) ? j.order.map(String) : [];
@@ -550,7 +552,7 @@ const CodeMode = {
     p.classList.toggle('code', on && !mix); p.classList.toggle('mix', mix);
     $$('#csMode [data-m]').forEach(b => { b.classList.toggle('on', b.dataset.m === (mix ? 'mix' : on ? 'code' : 'rules')); if (b.dataset.m !== 'rules') b.disabled = !csCfg().enabled; });
     $('#csMode').title = csCfg().enabled ? '' : 'The organisers switched Code mode off';
-    const ph = $('#pRules .phead p'); if (ph){ ph.dataset.rb = ph.dataset.rb || ph.innerHTML; ph.innerHTML = mix ? 'All your conditions together: <b>Rule Builder</b> conditions and <b>code</b> cards run at the same time. A Rule Builder action that is running (a stop, a move, an auto zone) wins; otherwise the top code card drives.' : on ? 'Write your rules as <b>CognoScript</b> code. Each card is one rule; the <b>top</b> rule that drives wins. Test them live with the camera before you run them on the vehicle.' : ph.dataset.rb; }
+    const ph = $('#pRules .phead p'); if (ph){ ph.dataset.rb = ph.dataset.rb || ph.innerHTML; ph.innerHTML = mix ? 'All your conditions together: <b>Conditions</b> and <b>text code</b> cards run at the same time. A condition action that is running (a stop, a move, an auto zone) wins; otherwise the top code card drives.' : on ? 'Write your rules as <b>CognoScript</b> code. Each card is one rule; the <b>top</b> rule that drives wins. Test them live with the camera before you run them on the vehicle.' : ph.dataset.rb; }
     if (!on) return;
     const nc = CodeStore.items().filter(x => x.r.on !== false).length;
     $('#rTag').textContent = mix ? `${Rules.on().length} rule${Rules.on().length === 1 ? '' : 's'} + ${nc} code on` : `${nc} code rules on`;
@@ -565,7 +567,7 @@ const CodeMode = {
     nm.readOnly = id === 'setup' || id === 'default' || rb;
     $('#csKind').innerHTML = rb ? `<span class="csb rule">Rule</span>` : id === 'setup' || id === 'default' ? `<span class="csb pin">${id === 'setup' ? 'Runs once' : 'Fallback'}</span>` : `<span class="csb code">Code</span>`;
     $('#csSave').hidden = rb; $('#csConv1').hidden = !rb;
-    $('#csHint').innerHTML = icon(rb ? 'i-eye' : id === 'setup' ? 'i-list' : id === 'default' ? 'i-flag' : 'i-rules') + '<span>' + (rb ? `This is a <b>Rule Builder</b> card shown as code (read-only). <b>Convert to code</b> to edit it here.` : id === 'setup' ? `Make a variable by writing a name and a starting value, one per line: <code>cones = 0</code> · <code>mode = "normal"</code> · <code>parked = false</code>. Or use <b>Add variable</b> in the Variables tab. Runs once at the start; every rule can use them. UPPER/lower case does not matter.` : id === 'default' ? `Drives the vehicle only when <b>no rule above</b> called a motor action this tick, e.g. <code>forward()</code> or <code>stop()</code>.` : `<code>when:</code> one condition, <code>do:</code> what to do. Or write plain <code>if</code> / <code>elif</code> / <code>else</code> code. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves.`) + '</span>';
+    $('#csHint').innerHTML = icon(rb ? 'i-eye' : id === 'setup' ? 'i-list' : id === 'default' ? 'i-flag' : 'i-rules') + '<span>' + (rb ? `This is a <b>condition</b> card shown as code (read-only). <b>Convert to code</b> to edit it here.` : id === 'setup' ? `Make a variable by writing a name and a starting value, one per line: <code>cones = 0</code> · <code>mode = "normal"</code> · <code>parked = false</code>. Or use <b>Add variable</b> in the Variables tab. Runs once at the start; every rule can use them. UPPER/lower case does not matter.` : id === 'default' ? `Drives the vehicle only when <b>no rule above</b> called a motor action this tick, e.g. <code>forward()</code> or <code>stop()</code>.` : `Write plain <code>if</code> / <code>elif</code> / <code>else</code>. The <code>:</code> and brackets are optional: <code>if seen_new "stand"</code> then <code>forward 30, 2</code>. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves.`) + '</span>';
     this.renderTop();
   },
   renderTop(){

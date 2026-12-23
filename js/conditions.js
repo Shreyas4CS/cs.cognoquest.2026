@@ -148,7 +148,7 @@ const Rules = {
   form:null, pick:null, zone:null, seq:null, slow:null, boost:null, armed:{}, gone:{}, done:{}, cool:{}, due:{}, started:false, cpN:0, pending:[], counts:{}, hb:0, stats:null, lastBlock:0,
   save(){ LS.set('rules', this.list); },
   on(){ return this.list.filter(r => r.on); },
-  active(){ return !(typeof CodeMode !== 'undefined' && CodeMode.on() && !CodeMode.mix()) && View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || Mission.state === 'idle'); },                     // on the Mission page your conditions always watch
+  active(){ return !(typeof CodeMode !== 'undefined' && CodeMode.on() && !CodeMode.mix()) && View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || Mission.state === 'idle') && camOn(); },                     // on the Mission page your conditions always watch
   inRun(){ return Mission.state === 'run' && !!this.stats; },
   lock(){
     if (typeof CodeMode !== 'undefined' && CodeMode.on() && CodeMode.rt && CodeMode.holdStop) return {kind:'stop'};   // a code stop() beats the keys

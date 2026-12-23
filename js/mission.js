@@ -44,7 +44,7 @@ const Mission = {
     Object.assign(this, {m, captures:[], peeks:0, endQR:false, reason:'', judge:{push:{}}, run:null, awaitCP:null});
     Rules.startRun(m); this.rstats = Rules.stats;
     CodeMode.event = m.cs || null; CodeMode.zone(false, true);                  // this event's Code mode settings
-    if (CodeStore.d.mode === 'code' && !csCfg().enabled) toast('Code mode is off for this event: your Rule Builder conditions are used', 'warn');
+    if (CodeStore.d.mode === 'code' && !csCfg().enabled) toast('Code mode is off for this event: your conditions are used', 'warn');
     this.runMode = CodeMode.mix() ? 'mix' : CodeMode.on() ? 'code' : 'rules'; this.codeMult = this.runMode === 'code' ? csCfg().mult : 1;
     CodeMode.stopped = false;                                                   // the code arms itself for the mission
     this.state = 'reveal'; this.revealEnd = performance.now() + m.show*1000; Drive.stopAll();
