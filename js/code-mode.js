@@ -669,15 +669,39 @@ else:
     stop()
 elif gesture("Open hand"):
     forward(50)`)
-        + ex('7 · Notes', 'Anything after <code>#</code> is a note for you. The vehicle ignores it.', `# slow down near the school
+        + ex('7 · Start a self-driving zone', 'Between the Start and End cards the vehicle drives itself. The keyboard is off; <kbd>Space</kbd> still stops.', `if between("Start", "End"):
+    auto_zone(40)`)
+        + ex('8 · Do it for some seconds', 'Moves with seconds run one after another.', `if seen_new("stand"):
+    forward(30, 2)
+    stop(5)
+    forward(40, 5)`)
+        + ex('9 · Only once', '<code>seen_first</code> is true only the first time.', `if seen_first("stop sign"):
+    stop(3)`)
+        + ex('10 · Only between two points', 'Join with <code>and</code>.', `if between("A", "B") and seen_new("school"):
+    honk(2)
+    slow_for(30, 5)`)
+        + ex('11 · The mission is over', '<code>seen_ever</code> stays true after it sees the card.', `if seen_ever("Finish"):
+    stop()`)
+        + ex('12 · Notes', 'Anything after <code>#</code> is a note for you. The vehicle ignores it.', `# slow down near the school
 forward(30)   # 30% speed`)
-        + `<p class="cshelp">Top rule wins: rules run from top to bottom, and the first one that moves the motors drives the vehicle. There are no variables: functions like <code>count()</code> and <code>elapsed()</code> remember things for you.</p>`;
+        + `<p class="cshelp">Top rule wins: rules run from top to bottom, and the first one that moves the motors drives the vehicle. There are no variables: functions like <code>seen_first()</code>, <code>seen_ever()</code> and <code>count()</code> remember things for you. Brackets <code>( )</code> are a must.</p>`;
     } else {
       const B = window.CognoScript.BUILTINS, groups = {};
       for (const [k, b] of Object.entries(B)) (groups[b.group] = groups[b.group] || []).push([k, b]);
-      h = `<p class="cshelp">Click a function to add it to your code. <i class="csb code">motor</i> = it moves the vehicle.</p>`
+      const K = [
+        ['Look', 'i-eye', [['see("cone")', 'it sees a cone right now'], ['seen_new("cone")', 'a cone just came into view'], ['seen_first("cone")', 'the very first cone (only once)'], ['seen_ever("B")', 'it already passed B'], ['between("A", "B")', 'it is between A and B'], ['count("cone")', 'how many cones it has seen']]],
+        ['Move', 'i-arrowup', [['forward(50)', 'go forward'], ['forward(50, 2)', 'go forward for 2 seconds'], ['backward(40, 1)', 'go back for 1 second'], ['turn_left(90)', 'turn left'], ['turn_right(90)', 'turn right'], ['u_turn()', 'turn around']]],
+        ['Stop', 'i-stop', [['stop()', 'stop'], ['stop(3)', 'stop for 3 seconds'], ['stop_until_gone("cone")', 'wait until the cone is gone']]],
+        ['Speed', 'i-gauge', [['speed(40)', 'drive at 40%'], ['slow_for(30, 5)', 'go slow for 5 seconds'], ['boost(90, 2)', 'go fast for 2 seconds']]],
+        ['Self-driving zone', 'i-lock', [['auto_zone(40)', 'the vehicle drives itself'], ['auto_zone(40, 10)', 'drives itself for 10 seconds'], ['end_zone()', 'end the zone']]],
+        ['Sounds and screen', 'i-horn', [['honk(2)', 'honk 2 times'], ['beep(1)', 'beep'], ['say("Hello")', 'speak'], ['show("School")', 'show a message']]],
+        ['Mission', 'i-flag', [['timer()', 'seconds since the start'], ['checkpoint()', 'save a split time'], ['capture()', 'take the mission photo'], ['sensor("front")', 'distance in cm']]],
+      ];
+      h = `<p class="cshelp">Tap a card to add it to your code.</p>`
+        + K.map(([g, ic, l]) => `<div class="kfg"><b>${icon(ic)}${esc(g)}</b><div class="kfl">${l.map(([c, d]) => `<button class="kfn" data-ins="${esc(c)}"><code>${esc(c)}</code><span>${esc(d)}</span></button>`).join('')}</div></div>`).join('')
+        + `<details class="csref csall"><summary>All functions (for experts)</summary>`
         + Object.entries(groups).map(([g, l]) => `<details class="csref" ${g === 'Perception' || g === 'Move' ? 'open' : ''}><summary>${esc(g)}${['Stop', 'Move', 'Speed'].includes(g) ? ' <small class="hint">(top rule wins)</small>' : g === 'Zones' ? ' <small class="hint">(auto_zone, parking_mode and gesture_zone turn the keyboard OFF)</small>' : g === 'Gestures' ? ` <small class="hint">(laptop camera${CodeMode.gestures().length ? ` · yours: ${esc(CodeMode.gestures().join(', '))}` : ' · record gestures in Step 1'})</small>` : ''}</summary>${l.map(([k, b]) => `<div class="csfn"><button data-ins="${esc(b.sig)}" title="Insert">${esc(b.sig)}</button><span>${esc(b.doc)}${b.motor ? ' <i class="csb code">motor</i>' : ''}</span></div>`).join('')}</details>`).join('')
-        + `<details class="csref"><summary>Sensors</summary>${Object.entries(CS_SENSORS).map(([k, s]) => `<div class="csfn"><button data-ins='sensor("${k}")'>sensor("${k}")</button><span>${esc(s.doc)}${s.coded() ? '' : ' · <i>not in Step 2 · Commands yet</i>'}</span></div>`).join('')}</details>`;
+        + `<details class="csref"><summary>Sensors</summary>${Object.entries(CS_SENSORS).map(([k, s]) => `<div class="csfn"><button data-ins='sensor("${k}")'>sensor("${k}")</button><span>${esc(s.doc)}${s.coded() ? '' : ' · <i>not in Step 2 · Commands yet</i>'}</span></div>`).join('')}</details></details>`;
     }
     if (el.dataset.h !== h){ const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8; el.dataset.h = h; el.innerHTML = h; if (this.tab === 'console' && atEnd) el.scrollTop = el.scrollHeight; }
   },

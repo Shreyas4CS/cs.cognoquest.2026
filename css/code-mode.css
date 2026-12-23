@@ -190,8 +190,8 @@
 #pRules.mix .cslbody,#pRules.mix .csfoot{display:block}
 #pRules.mix.editing .csedit,#pRules.mix.editing .cstools,#pRules.mix.obs .csedit,#pRules.mix.obs .cstools,#pRules.mix #rLivePanel{display:none!important}
 #pRules.mix .rlbody::before,#pRules.mix .cslbody::before{display:block;margin:0 0 .5rem;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-#pRules.mix .rlbody::before{content:'Rule Builder conditions'}
-#pRules.mix .cslbody::before{content:'Code cards'}
+#pRules.mix .rlbody::before{content:'Conditions'}
+#pRules.mix .cslbody::before{content:'Text code cards'}
 #pRules.mix .rlistp .rlbody,#pRules.mix .rlistp .cslbody{flex:none;max-height:none}
 #pRules.mix .rlistp{overflow-y:auto}
 #csConv1,#csConvAll{display:none!important}
