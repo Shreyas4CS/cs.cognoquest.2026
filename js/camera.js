@@ -533,6 +533,24 @@ const Cam = {
   leave(){ this.scanning = false; $('#camScan').hidden = true; this.joined = false; this.paused = false; this.asleep = false; $('#camPaused').hidden = true; clearTimeout(this.retryT); clearInterval(this.pingT); try { this.call?.close(); this.conn?.close(); this.peer?.destroy(); } catch {} this.call = this.conn = this.peer = null; this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; this.wake?.release?.(); this.wake = null;
     $('#camLocal').srcObject = null; $('#camLive').hidden = true; $('#camDet').hidden = true; $('#camJoin').hidden = false; camStatus('', 'Not connected', 'Enter the code from the laptop'); renderRejoin(); }
 };
-function camStatus(s, title, sub){ $('#camDot').dataset.s = s; $('#camState').textContent = title; $('#camSub').textContent = sub; }
+/* status pill: shows the details for a few seconds when something changes, then shrinks to one short line. Problems stay open */
+let camStatT = 0, camIdleT = 0;
+function camStatOpen(on){
+  clearTimeout(camStatT); $('#camStat').classList.toggle('open', on);
+  if (on && $('#camDot').dataset.s === 'ok') camStatT = setTimeout(() => $('#camStat').classList.remove('open'), 3500);
+}
+function camStatus(s, title, sub){
+  const changed = $('#camDot').dataset.s !== s || $('#camState').textContent !== title;
+  $('#camDot').dataset.s = s; $('#camState').textContent = title; $('#camSub').textContent = sub;
+  if (s !== 'ok') $('#camRtt').textContent = '';
+  if (changed){ camStatOpen(true); camPoke(); }
+}
+/* while streaming, the buttons fade away after 5 s so the picture is clear. A tap brings them back */
+function camPoke(){
+  clearTimeout(camIdleT); $('#vCam').classList.remove('idle');
+  camIdleT = setTimeout(() => { if (Cam.joined && !Cam.paused && $('#camDot').dataset.s === 'ok') $('#vCam').classList.add('idle'); }, 5000);
+}
+$('#vCam').addEventListener('click', camPoke);
+$('#camStat').onclick = () => camStatOpen(!$('#camStat').classList.contains('open'));
 document.addEventListener('visibilitychange', () => { if (!Cam.joined) return; document.hidden ? Cam.sleep() : Cam.asleep ? Cam.wakeUp() : Cam.keepAwake(); });
 window.addEventListener('pagehide', () => Cam.sleep());

@@ -174,3 +174,44 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
   .stepper .stp,.stepper .stp.on{flex:none;padding:.3rem}
   .ahead>div{gap:.4rem} .nextcta .ni{display:none}
 }
+
+/* ---------- vehicle camera screen: small glass controls that stay out of the picture ---------- */
+.cam-top{background:none;backdrop-filter:none;box-shadow:none;pointer-events:none;transition:opacity .35s,transform .45s var(--ease)}
+.cam-top>*{pointer-events:auto}
+.cam-top img{height:26px;box-sizing:content-box;padding:5px 10px;border-radius:12px;background:rgba(255,255,255,.88)}
+.cam-bottom{pointer-events:none}
+.cam-bottom>*{pointer-events:auto}
+.cam-top .ibtn,.cam-tools .ibtn{background:rgba(22,20,30,.5);border:1px solid rgba(255,255,255,.2);color:#fff;box-shadow:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.cam-top .ibtn{width:38px;height:38px;border-radius:12px}
+.cam-tools{gap:.45rem;max-width:212px;align-self:center;transition:opacity .35s,transform .45s var(--ease),visibility .35s}
+.cam-tools .ibtn{width:44px;height:44px;border-radius:14px;transition:transform .2s var(--ease),background .2s;animation:camIn .4s var(--ease) both}
+.cam-tools .ibtn:nth-child(2){animation-delay:.04s}.cam-tools .ibtn:nth-child(3){animation-delay:.08s}.cam-tools .ibtn:nth-child(4){animation-delay:.12s}
+.cam-tools .ibtn:nth-child(5){animation-delay:.16s}.cam-tools .ibtn:nth-child(6){animation-delay:.2s}.cam-tools .ibtn:nth-child(7){animation-delay:.24s}.cam-tools .ibtn:nth-child(8){animation-delay:.28s}
+.cam-tools .ibtn.on{background:var(--brand);border-color:transparent;color:#fff}
+.cam-tools .ibtn:active,.cam-top .ibtn:active{transform:scale(.88)}
+.cam-tools .ibtn.dim{opacity:.45}
+.camdet{background:rgba(22,20,30,.55);color:#fff;padding:.28rem .75rem .28rem .3rem;font-size:.85rem;box-shadow:none;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.camdet i{width:18px;height:18px;transition:background .3s}
+.camdet small{color:rgba(255,255,255,.75)}
+.cam-status{width:auto;max-width:min(300px,100%);align-self:center;gap:.5rem;padding:.32rem .7rem;border-radius:16px;text-align:left;color:#fff;background:rgba(22,20,30,.55);border:1px solid rgba(255,255,255,.18);box-shadow:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:opacity .35s}
+.cam-status .dot{flex:none}
+.cam-status .cs-t{min-width:0}
+.cam-status b{font-size:.76rem;line-height:1.35;font-family:var(--f-b)}
+.cam-status small{display:block;font-size:.7rem;line-height:1.35;color:rgba(255,255,255,.75);max-height:0;opacity:0;overflow:hidden;transition:max-height .35s var(--ease),opacity .25s}
+.cam-status.open small{max-height:3.2em;opacity:1}
+.cs-ms{font-family:var(--f-m);font-size:.7rem;font-weight:700;color:#8FF0CB;white-space:nowrap}
+.cs-ms:empty{display:none}
+#vCam.idle .cam-top{opacity:0;transform:translateY(-14px);visibility:hidden}
+#vCam.idle .cam-tools{opacity:0;transform:translateY(14px);visibility:hidden}
+#vCam.idle .cam-status{opacity:.75}
+.camscan:not([hidden]){animation:camFade .3s both}
+.camscan:not([hidden]) .sframe{animation:camPop .45s var(--ease) both}
+.campaused:not([hidden]){animation:camFade .35s both}
+@keyframes camIn{from{opacity:0;transform:translateY(12px) scale(.85)}}
+@keyframes camPop{from{opacity:0;transform:scale(1.18)}}
+@keyframes camFade{from{opacity:0}}
+@media (orientation:landscape) and (max-height:560px) and (min-width:560px){
+  .cam-tools{align-self:flex-end}
+  .cam-status{align-self:flex-end}
+  #vCam.idle .cam-tools{transform:translateX(18px)}
+}
