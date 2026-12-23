@@ -228,3 +228,37 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
 .csr{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:#fff;flex:none}
 .csr::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--brand);animation:csPing 1.2s ease-out infinite}
 @keyframes csPing{to{transform:scale(1.7);opacity:0}}
+
+/* ---------- team header: always one tidy line. app.js (fitHeader) adds fit1, fit2 … until everything fits ---------- */
+@media (min-width:761px){
+  .ahead>div{flex-wrap:nowrap}
+  .ahead .logo,.ahead .stepper,.ahead .stp,.ahead .sline,.ahead .hright,.ahead .hright>*{flex:none}
+  .ahead .stp b,.ahead .stp small{white-space:nowrap}
+  #bleChipTxt{max-width:170px;overflow:hidden;text-overflow:ellipsis}
+  .ahead.fit1 .stp small{display:none}
+  .ahead.fit1 .stp{padding:.38rem .7rem .38rem .4rem;gap:.45rem}
+  .ahead.fit2>div{gap:.6rem;padding-left:.9rem;padding-right:.9rem}
+  .ahead.fit2 .sline{width:12px}
+  .ahead.fit2 #camChipTxt{display:none}
+  .ahead.fit3 #bleChipTxt{display:none}
+  .ahead.fit3 .hchip{padding:.5rem .6rem}
+  .ahead.fit4 .stp:not(.on) b{display:none}
+  .ahead.fit4 .stp:not(.on){padding:.36rem}
+  .ahead.fit5 .sline{display:none}
+  .ahead.fit5 .logo{height:28px}
+  .ahead.fit6 .stp b{display:none}
+  .ahead.fit6 .stp{padding:.3rem}
+  .ahead.fit6>div{gap:.4rem;padding-left:.6rem;padding-right:.6rem}
+}
+/* phones: logo + buttons stay on one row, also while the mission clock runs */
+@media (max-width:480px){
+  .ahead>div{gap:.4rem .3rem;padding-left:.6rem;padding-right:.6rem}
+  .ahead .logo{height:24px}
+  .ahead .hright{gap:.25rem}
+  .ahead .hright .ibtn,.ahead .hright .hchip:not(.htimer){width:32px;height:32px;padding:0;justify-content:center}
+  .ahead .htimer{padding:.3rem .4rem;font-size:.82rem}
+}
+@media (max-width:760px),(orientation:landscape) and (max-height:560px){
+  .hright:has(#hTimer:not([hidden])) #aAdmin{display:none}
+  .stage:has(#stEmpty:not([hidden])) #cluster{display:none}      /* no camera yet: the dials would cover the camera buttons */
+}

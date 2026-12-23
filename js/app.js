@@ -407,3 +407,24 @@ function routeHash(){
   else if (h === '#admin') View.set('admin');
   else if (!h || h === '#' || h === '#home') View.set('home');
 }
+
+/* =====================================================================
+   HEADER FIT · works on any screen: measures the bar and hides details one
+   by one (small texts → chip names → step names) until it fits on one line
+   ===================================================================== */
+(() => {
+  const head = $('.ahead'), row = head?.firstElementChild; if (!row) return;
+  const LV = ['fit1', 'fit2', 'fit3', 'fit4', 'fit5', 'fit6']; let raf = 0;
+  const fit = () => {
+    raf = 0; if (!row.clientWidth) return;                                 // the app is not on screen
+    head.classList.remove(...LV);
+    if (getComputedStyle(row).flexWrap !== 'nowrap') return;               // phones use two rows
+    for (const c of LV){ if (row.scrollWidth <= row.clientWidth) break; head.classList.add(c); }
+  };
+  const later = () => { if (!raf) raf = requestAnimationFrame(fit); };
+  new ResizeObserver(later).observe(row);
+  const timer = $('#hTimer');                                              // the clock ticks all the time: only showing or hiding it matters
+  new MutationObserver(ms => { if (ms.some(m => m.type === 'attributes' || !timer.contains(m.target))) later(); })
+    .observe(row, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['class', 'hidden']});
+  $('#aLogo').addEventListener('load', later); document.fonts?.ready.then(later);
+})();
