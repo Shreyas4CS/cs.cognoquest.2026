@@ -94,7 +94,7 @@ function calDir(k, on){
   /* the robot's own obstacle rules (steer left / right) need the new program: send it now if the robot had the old one */
   if (k === 'swapLR' && Prog.d.obs.some(o => o.on && (o.act === 'LEFT' || o.act === 'RIGHT'))){
     if (wasSynced && BLE.connected && BLE.canProg && !Prog.busy) Prog.upload();
-    else toast('Upload your program again in Step 2 · Commands, so the vehicle’s obstacle rules steer the right way too.', 'warn');
+    else toast('Upload your program again in Step 2 · Vehicle setup, so the vehicle’s obstacle rules steer the right way too.', 'warn');
   }
   renderCalib();
 }
@@ -151,7 +151,7 @@ function renderCalib(){
     </div>`);
   /* sensors */
   const sens = Prog.d.sensors, fresh = live && performance.now() - Prog.distAt < 1500;
-  calSet('#calSens', !sens.length ? `<div class="gempty">No ultrasonic sensors in your program. Add them in <b>Step 2 · Commands</b> to test them here.<div style="margin-top:.6rem"><button class="btn btn--sm" data-cal="code">${icon('i-code')}Go to Code</button></div></div>`
+  calSet('#calSens', !sens.length ? `<div class="gempty">No ultrasonic sensors in your program. Add them in <b>Step 2 · Vehicle setup</b> to test them here.<div style="margin-top:.6rem"><button class="btn btn--sm" data-cal="code">${icon('i-code')}Go to Code</button></div></div>`
     : `${!live ? `<p class="hint">Connect the vehicle to see live distances.</p>` : !onRobot ? `<p class="hint cwarn">${icon('i-warn')}Upload your program first, so the vehicle knows which pins the sensors use. <button class="btn btn--sm" data-cal="code">${icon('i-upload')}Upload in Code</button></p>` : !fresh ? `<p class="hint cwarn">${icon('i-warn')}No distances from the vehicle yet. Check the sensor wires, then wait a moment.</p>` : ''}
     <div class="calus">${sens.map(s => {
       const d = Prog.dist[s.id], has = fresh && d !== undefined, h = Calib.hand[s.id] || {}, ok = Calib.res['us' + s.id] === 'ok';

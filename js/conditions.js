@@ -557,13 +557,13 @@ function stepRow(s, path, i, len, inZone, trig){
       <span class="cst"><button class="ibtn" data-mv="${path}" data-d="-1" title="Move up" aria-label="Move up" ${i ? '' : 'disabled'}>${icon('i-arrowup')}</button><button class="ibtn" data-mv="${path}" data-d="1" title="Move down" aria-label="Move down" ${i < len - 1 ? '' : 'disabled'}>${icon('i-arrowdown')}</button><button class="ibtn danger" data-sdel="${path}" title="Remove" aria-label="Remove">${icon('i-x')}</button></span></div>
     ${wait}${zone}</li>`;
 }
-/* only the sensors added in Step 2 · Commands (plus the one already picked, if it was removed from Code since) */
+/* only the sensors added in Step 2 · Vehicle setup (plus the one already picked, if it was removed from Code since) */
 const sensIds = cur => { const ids = Prog.d.sensors.map(x => x.id); if (cur && SENS[cur] && !ids.includes(cur)) ids.push(cur); return ids; };
 const sensLbl = id => `${SENS[id]} sensor${Prog.sensor(id) ? '' : ' (not in Code)'}`;
-const noSens = () => `<div class="gempty">No ultrasonic sensors yet. Add an <b>Ultrasonic sensor</b> in <b>Step 2 · Commands</b> and upload it to the vehicle.<div style="margin-top:.6rem"><button class="btn btn--sm" data-gocode="1">${icon('i-code')}Go to Commands</button></div></div>`;
+const noSens = () => `<div class="gempty">No ultrasonic sensors yet. Add an <b>Ultrasonic sensor</b> in <b>Step 2 · Vehicle setup</b> and upload it to the vehicle.<div style="margin-top:.6rem"><button class="btn btn--sm" data-gocode="1">${icon('i-code')}Go to Commands</button></div></div>`;
 /* zone end: which sensor, less / greater, how many cm */
 function endSensorPick(s, path){
-  if (!Prog.d.sensors.length && !s.endUS) return `<small class="hint">Add an <b>Ultrasonic sensor</b> in <b>Step 2 · Commands</b> first. <a href="#" class="lnk" data-gocode="1">Go to Commands</a></small>`;
+  if (!Prog.d.sensors.length && !s.endUS) return `<small class="hint">Add an <b>Ultrasonic sensor</b> in <b>Step 2 · Vehicle setup</b> first. <a href="#" class="lnk" data-gocode="1">Go to Commands</a></small>`;
   const e = s.endUS || (s.endUS = {src:'us', s:Prog.d.sensors[0].id, cm:10, far:false}), p = `${path}.endUS`;
   return `<select class="inp cobj" data-path="${p}" data-f="s">${sensIds(e.s).map(id => `<option value="${id}" ${id === e.s ? 'selected' : ''}>${sensLbl(id)}</option>`).join('')}</select>
     <div class="seg3"><button data-far="0" data-path="${p}" class="${e.far ? '' : 'on'}">less than</button><button data-far="1" data-path="${p}" class="${e.far ? 'on' : ''}">greater than</button></div>${numIn(p, 'cm', e.cm, LIMITS.cm, 'cm')}
@@ -577,7 +577,7 @@ function usPick(o, path){
   const d = Prog.dist[o.s], live = BLE.connected && performance.now() - Prog.distAt < 1500;
   const miss = !Prog.sensor(o.s);
   return `<div class="lchips">${sensIds(o.s).map(id => `<button class="lchip ${id === o.s ? 'on' : ''} ${Prog.sensor(id) ? '' : 'dim'}" data-us="${id}" data-path="${path}" style="--c:#0EA5B7"><i></i>${sensLbl(id)}</button>`).join('')}</div>
-    ${miss ? `<p class="hint cwarn">${icon('i-warn')}The ${SENS[o.s]} sensor was removed from your program. Add it back in <b>Step 2 · Commands</b>, or pick another sensor. <button class="btn btn--sm" data-gocode="1">${icon('i-code')}Go to Commands</button></p>` : ''}
+    ${miss ? `<p class="hint cwarn">${icon('i-warn')}The ${SENS[o.s]} sensor was removed from your program. Add it back in <b>Step 2 · Vehicle setup</b>, or pick another sensor. <button class="btn btn--sm" data-gocode="1">${icon('i-code')}Go to Commands</button></p>` : ''}
     <div class="cusrow">is<div class="seg3"><button data-far="0" data-path="${path}" class="${o.far ? '' : 'on'}">less than</button><button data-far="1" data-path="${path}" class="${o.far ? 'on' : ''}">greater than</button></div>${numIn(path, 'cm', o.cm, LIMITS.cm, 'cm')}<small class="hint">${live ? `now: <b>${d ? d + ' cm' : 'nothing near'}</b>` : 'connect the vehicle to see live distances'}</small></div>`;
 }
 /* WHEN picker inside a zone: objects and sensors in one list */
@@ -705,7 +705,7 @@ function usLive(){
 
 /* check a condition before saving; returns a message or '' */
 function ruleProblem(F){
-  if (isUS(F)){ if (!Prog.d.sensors.length) return 'Add an Ultrasonic sensor in Step 2 · Commands first'; if (!F.s) return 'Pick a sensor'; }
+  if (isUS(F)){ if (!Prog.d.sensors.length) return 'Add an Ultrasonic sensor in Step 2 · Vehicle setup first'; if (!F.s) return 'Pick a sensor'; }
   else if (isAI(F) && !F.label) return 'Pick what the AI sees first';
   else if (isG(F) && !F.label) return 'Pick a gesture first (record gestures in Step 1 with the Gesture switch on)';
   if (!F.acts.length) return 'Add at least one action with the + button';

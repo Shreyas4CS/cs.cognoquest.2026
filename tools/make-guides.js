@@ -701,7 +701,7 @@ ${words('q', [
 ${words('a', [
   ['reset_timer("x")', 'Start (or restart) a stopwatch called x.', 'reset_timer("lap")'],
 ])}
-<div class="tip"><span class="e">📏</span><span><code>sensor()</code> works only if your vehicle has a distance sensor, added in <b>Step 2 · Commands</b>.</span></div>`)}
+<div class="tip"><span class="e">📏</span><span><code>sensor()</code> works only if your vehicle has a distance sensor, added in <b>Step 2 · Vehicle setup</b>.</span></div>`)}
 
 ${sec(7, 'Moving words 🚗', 'Actions go under <code>do:</code>. <b>speed</b> is 15 to 100. <b>seconds</b> is how long. Numbers you leave out use a normal value.', `
 ${words('a', [

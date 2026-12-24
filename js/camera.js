@@ -265,6 +265,7 @@ const Link = {
     else if (d.t === 'rtt'){ this.rtt = d.v; $('#pLat').textContent = Math.round(d.v) + ' ms'; }
     else if (d.t === 'info'){
       const was = this.info?.net; this.info = d;
+      if (this.qWant && d.h){ const w = this.qWant; this.qWant = null; toast(`Vehicle camera: ${d.w}×${d.h}${w !== 'auto' && d.h < +w ? ` (the most this phone gives is ${d.h}p)` : ''}`, 'ok'); }
       if (d.zoom && d.zoom !== S.zoom){ S.zoom = d.zoom; saveS(); }
       if (d.focus && d.focus !== Source.focus){ Source.focus = d.focus; if (was !== undefined) toast(d.focus === 'lock' ? 'Vehicle camera focus locked' : 'Vehicle camera auto focus'); }
       if (d.net && d.net !== was && d.net !== 'unknown') d.net === 'lan' ? toast(`Vehicle camera on the same Wi-Fi · ${d.q}p HD`, 'ok') : toast(`Vehicle camera connected over the internet · ${d.q}p`, 'ok');
@@ -384,7 +385,9 @@ const Cam = {
   setBitrate(){
     const snd = this.call?.peerConnection?.getSenders?.().find(s => s.track?.kind === 'video'); if (!snd?.getParameters) return;
     const p = snd.getParameters(); if (!p.encodings?.length) p.encodings = [{}];
-    p.encodings[0].maxBitrate = this.net === 'lan' ? {480:1500000, 720:3500000, 1080:6000000}[this.q] : 900000;
+    p.encodings[0].maxBitrate = this.net === 'lan' ? {480:1500000, 720:3500000, 1080:6000000}[this.q] : {480:900000, 720:1800000, 1080:3000000}[this.q];
+    p.encodings[0].scaleResolutionDownBy = 1;
+    if (this.qSel !== 'auto') p.degradationPreference = 'maintain-resolution';   // a picked resolution stays; the frame rate drops instead
     snd.setParameters(p).catch(() => {});
   },
   okStatus(){ const lan = this.net === 'lan'; camStatus('ok', lan ? `Same Wi-Fi · HD ${this.q}p` : this.net === 'unknown' ? 'Streaming to the laptop' : `Over the internet · ${this.q}p`, this.net === 'unknown' ? `Laptop ${this.code} · ${this.q}p` : `Laptop ${this.code} · keep this screen on`); },
@@ -503,7 +506,7 @@ const Cam = {
     }
     this.detT = 0;
   },
-  sendInfo(){ if (this.conn?.open) this.conn.send({t:'info', facing:this.facing, torch:this.torch, q:this.q, qSel:this.qSel, zMax:this.zMax || 3, paused:!!this.paused, net:this.net, zoom:this.zoom, zoomF:this.zoomF, focus:this.focus, wide:!!this.wide, wideOk:this.facing === 'environment' && !!this.wideHow}); },
+  sendInfo(){ if (this.conn?.open) this.conn.send({t:'info', facing:this.facing, torch:this.torch, q:this.q, qSel:this.qSel, w:this.stream?.getVideoTracks()[0]?.getSettings().width || 0, h:this.stream?.getVideoTracks()[0]?.getSettings().height || 0, zMax:this.zMax || 3, paused:!!this.paused, net:this.net, zoom:this.zoom, zoomF:this.zoomF, focus:this.focus, wide:!!this.wide, wideOk:this.facing === 'environment' && !!this.wideHow}); },
   /* the laptop switched the camera off: release the camera, keep the Wi-Fi link */
   pause(){
     if (this.paused) return;
@@ -569,7 +572,8 @@ $('#camStat').onclick = () => camStatOpen(!$('#camStat').classList.contains('ope
 document.addEventListener('visibilitychange', () => { if (!Cam.joined) return; document.hidden ? Cam.sleep() : Cam.asleep ? Cam.wakeUp() : Cam.keepAwake(); });
 window.addEventListener('pagehide', () => Cam.sleep());
 document.addEventListener('change', e => { if (e.target.id !== 'lapRes') return; const v = e.target.value;
-  if (Source.kind === 'phone'){ Link.send({t:'q', v}); toast(v === 'auto' ? 'Vehicle camera: auto resolution' : `Vehicle camera: ${v}p`, 'ok'); }
+  if (Source.kind === 'phone'){ Link.qWant = v; Link.send({t:'q', v}); toast(v === 'auto' ? 'Vehicle camera: auto resolution…' : `Asking the phone for ${v}p…`);
+    clearTimeout(Link.qT); Link.qT = setTimeout(() => { if (Link.qWant){ Link.qWant = null; toast('The phone did not answer. Reload the camera page on the phone (it may have the old version), then try again.', 'warn'); } }, 6000); }
   else if (v !== 'auto') Source.setRes(v); });
 
 /* zoom pop-up in the camera bar: a slider up to the camera's own max zoom (some phones go to 10x or more) */

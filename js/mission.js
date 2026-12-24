@@ -287,11 +287,11 @@ function hornSound(n = 1, vol = LS.get('hornVol', 80)){
   } catch {}
   hornLit('[data-v="horn"],[data-ct="horn"]', n);
 }
-/* honk = the buzzer on the vehicle (its pin is set in Commands). The phone and laptop speakers are not used */
+/* honk = the buzzer on the vehicle (its pin is set in Vehicle setup). The phone and laptop speakers are not used */
 function horn(n = 1){
-  if (BLE.connected && BLE.canBuzz && Prog.d.buzz && Prog.synced()){ BLE.send(`Z,${n}`); hornLit('[data-v="horn"],[data-ct="horn"]', n); return; }   // the buzzer on the vehicle (Commands page)
+  if (BLE.connected && BLE.canBuzz && Prog.d.buzz && Prog.synced()){ BLE.send(`Z,${n}`); hornLit('[data-v="horn"],[data-ct="horn"]', n); return; }   // the buzzer on the vehicle (Vehicle setup page)
   const now = performance.now(); if (now - (horn.warnAt || 0) < 8000) return; horn.warnAt = now;
-  toast(!BLE.connected ? 'Horn: connect the vehicle first' : !Prog.d.buzz ? 'Horn: add the buzzer pin in Commands, then send your commands' : !BLE.canBuzz ? 'Horn: upload vehicle code aiv-2.2 once for the buzzer' : 'Horn: send your commands in Commands first', 'warn');
+  toast(!BLE.connected ? 'Horn: connect the vehicle first' : !Prog.d.buzz ? 'Horn: add the buzzer pin in Vehicle setup, then send your commands' : !BLE.canBuzz ? 'Horn: upload vehicle code aiv-2.2 once for the buzzer' : 'Horn: send your commands in Commands first', 'warn');
 }
 { const hv = $('#hornVol'), ho = $('#hornVolOut'), show = () => { hv.value = S.hornVol; ho.textContent = S.hornVol + '%'; };
   show();

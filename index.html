@@ -315,7 +315,7 @@
     <nav class="stepper" id="stepper">
       <button class="stp" data-p="collect"><span class="sn">1</span><span><b>Collect<span class="hide-sm"> data</span></b><small id="s1sub">0 objects</small></span></button>
       <span class="sline" id="l1"><i></i></span>
-      <button class="stp" data-p="code"><span class="sn">2</span><span><b><span class="hide-sm">Commands</span><span class="show-sm">Keys</span></b><small id="s17sub">Not uploaded</small></span></button>
+      <button class="stp" data-p="code"><span class="sn">2</span><span><b><span class="hide-sm">Vehicle setup</span><span class="show-sm">Setup</span></b><small id="s17sub">Not uploaded</small></span></button>
       <span class="sline" id="l17"><i></i></span>
       <button class="stp" data-p="calib"><span class="sn">3</span><span><b><span class="hide-sm">Calibrate</span><span class="show-sm">Check</span></b><small id="s25sub">Motors &amp; sensors</small></span></button>
       <span class="sline" id="l25"><i></i></span>
@@ -394,7 +394,7 @@
         <span class="zwrap"><button class="ibtn zoomb" data-v="zoom" title="Zoom · as far as this camera can go"><b class="mono" id="zoomTxt">1x</b></button>
           <div class="zpop" id="zPop" hidden><div class="zph"><b>Zoom</b><b class="mono" id="zV">1x</b><small id="zMx">max 3x</small></div><input type="range" id="zR" min="1" max="3" step="0.1" aria-label="Zoom"><div class="zq" id="zQ"></div></div></span>
         <label class="resz" title="Laptop camera resolution. Higher is sharper but can be slower"><select id="lapRes" class="mono" aria-label="Camera resolution"><option value="auto">Auto</option><option value="480">480p</option><option value="720">720p</option><option value="1080">1080p</option></select></label>
-        <button class="ibtn" data-v="horn" title="Horn · beeps the buzzer on the vehicle (set its pin in Commands)"><svg class="i"><use href="#i-horn"/></svg></button>
+        <button class="ibtn" data-v="horn" title="Horn · beeps the buzzer on the vehicle (set its pin in Vehicle setup)"><svg class="i"><use href="#i-horn"/></svg></button>
         <button class="ibtn" data-v="focus" title="Auto focus · click to lock. Click the video to focus on a spot"><svg class="i"><use href="#i-focus"/></svg></button>
         <span class="sep"></span>
         <span class="zone scanl" title="The AI always looks at the left, centre and right of the picture">Look at<span class="lockv"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Left + centre + right</span></span>
@@ -458,7 +458,7 @@
 
     <!-- ===== 2 CODE ===== -->
     <aside class="side" id="pCode" hidden>
-      <div class="phead"><div><span class="k">Step 2</span><h1>Commands</h1><p>Configure your commands for manual control: choose what each key does, set up the vehicle, then send it over Bluetooth. The vehicle remembers them, even after you switch it off.</p></div><span class="tag violet" id="cTag">Not uploaded</span></div>
+      <div class="phead"><div><span class="k">Step 2</span><h1>Vehicle setup</h1><p>Set up your vehicle: choose what each key does, add sensors and the buzzer, then send it over Bluetooth. The vehicle remembers them, even after you switch it off.</p></div><span class="tag violet" id="cTag">Not uploaded</span></div>
       <div class="panel" id="cRobot"></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-key"/></svg>Manual control keys</h2><div class="r"><button class="btn btn--sm btn--ghost" id="cReset">Reset</button></div></div><div class="pb"><div class="cmdl" id="cKeys"></div><div class="cmdadd" id="cPal"></div></div></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-gear"/></svg>Vehicle setup</h2></div><div class="pb csetup" id="cProg"></div></div>

@@ -19,7 +19,7 @@ window.CQ_TUTORIAL_CATS = [
   // name                  icon (from the site)   colour
   ['Getting started',      'i-flag',              '#F7941D'],
   ['Collect data & train', 'i-cam',               '#7048E8'],
-  ['Commands & vehicle',   'i-bt',                '#1C7ED6'],
+  ['Vehicle setup',   'i-bt',                '#1C7ED6'],
   ['Coding',               'i-code',              '#0CA678'],
   ['Mission',              'i-trophy',            '#D6336C'],
   ['Guides',               'i-list',              '#C94A06'],
@@ -35,5 +35,5 @@ window.CQ_VIDEOS = [
 window.CQ_MANUALS = [
   { cat:'Guides', title:'How to use CognoQuest Studio', file:'docs/manuals/CognoQuest-User-Guide.pdf', pages:13, about:'Every step of the website with pictures: sign in, collect, commands, calibrate, rules, train and mission.' },
   { cat:'Coding', title:'CognoScript for kids', file:'docs/manuals/CognoScript-Kids-Guide.pdf', pages:24, about:'Every CognoScript word explained simply, with example codes to copy.' },
-  // { cat:'Commands & vehicle', title:'Wiring the vehicle', file:'docs/manuals/wiring.pdf', pages:6, about:'Motors, sensors and the ESP32 board.' },
+  // { cat:'Vehicle setup', title:'Wiring the vehicle', file:'docs/manuals/wiring.pdf', pages:6, about:'Motors, sensors and the ESP32 board.' },
 ];
