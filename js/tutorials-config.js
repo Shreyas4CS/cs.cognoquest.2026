@@ -32,7 +32,7 @@ window.CQ_VIDEOS = [
 ];
 
 window.CQ_MANUALS = [
-  { cat:'Guides', title:'How to use the website', file:'docs/manuals/CognoQuest-User-Guide.pdf', pages:13, about:'Every step of the website with pictures: sign in, collect, commands, calibrate, rules, train and mission.' },
+  { cat:'Guides', title:'How to use CognoQuest Studio', file:'docs/manuals/CognoQuest-User-Guide.pdf', pages:13, about:'Every step of the website with pictures: sign in, collect, commands, calibrate, rules, train and mission.' },
   { cat:'Coding', title:'CognoScript for kids', file:'docs/manuals/CognoScript-Kids-Guide.pdf', pages:24, about:'Every CognoScript word explained simply, with example codes to copy.' },
   // { cat:'Commands & vehicle', title:'Wiring the vehicle', file:'docs/manuals/wiring.pdf', pages:6, about:'Motors, sensors and the ESP32 board.' },
 ];

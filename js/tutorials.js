@@ -27,10 +27,10 @@ const Tut = {
         <span class="tthumb">${th ? `<img src="${esc(th)}" alt="" loading="lazy">` : `<span class="tph">${icon(ci)}</span>`}<span class="tplay">${icon('i-play')}</span>${x.time ? `<span class="ttime">${esc(x.time)}</span>` : ''}</span>
         <span class="tinfo"><small>${icon('i-play')}Video · ${esc(cn)}</small><b>${esc(x.title || 'Video')}</b>${x.about ? `<span>${esc(x.about)}</span>` : ''}</span></button>`;
     }
-    return `<div class="tcard tpdf" style="--c:${cc}">
-      <span class="tdoc"><span class="tdocp"><b>PDF</b>${x.pages ? `<small>${x.pages} pages</small>` : ''}</span></span>
-      <span class="tinfo"><small>${icon('i-list')}Manual · ${esc(cn)}</small><b>${esc(x.title || 'Manual')}</b>${x.about ? `<span>${esc(x.about)}</span>` : ''}
-      <span class="tacts"><a class="btn btn--sm btn--grad" href="${esc(x.file)}" target="_blank" rel="noopener">${icon('i-eye')}Open</a><a class="btn btn--sm" href="${esc(x.file)}" download>${icon('i-down')}Download</a></span></span></div>`;
+    return `<div class="tcard tman" style="--c:${cc}">
+      <a class="tcover" href="${esc(x.file)}" target="_blank" rel="noopener" title="Open"><span class="tci">${icon(ci)}</span><b>${esc(x.title || 'Manual')}</b><small>CognoQuest Studio</small><span class="tpg">PDF${x.pages ? ` · ${x.pages} pages` : ''}</span></a>
+      <span class="tinfo"><small>${icon('i-book')}Manual · ${esc(cn)}</small><b>${esc(x.title || 'Manual')}</b>${x.about ? `<span>${esc(x.about)}</span>` : ''}
+      <span class="tacts"><a class="btn btn--sm btn--grad" href="${esc(x.file)}" target="_blank" rel="noopener">${icon('i-eye')}Read</a><a class="btn btn--sm" href="${esc(x.file)}" download>${icon('i-down')}Download</a></span></span></div>`;
   },
   render(){
     const body = $('#tBody'); if (!body) return;
@@ -45,7 +45,7 @@ const Tut = {
     for (const n of names){
       const l = list.filter(x => (x.cat || 'Other') === n); if (!l.length) continue;
       const [, ci, cc] = this.catOf(n);
-      h += `<section class="tsec" style="--c:${cc}"><h2><span class="tsi">${icon(ci)}</span>${esc(n)}<small>${l.length}</small></h2><div class="tgrid">${l.map(x => this.card(x)).join('')}</div></section>`;
+      h += `<section class="tsec" style="--c:${cc}"><h2><span class="tsi">${icon(ci)}</span>${esc(n)}<small>${l.length}</small></h2>${['video', 'pdf'].map(t => l.some(x => x.type === t) ? `<div class="tgrid ${t === 'pdf' ? 'man' : ''}">${l.filter(x => x.type === t).map(x => this.card(x)).join('')}</div>` : '').join('')}</section>`;
     }
     if (!(window.CQ_VIDEOS || []).length && this.tab !== 'pdf' && !q) h = `<div class="tsoon"><span class="tplay">${icon('i-play')}</span><div><b>Videos are coming soon</b><span>Your organiser will add step-by-step videos here. The manuals are ready below.</span></div></div>` + h;
     body.innerHTML = h || `<div class="tlock">${icon('i-eye')}<b>Nothing found</b><span>Try another word or topic.</span></div>`;

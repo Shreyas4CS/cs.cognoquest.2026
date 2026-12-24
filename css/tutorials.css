@@ -65,3 +65,27 @@
 .tpx{all:unset;cursor:pointer;position:absolute;right:.7rem;top:.7rem;z-index:2;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center}
 .tpx .i{width:18px;height:18px}
 @media (max-width:600px){.tpdf{flex-direction:column}.tdoc{width:auto;padding:1rem}.ttabs{width:100%}.ttabs button{flex:1;justify-content:center}}
+
+/* manual cards: a book cover + text, side by side */
+.tgrid.man{grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr))}
+.tgrid+.tgrid{margin-top:1.1rem}
+.tman{cursor:default;flex-direction:row;align-items:stretch;padding:.9rem;gap:1.1rem}
+.tcover{flex:none;width:150px;aspect-ratio:3/4;position:relative;display:flex;flex-direction:column;gap:.35rem;padding:.9rem .85rem;border-radius:6px 14px 14px 6px;color:#fff;text-decoration:none;background:linear-gradient(160deg,var(--c) 0%,color-mix(in srgb,var(--c) 55%,#1D1C26) 100%);box-shadow:inset 7px 0 0 rgba(0,0,0,.18),0 14px 24px -14px var(--c);transition:transform .3s var(--ease)}
+.tcover::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(80% 50% at 100% 0,rgba(255,255,255,.28),transparent 60%);pointer-events:none}
+.tman:hover .tcover{transform:rotate(-2deg) translateY(-3px)}
+.tci{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.22);display:grid;place-items:center}
+.tci .i{width:16px;height:16px}
+.tcover b{font-family:'Bricolage Grotesque',sans-serif;font-size:1rem;line-height:1.15;margin-top:.3rem}
+.tcover small{font-size:.66rem;font-weight:700;opacity:.8}
+.tpg{margin-top:auto;align-self:flex-start;font:800 .64rem 'Plus Jakarta Sans',sans-serif;letter-spacing:.06em;background:#fff;color:var(--c);padding:.2rem .5rem;border-radius:99px}
+.tman .tinfo{padding:.3rem .2rem .2rem 0}
+.tman .tinfo b{font-size:1.3rem}
+.tman .tinfo>span{font-size:.94rem}
+.tman .tacts{flex-wrap:nowrap}
+@media (max-width:520px){.tman{flex-direction:column}.tcover{width:100%;aspect-ratio:auto;min-height:150px}}
+/* the Tutorials chip in the app's top bar */
+.ugbtn{gap:.35rem;text-decoration:none}
+.ugbtn .i{width:16px;height:16px}
+@media (max-width:1640px){.ugbtn span{display:none}}
+#vTut .tnav{background:#FFF8F1;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 1px 0 #F6DEC3}
+.tcover small{color:#fff!important;opacity:.85}
