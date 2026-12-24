@@ -323,3 +323,14 @@ nav a.ugpdf{color:var(--brand-d);font-weight:700}
 .resz select:hover{border-color:var(--brand)}
 #hornVolZ{display:none!important}   /* the buzzer has no volume */
 .cbuzz{display:flex;gap:.5rem;align-items:center}.cbuzz select{flex:1;min-width:0}
+
+/* zoom pop-up (camera bar) */
+.zwrap{position:relative;display:inline-flex}
+.zpop{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:40;width:250px;padding:.7rem .8rem;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -16px rgba(40,20,0,.35)}
+.zpop[hidden]{display:none}
+.zph{display:flex;align-items:baseline;gap:.45rem;margin-bottom:.35rem}.zph small{margin-left:auto;color:var(--muted);font-size:.72rem;font-weight:700}
+.zph .mono{color:var(--brand-d)}
+.zpop input[type=range]{width:100%;accent-color:var(--brand)}
+.zq{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.45rem}
+.zq button{all:unset;cursor:pointer;padding:.2rem .5rem;border-radius:8px;border:1px solid var(--line);font:700 .74rem/1.2 "JetBrains Mono",ui-monospace,monospace}
+.zq button:hover{border-color:var(--brand)}.zq button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
