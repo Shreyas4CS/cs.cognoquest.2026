@@ -76,7 +76,7 @@
       /* hand gestures from the laptop camera: gestures = [{label, conf}], hand = a hand is in view */
       const gconf = new Map(); let gtop = '', gtopName = '', gtopConf = 0;
       for (const p of f.gestures || []) { const k = normLabel(p.label); gconf.set(k, Math.max(gconf.get(k) || 0, +p.conf || 0)); if ((+p.conf || 0) > gtopConf) { gtopConf = +p.conf; gtop = k; gtopName = p.label; } }
-      return { conf, top, topName, topConf, gconf, gtop, gtopName, gtopConf, hand: !!f.hand || gtopConf > 0, keys: new Set((f.keys || []).map(k => String(k).toLowerCase())), sensors: Object.fromEntries(Object.entries(f.sensors || {}).map(([k, v]) => [k.toLowerCase(), v])) };
+      return { conf, top, topName, topConf, gconf, gtop, gtopName, gtopConf, hand: !!f.hand || gtopConf > 0, keys: new Set((f.keys || []).map(k => String(k).toLowerCase())), sensors: Object.fromEntries(Object.entries(f.sensors || {}).map(([k, v]) => [k.toLowerCase(), v])), line: f.line || null };
     }
 
     /* seen_new / count / last_seen bookkeeping (debounced: gone ≥ 1 s before it counts again) */

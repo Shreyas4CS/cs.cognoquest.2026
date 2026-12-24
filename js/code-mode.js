@@ -88,6 +88,7 @@ function ruleToCode(r){
   else if (isUS(r)) when = `sensor(${csQ((SENS[r.s] || 'front').toLowerCase())}) ${r.far ? '>' : '<'} ${r.cm}`;
   else if (r.src === 'start') when = 'timer() < 0.3';
   else if (r.src === 'timer') when = r.every ? `elapsed(${csQ('every ' + r.at)}) >= ${r.at}` : `timer() >= ${r.at} and timer() < ${r.at} + 0.2`;
+  else if (r.line) when = `at_line(${L})`;
   else when = `${r.once ? `count(${L}) == 1 and ` : ''}seen_new(${L})${r.min && Math.abs(r.min - csCfg().minConf) > .001 ? ` and confidence(${L}) >= ${r.min}` : ''}`;
   if (r.delay) notes.push(`waits ${r.delay} s first: add wait(${r.delay}) at the top if you need it`);
   const deg = secs => Math.max(5, Math.round(secs*90/(S.qeSecs || .7)));
@@ -187,7 +188,7 @@ const CSEditor = {
       {tag:T.string, color:'#0F8A5F'}, {tag:T.comment, color:'#8A93AD', fontStyle:'italic'}, {tag:T.operator, color:'#5B6478'},
       {tag:T.special(T.variableName), color:'#D9480F', fontWeight:'700'}, {tag:T.standard(T.variableName), color:'#1D6FE0', fontWeight:'600'}, {tag:T.variableName, color:'#1F2540'}]);
     /* autocomplete: built-ins, keywords, your variables, and your objects inside quotes */
-    const GEST_FN = /(?:gesture|gesture_new|gesture_count|gesture_conf)\(\s*(["'])([^"']*)$/, LABEL_FN = /(?:see|confidence|seen_new|count|last_seen)\(\s*(["'])([^"']*)$/, SENS_FN = /sensor\(\s*(["'])([^"']*)$/, KEY_FN = /key\(\s*(["'])([^"']*)$/;
+    const GEST_FN = /(?:gesture|gesture_new|gesture_count|gesture_conf)\(\s*(["'])([^"']*)$/, LABEL_FN = /(?:see|confidence|seen_new|count|last_seen|at_line|seen_first|seen_ever)\(\s*(["'])([^"']*)$/, SENS_FN = /sensor\(\s*(["'])([^"']*)$/, KEY_FN = /key\(\s*(["'])([^"']*)$/;
     const complete = ctx => {
       const before = ctx.state.sliceDoc(Math.max(0, ctx.pos - 80), ctx.pos);
       let m;
@@ -317,7 +318,8 @@ const CodeMode = {
     /* the steady hand gesture from the laptop camera (Gesture control) */
     const G = typeof Gest !== 'undefined' && gestOn() && GCam.on ? Gest : null;
     const gestures = G?.cur ? [{label:G.cur.name, conf:G.conf}] : [];
-    return {t, preds, keys:[...keys], sensors, gestures, hand:!!G?.hand};
+    const line = typeof Line !== 'undefined' ? Line.frame() : null;          // the road line next to a sign: at_line()
+    return {t, preds, keys:[...keys], sensors, gestures, hand:!!G?.hand, line};
   },
   loop(){
     clearTimeout(this.timer);
@@ -682,14 +684,17 @@ elif gesture("Open hand"):
     slow_for(30, 5)`)
         + ex('11 · The mission is over', '<code>seen_ever</code> stays true after it sees the card.', `if seen_ever("Finish"):
     stop()`)
-        + ex('12 · Notes', 'Anything after <code>#</code> is a note for you. The vehicle ignores it.', `# slow down near the school
+        + ex('12 · Stop at the road line', 'The vehicle reads the sign, then stops when it reaches the <b>tape line</b> next to it. Set the line colour in Mission → Road line.', `if at_line("stop sign"):
+    stop(3)
+    forward(40)`)
+        + ex('13 · Notes', 'Anything after <code>#</code> is a note for you. The vehicle ignores it.', `# slow down near the school
 forward(30)   # 30% speed`)
         + `<p class="cshelp">Top rule wins: rules run from top to bottom, and the first one that moves the motors drives the vehicle. There are no variables: functions like <code>seen_first()</code>, <code>seen_ever()</code> and <code>count()</code> remember things for you. Brackets <code>( )</code> are a must.</p>`;
     } else {
       const B = window.CognoScript.BUILTINS, groups = {};
       for (const [k, b] of Object.entries(B)) (groups[b.group] = groups[b.group] || []).push([k, b]);
       const K = [
-        ['Look', 'i-eye', [['see("cone")', 'it sees a cone right now'], ['seen_new("cone")', 'a cone just came into view'], ['seen_first("cone")', 'the very first cone (only once)'], ['seen_ever("B")', 'it already passed B'], ['between("A", "B")', 'it is between A and B'], ['count("cone")', 'how many cones it has seen']]],
+        ['Look', 'i-eye', [['see("cone")', 'it sees a cone right now'], ['seen_new("cone")', 'a cone just came into view'], ['seen_first("cone")', 'the very first cone (only once)'], ['at_line("stop sign")', 'it reached the line next to the stop sign'], ['seen_ever("B")', 'it already passed B'], ['between("A", "B")', 'it is between A and B'], ['count("cone")', 'how many cones it has seen']]],
         ['Move', 'i-arrowup', [['forward(50)', 'go forward'], ['forward(50, 2)', 'go forward for 2 seconds'], ['backward(40, 1)', 'go back for 1 second'], ['turn_left(90)', 'turn left'], ['turn_right(90)', 'turn right'], ['u_turn()', 'turn around']]],
         ['Stop', 'i-stop', [['stop()', 'stop'], ['stop(3)', 'stop for 3 seconds'], ['stop_until_gone("cone")', 'wait until the cone is gone']]],
         ['Speed', 'i-gauge', [['speed(40)', 'drive at 40%'], ['slow_for(30, 5)', 'go slow for 5 seconds'], ['boost(90, 2)', 'go fast for 2 seconds']]],

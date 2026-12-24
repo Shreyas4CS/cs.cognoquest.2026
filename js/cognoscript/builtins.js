@@ -50,6 +50,8 @@
         if (!ea || ea.lastSeen === null) return false;
         return !eb || eb.lastSeen === null || eb.lastSeen < ea.lastSeen;
       } },
+    at_line: { min: 0, max: 1, group: 'Perception', label: true, sig: 'at_line("label")', doc: 'true when the vehicle reaches the tape line on the road next to this sign (for about 1 s). at_line() with nothing inside: any line. Set the line colour in Mission → Road line',
+      fn: (rt, a, line) => { const L = rt.frame.line; if (!L) return false; if (!a.length) return !!L.any; return !!L.label && normLabel(L.label) === normLabel(str(a[0], 'at_line', line)); } },
     seen_first: { min: 1, max: 1, group: 'Perception', label: true, sig: 'seen_first("label")', doc: 'true only the very first time the object appears this mission (never again after that), so the rule runs once',
       fn: (rt, [l], line) => { const e = rt.track.get(normLabel(str(l, 'seen_first', line))); return !!e && e.edge && e.count === 1; } },
     seen_ever: { min: 1, max: 1, group: 'Perception', label: true, sig: 'seen_ever("label")', doc: 'true once the object has been seen at least once this mission',

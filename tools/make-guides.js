@@ -893,7 +893,7 @@ else:
 <p><b>Think:</b> <code>if</code> <code>elif</code> <code>else</code> <code>and</code> <code>or</code> <code>not</code> <code>repeat 3:</code> · <b>Compare:</b> <code>==</code> <code>!=</code> <code>&gt;</code> <code>&lt;</code></p>
 <p class="big">You are the boss. Have fun coding! 🚀</p>`)}
 ${sec(21, 'Example codes ✨', 'Copy one into <b>Text code</b>, press <b>Compile</b>, then <b>Test</b>. Change the numbers and see what happens!', `
-<div class="exg"><div class="ex"><h3><i>1</i>Stop at the stop sign</h3><p>Stop for 3 seconds at the sign, otherwise drive.</p>${code(`if see("Stop sign"):
+<div class="exg"><div class="ex"><h3><i>1</i>Stop at the stop line</h3><p>Read the sign, stop 3 s at the <b>tape line</b> next to it, otherwise drive.</p>${code(`if at_line("Stop sign"):
     stop(3)
 else:
     forward(40)`, 'rule', 'k-ex1')}</div><div class="ex"><h3><i>2</i>Red and green signal</h3><p>Wait at red, go at green.</p>${code(`if see("Red signal"):

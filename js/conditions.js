@@ -48,7 +48,7 @@ const ACT = {
 const ACT_GROUPS = [['stop', 'Stop'], ['move', 'Move'], ['speed', 'Speed'], ['flow', 'Wait & repeat'], ['zone', 'Zones'], ['signal', 'Sound & screen'], ['mission', 'Mission']];
 const SOUNDS = {chime:'Chime', siren:'Siren', alarm:'Alarm', win:'Win tune'};
 const ZONE_DEF = {until:'time', secs:8, endLabel:'', maxSecs:20};
-const RULE_DEF = {src:'ai', label:'', s:'F', cm:20, far:false, at:30, every:false, min:.7, delay:0, once:false, on:true, acts:[]};
+const RULE_DEF = {src:'ai', label:'', s:'F', cm:20, far:false, at:30, every:false, min:.7, delay:0, once:false, line:false, on:true, acts:[]};   // line: act at the road line next to the sign
 /* a trigger is either an object the AI sees (src 'ai') or an ultrasonic sensor reading less than cm (src 'us') */
 /* more triggers: 'start' (the mission starts) and 'timer' (after / every N seconds of the mission) */
 const isUS = o => o?.src === 'us';
@@ -110,7 +110,7 @@ function stepText(s, b, trig){
 function actsText(acts, b, trig){ return acts.length ? acts.map(s => stepText(s, b, trig)).join(', then ') : '<i>nothing yet</i>'; }
 function ruleText(r, html = true){
   const b = s => html ? `<b>${esc(s)}</b>` : s;
-  let t = `${isUS(r) ? `When the ${b((SENS[r.s] || '…') + ' sensor')} is ${r.far ? 'greater' : 'less'} than ${b(r.cm + ' cm')}` : r.src === 'start' ? `When the ${b('mission starts')}` : r.src === 'timer' ? (r.every ? `${b('Every ' + r.at + ' s')} of the mission` : `When ${b(r.at + ' s')} of the mission have passed`) : isG(r) ? `When you show the gesture ${b(r.label || '…')}` : `When the AI sees ${b(r.label || '…')}`}${r.delay > 0 ? `, wait ${fmtS(r.delay)}, then` : ' →'} ${actsText(r.acts || [], b, r)}${r.once ? ' (only once)' : ''}`;
+  let t = `${isUS(r) ? `When the ${b((SENS[r.s] || '…') + ' sensor')} is ${r.far ? 'greater' : 'less'} than ${b(r.cm + ' cm')}` : r.src === 'start' ? `When the ${b('mission starts')}` : r.src === 'timer' ? (r.every ? `${b('Every ' + r.at + ' s')} of the mission` : `When ${b(r.at + ' s')} of the mission have passed`) : isG(r) ? `When you show the gesture ${b(r.label || '…')}` : r.line ? `When the vehicle reaches the ${b('line')} next to ${b(r.label || '…')}` : `When the AI sees ${b(r.label || '…')}`}${r.delay > 0 ? `, wait ${fmtS(r.delay)}, then` : ' →'} ${actsText(r.acts || [], b, r)}${r.once ? ' (only once)' : ''}`;
   for (const s of r.acts || []) if (s.subs?.length) t += `. Inside this zone: ${s.subs.map(x => `${b(trigShort(x) || '…')} → ${actsText(x.acts, b, x)}`).join('; ')}`;
   return html ? t : t.replace(/<[^>]+>/g, '');
 }
@@ -165,6 +165,7 @@ const Rules = {
   cap(){ let c = 100; if (typeof CodeMode !== 'undefined' && CodeMode.on() && CodeMode.rt && CodeMode.cap < 100) c = Math.min(c, CodeMode.cap); if (this.zone?.k === 'zone') c = Math.min(c, this.zone.speed); if (this.slow) c = Math.min(c, this.slow.speed); return c; },
   startRun(m){
     this.clear(); this.armed = {}; this.gone = {}; this.done = {}; this.counts = {}; this.cool = {}; this.due = {}; this.started = false; this.cpN = 0;
+    this.linePend = null; if (typeof Line !== 'undefined') Line.reset();
     this.stats = {log:[], overrides:0, handled:{}, counts:this.counts, cps:[]};
     const signs = (m.route || []).filter(x => x.sign).map(x => x.name), known = new Set(this.on().flatMap(ruleLabels));
     const none = signs.filter(s => !known.has(norm(s)));
@@ -174,6 +175,7 @@ const Rules = {
   onFrame(){
     const subs = this.zone?.subs || [];
     if (!this.on().length && !subs.length) return;
+    if (this.linePend && !(this.seq && !this.seq.forever)){ const e = this.linePend; this.linePend = null; if (performance.now() - e.t < 2500) this.onLine(e); }
     const now = performance.now(), cur = Engine.cur, conf = Engine.res?.conf || 0, n = cur ? norm(cur.name) : '';
     for (const r of [...this.list, ...subs]){
       if (!isAI(r)) continue;
@@ -186,11 +188,21 @@ const Rules = {
     const z = this.zone;
     if (z && z.st.until === 'label' && z.st.endLabel && n === norm(z.st.endLabel) && conf >= z.min*.9){ this.handled(cur.name); this.endZone(`${cur.name} seen`); }
     if (this.seq && !this.seq.forever) return;                         // finish the running actions first (a forever loop can be taken over)
-    const ready = r => isAI(r) && n === norm(r.label) && this.armed[r.id] !== false && !(r.once && this.done[r.id]) && !(this.cool[r.id] > now);
+    const ready = r => isAI(r) && !r.line && n === norm(r.label) && this.armed[r.id] !== false && !(r.once && this.done[r.id]) && !(this.cool[r.id] > now);
     const inZone = (this.zone?.subs || []).filter(x => ready(x) && x.acts.length && conf >= this.zone.min);
     if (inZone.length){ this.fire(inZone[0], true); return; }          // a rule inside the zone wins over the normal one
     if (this.zone?.subs.some(x => isAI(x) && n === norm(x.label))) return;
     for (const r of this.on()) if (ready(r) && conf >= r.min){ this.fire(r); if (this.seq) return; }
+  },
+  /* the vehicle reached the road line next to a sign (js/road-line.js): run that sign's "at the line" condition */
+  onLine(ev){
+    if (!ev?.name) return;
+    const now = performance.now(), n = norm(ev.name);
+    const r = this.on().find(x => isAI(x) && x.line && norm(x.label) === n && !(x.once && this.done[x.id]) && !(this.cool[x.id] > now));
+    if (!r) return;
+    if (this.seq && !this.seq.forever){ this.linePend = ev; return; }   // finish the running actions first, then act (up to 2.5 s later)
+    this.log(r.label, 'Reached the line');
+    this.fire(r);
   },
   /* ultrasonic readings from the robot (10x a second, only while active) */
   near(t, now = performance.now()){ const d = Prog.dist[t.s]; return BLE.connected && now - Prog.distAt < 1500 && (t.far ? !(d > 0 && d <= t.cm) : d > 0 && d < t.cm); },
@@ -624,6 +636,8 @@ function renderRuleEdit(){
           : isG(F) ? gestPick(F)
           : labels.length ? `<div class="lchips">${labels.map(c => `<button class="lchip ${norm(c.name) === norm(F.label) ? 'on' : ''}" data-lab="${esc(c.name)}" style="--c:${c.color}"><i></i>${esc(c.name)}</button>`).join('')}</div>`
           : `<div class="gempty">No objects yet. Add some in <b>Step 1 · Collect</b> first, e.g. <b>Red signal</b>, <b>School zone</b>, <b>School zone end</b>.</div>`}
+        ${isAI(F) && !isG(F) && labels.length ? `<div class="lnwhen"><span class="lnq">Act</span><div class="seg3"><button data-line="0" class="${F.line ? '' : 'on'}">${icon('i-eye')}as soon as it is seen</button><button data-line="1" class="${F.line ? 'on' : ''}">${icon('i-line')}at the line next to it</button></div>
+          <small class="hint">${F.line ? 'The vehicle reads the sign, then acts when it reaches the <b>tape line</b> on the road next to the sign. Set the line colour in <b>Mission → Road line</b>.' : 'Tip: for STOP and signals pick <b>at the line</b>, so the vehicle stops at the right spot, not when it first sees the sign far away.'}</small></div>` : ''}
       </div>
       <div class="cblk"><div class="clab"><span class="kw do">DO</span>these actions, in order</div>
         ${F.acts.length ? '' : '<p class="hint cempty">Nothing yet. Tap <b>Add an action</b> to choose what the vehicle does.</p>'}
@@ -649,7 +663,7 @@ function gestPick(F){
   return `<div class="lchips">${list.map(g => `<button class="lchip gs ${norm(g.name) === norm(F.label) ? 'on' : ''} ${g.samples.length < G_MIN ? 'dim' : ''}" data-glab="${esc(g.name)}" style="--c:${g.color}"><i></i>${esc(g.name)}${g.samples.length < G_MIN ? ' (record more)' : ''}</button>`).join('')}${miss ? `<button class="lchip gs on dim" data-glab="${esc(F.label)}"><i></i>${esc(F.label)} (not recorded)</button>` : ''}</div>
     <p class="hint">${icon('i-hand')}Shown to the <b>laptop camera</b>. Gestures work inside a <b>Gesture zone</b>: add it in DO → Zones, then add gesture rules inside it. While the zone is on, the keyboard is off and your hand drives. Tip: for moves pick <b>${esc(goneText(F, x => x))}</b>, so the vehicle stops when you change the gesture.</p>`;
 }
-function pwhen(o){ return isG(o) ? `<span class="pwhen gs">${icon('i-hand')}${esc(o.label || '…')}</span>` : isUS(o) ? `<span class="pwhen us">${icon('i-sonar')}${esc(usName(o))}</span>` : isTime(o) ? `<span class="pwhen tm">${icon(o.src === 'start' ? 'i-flag' : 'i-clock')}${esc(timeName(o))}</span>` : `<span class="pwhen">${esc(o.label || '…')}</span>`; }
+function pwhen(o){ return isG(o) ? `<span class="pwhen gs">${icon('i-hand')}${esc(o.label || '…')}</span>` : isUS(o) ? `<span class="pwhen us">${icon('i-sonar')}${esc(usName(o))}</span>` : isTime(o) ? `<span class="pwhen tm">${icon(o.src === 'start' ? 'i-flag' : 'i-clock')}${esc(timeName(o))}</span>` : `<span class="pwhen ${o.line ? 'ln' : ''}">${o.line ? icon('i-line') : ''}${esc(o.label || '…')}${o.line ? ' · at the line' : ''}</span>`; }
 const stepIc = s => s.k === 'stop' && s.w ? 'i-stop' : ACT[s.k].ic;
 function chips(acts){ return acts.map(s => `<span class="pchip" style="--c:${ACT[s.k].c}">${icon(stepIc(s))}${esc(stepShort(s))}</span>`).join('<span class="parr">→</span>'); }
 function renderRuleList(){
@@ -759,6 +773,7 @@ function rulesEvents(){
     else if (g('[data-until]')){ const b = g('[data-until]'); getPath(b.dataset.until).until = b.dataset.u; renderRuleEdit(); }
     else if (g('[data-addsub]')){ const p = g('[data-addsub]').dataset.addsub, s = getPath(p); const sens = Prog.d.sensors; (s.subs = s.subs || []).push({id:newId('z'), src:s.k === 'gzone' ? 'gesture' : s.k === 'park' && sens.length ? 'us' : 'ai', label:'', s:sens[0]?.id || 'B', cm:s.k === 'park' ? 12 : 20, far:false, acts:[]}); Rules.pick = null; renderRuleEdit(); }
     else if (g('[data-subdel]')){ const [list, i] = parentOf(g('[data-subdel]').dataset.subdel); list.splice(i, 1); Rules.pick = null; renderRuleEdit(); }
+    else if (g('[data-line]')){ F.line = g('[data-line]').dataset.line === '1'; renderRuleEdit(); }
     else if (g('[data-once]')){ F.once = g('[data-once]').dataset.once === '1'; renderRuleEdit(); }
     else if (g('#rfClose') || g('#rfCancel')){ Rules.form = null; Rules.pick = null; renderRules(); }
     else if (g('#rfSave')){

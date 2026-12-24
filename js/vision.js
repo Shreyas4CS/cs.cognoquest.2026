@@ -111,6 +111,7 @@ const Engine = {
   step(){
     const f = grab(); if (!f) return;
     const W = f.width, H = f.height;
+    if (typeof Line !== 'undefined' && Line.want()) Line.tick(pctx, W, H);   // the road line next to a sign (Mission page)
     if (window.jsQR && Page.cur === 'mission' && Mission.scanning() && (++this.qrN % (gestOn() ? 2 : 3) === 0)){
       const q = jsQR(pctx.getImageData(0, 0, W, H).data, W, H, {inversionAttempts:'attemptBoth'});
       if (q?.data){ this.qr = {loc:q.location, t:performance.now()}; const now = Date.now(); if (q.data !== this.lastQR || now - this.lastQRT > 4000){ this.lastQR = q.data; this.lastQRT = now; Mission.onQR(q.data); } }
@@ -122,6 +123,7 @@ const Engine = {
       this.res = r; this.box = box;
       if (r?.c){ this.unk = 0; this.cand = this.cand.id === r.c.id ? {id:r.c.id, n:this.cand.n + 1} : {id:r.c.id, n:1}; if (this.cand.n >= 3) this.cur = r.c; }
       else { this.cand = {id:null, n:0}; if (++this.unk >= 2) this.cur = null; }
+      if (typeof Line !== 'undefined' && this.cur) Line.see(this.cur);   // sign memory for the road line
       if (this.cur && Mission.state === 'run' && Mission.m?.cap === 'auto') Mission.autoCapture();
       if (Rules.active()) Rules.onFrame();
     } else { this.res = null; this.cur = null; }

@@ -378,6 +378,7 @@ function frame(){
     x.setLineDash([8, 10]); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.4)'; rr(x, x0 + ins, y0 + ins, x1 - x0 - 2*ins, y1 - y0 - 2*ins, 18); x.stroke(); x.setLineDash([]);
   }
   dash = (dash + .6) % 28;
+  if (typeof Line !== 'undefined') Line.draw(x, rc, k);              // the road line: ACT HERE + the line found
   if (boxes.length === 1 || solid){                                     // nothing seen on the Mission: no extra box in the middle
   x.setLineDash(solid ? [] : [14, 10]); x.lineDashOffset = -dash; x.lineWidth = solid ? 4 : 2.5; x.strokeStyle = col; rr(x, bx, by, bw, bh, 18); x.stroke(); x.setLineDash([]);
   x.lineWidth = 5; x.lineCap = 'round'; const L = Math.min(34, bs*.18);
