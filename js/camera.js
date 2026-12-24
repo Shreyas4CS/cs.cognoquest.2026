@@ -585,3 +585,21 @@ function renderZoomPop(){
 document.addEventListener('input', e => { if (e.target.id === 'zR') Source.setZoom(e.target.value); });
 document.addEventListener('click', e => { const q = e.target.closest('[data-zq]'); if (q){ Source.setZoom(q.dataset.zq); return; }
   const p = $('#zPop'); if (p && !p.hidden && !e.target.closest('#zPop,[data-v="zoom"]')) p.hidden = true; });
+
+/* portrait warning: the vehicle phone should lie sideways (landscape) on the vehicle.
+   Laptop: shown on the Collect and Mission pages when the phone picture is taller than wide.
+   Phone : shown on the camera page while the phone is held upright. */
+const RotWarn = {
+  hid:false,
+  tick(){
+    const w = $('#rotWarn'), c = $('#camRot');
+    if (w){
+      const v = $('#stage video'), port = Source.kind === 'phone' && v?.videoHeight > v?.videoWidth*1.05;
+      if (!port) this.hid = false;
+      w.hidden = !(port && !this.hid && typeof View !== 'undefined' && View.cur === 'app' && ['collect', 'mission'].includes(Page.cur));
+    }
+    if (c){ const cv = $('#camLocal'); c.hidden = !(cv?.srcObject && !$('#vCam')?.hidden && innerHeight > innerWidth); }
+  }
+};
+setInterval(() => RotWarn.tick(), 700);
+document.addEventListener('click', e => { if (e.target.closest('#rotHide')){ RotWarn.hid = true; RotWarn.tick(); } });

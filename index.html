@@ -275,6 +275,7 @@
 <!-- ============================ VEHICLE CAMERA (phone) ============================ -->
 <div id="vCam" hidden>
   <video id="camLocal" playsinline muted autoplay></video>
+  <div class="rotwarn ph" id="camRot" hidden><div class="rotph"><span class="rphone"><i></i></span></div><div class="rtx"><b>Rotate to landscape</b><small>Turn this phone sideways on the vehicle for better training and driving.</small></div></div>
   <div class="cam-top"><img data-logo alt="CognoSpace"><div class="grow"></div><span class="tag violet" id="camModel" hidden></span><span class="livebadge" id="camLive" hidden><i></i>LIVE</span><button class="ibtn" id="camAdmin" title="Admin (organisers)" aria-label="Admin"><svg class="i"><use href="#i-lock"/></svg></button><button class="ibtn" id="camHome" title="Home"><svg class="i"><use href="#i-home"/></svg></button></div>
   <div class="campaused" id="camPaused" hidden><div><span class="cpi"><svg class="i"><use href="#i-power"/></svg></span><b>Camera paused from the laptop</b><p>Still connected. It turns back on when the laptop switches the camera on.</p></div></div>
   <div class="camdet" id="camDet" hidden><i id="camDetDot"></i><span id="camDetName">Looking…</span><small id="camDetPct"></small></div>
@@ -358,6 +359,7 @@
           </div>
           <div class="gwrap" id="gRpm"></div>
         </div>
+        <div class="rotwarn" id="rotWarn" hidden><div class="rotph"><span class="rphone"><i></i></span></div><div class="rtx"><b>Turn the phone sideways</b><small>The vehicle camera is in portrait. Landscape gives the AI a wider view, for better training and driving.</small></div><button class="btn btn--sm" id="rotHide">Hide</button></div>
         <div class="stage-empty" id="stEmpty"><div>
           <div class="ei"><svg class="i"><use href="#i-cam"/></svg></div>
           <b id="emTitle">Choose a camera</b>

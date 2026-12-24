@@ -334,3 +334,19 @@ nav a.ugpdf{color:var(--brand-d);font-weight:700}
 .zq{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.45rem}
 .zq button{all:unset;cursor:pointer;padding:.2rem .5rem;border-radius:8px;border:1px solid var(--line);font:700 .74rem/1.2 "JetBrains Mono",ui-monospace,monospace}
 .zq button:hover{border-color:var(--brand)}.zq button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+
+/* rotate-to-landscape warning (vehicle phone in portrait) */
+.rotwarn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;display:flex;align-items:center;gap:.9rem;max-width:min(440px,92%);padding:.85rem 1rem;border-radius:16px;background:rgba(14,12,24,.82);border:1px solid rgba(255,177,86,.45);color:#fff;backdrop-filter:blur(8px);box-shadow:0 18px 40px -14px rgba(0,0,0,.6);animation:rwIn .35s ease-out}
+.rotwarn[hidden]{display:none}
+.rotwarn .rtx{flex:1;min-width:0}
+.rotwarn b{display:block;font-size:1rem;color:#FFB156}
+.rotwarn small{display:block;font-size:.78rem;line-height:1.4;color:rgba(255,255,255,.8)}
+.rotwarn .btn{flex:none}
+.rotwarn.ph{position:fixed;top:auto;bottom:6rem;z-index:50}
+.rotph{flex:none;width:58px;height:58px;display:grid;place-items:center}
+.rphone{position:relative;width:24px;height:40px;border:3px solid #FFB156;border-radius:6px;animation:rwTurn 2.2s cubic-bezier(.6,0,.3,1) infinite}
+.rphone i{position:absolute;left:50%;bottom:3px;width:6px;height:2px;margin-left:-3px;border-radius:2px;background:#FFB156}
+.rphone::after{content:"";position:absolute;right:-17px;top:-12px;width:14px;height:14px;border:2px solid #fff;border-left-color:transparent;border-bottom-color:transparent;border-radius:50%;opacity:.8}
+@keyframes rwTurn{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@keyframes rwIn{from{opacity:0;transform:translate(-50%,-44%)}to{opacity:1;transform:translate(-50%,-50%)}}
+.rotwarn.ph{animation:none}
