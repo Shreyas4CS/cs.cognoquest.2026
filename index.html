@@ -115,7 +115,7 @@
     <div>
       <span class="eyebrow rv"><svg class="i"><use href="#i-sparkle"/></svg>CognoQuest Studio · CognoQuest 3.0</span>
       <h1 class="rv" style="--d:80ms">Teach your vehicle to <span class="ul grad-text">see<svg viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M3 14 C 50 4, 120 4, 197 12" fill="none" stroke="url(#rg)" stroke-width="5" stroke-linecap="round"/></svg></span>, then send it on a mission.</h1>
-      <p class="lede rv" style="--d:160ms">A phone rides on your vehicle and streams to your laptop over <b>Wi-Fi</b>. You <b>collect photos</b> of 50+ objects, <b>train an AI</b>, then drive over <b>Bluetooth</b> to find the START QR, read the mission and capture every target in the right order.</p>
+      <p class="lede rv" style="--d:160ms">With <b>CognoQuest Studio</b> you teach your vehicle to see, think and drive by itself. A phone rides on your vehicle and streams to your laptop over <b>Wi-Fi</b>. You <b>collect photos</b> of 50+ objects, <b>train an AI</b>, then drive over <b>Bluetooth</b> to find the START QR, read the mission and capture every target in the right order.</p>
       <div class="ctas rv" style="--d:240ms">
         <button class="btn btn--grad btn--xl" id="hTeam"><svg class="i"><use href="#i-laptop"/></svg>Start as a team</button>
         <button class="btn btn--xl" id="hCam"><svg class="i"><use href="#i-phone"/></svg>I'm the vehicle camera</button>
@@ -506,6 +506,12 @@
     <!-- ===== 3 MISSION ===== -->
     <aside class="side" id="pMission" hidden>
       <div class="phead"><div><span class="k">Step 6</span><h1>Mission</h1><p>Drive with the keyboard, find the START QR and follow the rules.</p></div><span class="tag brand" id="mTag">Ready</span></div>
+      <div class="mmode" id="mMode" role="tablist" aria-label="Practice or mission"><button data-mm="practice" class="on"><svg class="i"><use href="#i-play"/></svg><span><b>Practice</b><small>no QR · no score</small></span></button><button data-mm="mission"><svg class="i"><use href="#i-trophy"/></svg><span><b>Mission</b><small>real competition</small></span></button></div>
+      <div class="panel practbox" id="practBox"><div class="pb">
+        <div class="prhead"><span class="pri"><svg class="i"><use href="#i-play"/></svg></span><div><b>Practice mode is on</b><small>Try your vehicle before the real competition.</small></div></div>
+        <ul class="prlist"><li><b>Drive</b> with the keys or the buttons below.</li><li>Your <b>conditions</b> and <b>Text code</b> run on what the camera sees.</li><li>No mission code, no START QR, no score.</li></ul>
+        <button class="btn btn--sm" id="practGo"><svg class="i"><use href="#i-trophy"/></svg>It's the real competition: switch to Mission</button>
+      </div></div>
       <div class="panel arena" id="arenaPanel"></div>
       <div class="panel modebar idle" id="modeBar"></div>
       <div class="panel mstate" id="mBox"></div>
@@ -681,6 +687,7 @@
 <script defer src="js/sizer.js"></script>
 <script defer src="js/tutorials-config.js"></script>
 <script defer src="js/tutorials.js"></script>
+<script defer src="js/mission-mode.js"></script>
 <script defer src="js/app.js"></script>
 </body>
 </html>

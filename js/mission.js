@@ -178,6 +178,7 @@ const Mission = {
     const box = $('#mBox'), st = this.state, tag = $('#mTag');
     tag.textContent = {idle:'Ready', search:'Searching', reveal:'Memorise!', run:'Running', done:'Finished'}[st];
     tag.className = 'tag ' + ({search:'sky', reveal:'warn', run:'bad', done:'ok'}[st] || 'brand');
+    if (st === 'idle' && typeof MMode !== 'undefined' && MMode.get() === 'practice'){ tag.textContent = 'Practice'; tag.className = 'tag sky'; }
     $('#beam').hidden = st !== 'search';
     if (st === 'idle'){
       const items = [[Source.kind !== 'none', Source.kind === 'phone' ? 'Vehicle camera streaming' : Source.kind === 'laptop' ? 'Camera on (laptop, for practice)' : 'Camera on', Source.kind === 'none' ? `<button class="btn btn--sm" data-go="cam">Connect</button>` : ''],

@@ -285,6 +285,27 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
 .kfn span{font-size:.76rem;color:var(--muted);line-height:1.3}
 .csall{margin-top:.6rem;opacity:.85}
 nav a.ugpdf{color:var(--brand-d);font-weight:700}
-.ugbtn{display:inline-grid;place-items:center;text-decoration:none;color:inherit}
+.ugbtn{display:inline-flex;align-items:center;text-decoration:none;color:var(--brand-d);background:#FFF1E2;border-color:#F6CFA6}
+.ugbtn:hover{background:var(--brand);color:#fff;border-color:var(--brand)}
 .cfend a.cfweb{color:#FFB156;font-weight:700;text-decoration:none}
 .cfend a.cfweb:hover{text-decoration:underline}
+
+/* ---------- Mission page: Practice / Mission switch (js/mission-mode.js) ---------- */
+.mmode{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;padding:.35rem;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 22px -18px rgba(201,74,6,.5)}
+.mmode button{all:unset;cursor:pointer;display:flex;align-items:center;gap:.6rem;padding:.65rem .85rem;border-radius:13px;transition:background .2s,color .2s}
+.mmode button .i{width:20px;height:20px;flex:none;color:var(--brand-d)}
+.mmode button b{display:block;font-size:.95rem}
+.mmode button small{display:block;font-size:.72rem;color:var(--muted);font-weight:600}
+.mmode button:hover{background:var(--bg2)}
+.mmode button.on{background:var(--ink);color:#fff}
+.mmode button.on .i{color:#FFB156}.mmode button.on small{color:#CFC9C2}
+.mmode button[data-mm=mission].on{background:var(--grad)}
+.mmode button[data-mm=mission].on .i,.mmode button[data-mm=mission].on small{color:#fff}
+.practbox{display:none}
+#pMission.practice .practbox{display:block}
+#pMission.practice #arenaPanel,#pMission.practice #mBox{display:none!important}
+.prhead{display:flex;gap:.8rem;align-items:center}
+.pri{width:44px;height:44px;border-radius:14px;background:var(--grad);color:#fff;display:grid;place-items:center;flex:none}
+.pri .i{width:20px;height:20px}
+.prhead b{display:block;font-size:1.05rem}.prhead small{color:var(--muted)}
+.prlist{margin:.8rem 0 .9rem;padding-left:1.1rem;color:var(--ink);font-size:.9rem;line-height:1.6}
