@@ -26,6 +26,7 @@ window.CQ_TUTORIAL_CATS = [
 ];
 
 window.CQ_VIDEOS = [
+  { cat:'Getting started', title:'Test video', link:'https://vimeo.com/1234190827?fl=pl&fe=sh', about:'A test video from Vimeo.' },
   // { cat:'Getting started', title:'Welcome to CognoQuest Studio', link:'https://vimeo.com/123456789', time:'3:20', about:'What the website does, in 3 minutes.' },
   // { cat:'Collect data & train', title:'Take good photos', link:'https://youtu.be/XXXXXXXXXXX', time:'5:10', about:'Angles, light and how many photos.' },
   // { cat:'Coding', title:'Your first rule', link:'docs/videos/first-rule.mp4', time:'4:00', about:'if / else with a stop sign.' },
