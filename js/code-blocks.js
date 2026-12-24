@@ -50,6 +50,7 @@ const Prog = {
   lines(){
     const L = [`N,${this.d.name}`];
     for (const s of this.d.sensors) L.push(`U,${s.id},${s.trig},${s.echo}`);
+    if (this.d.buzz) L.push(`Z,${this.d.buzz}`);
     for (const o of this.d.obs) if (o.on && this.sensor(o.s)) L.push(`R,${o.s},${o.cm},${oMirror(o.act)},${Math.round((o.secs || .5)*1000)},${o.speed},${o.always ? 1 : 0},0`);
     for (const k of this.d.keys) L.push(`K,${k.k},${k.m}`);
     return L;
@@ -61,6 +62,8 @@ const Prog = {
     for (const s of this.d.sensors) for (const [pin, role] of [[s.trig, 'TRIG'], [s.echo, 'ECHO']]){
       if (used[pin]) p.push({w:'s' + s.id, t:`Pin ${pin} is used twice (${used[pin]} and ${SENS[s.id]} ${role})`}); else used[pin] = `${SENS[s.id]} ${role}`;
     }
+    if (this.d.buzz && used[this.d.buzz]) p.push({w:'buzz', t:`Pin ${this.d.buzz} is used twice (${used[this.d.buzz]} and Buzzer)`});
+    if (this.d.buzz && BLE.connected && BLE.fw && !BLE.canBuzz) p.push({w:'buzz', t:'The buzzer needs vehicle code aiv-2.2. Upload it once with the Arduino IDE.'});
     const keys = {}; for (const k of this.d.keys){ if (keys[k.k]) p.push({w:'k' + k.k, t:`Key ${k.k} has two blocks`}); keys[k.k] = 1; }
     return p;
   },
@@ -88,10 +91,11 @@ const Prog = {
   },
   /* use the program that is on the robot */
   fromLines(L){
-    const d = {name:this.d.name, sensors:[], keys:[], obs:this.d.obs.map(o => ({...o, on:false}))};
+    const d = {name:this.d.name, buzz:0, sensors:[], keys:[], obs:this.d.obs.map(o => ({...o, on:false}))};
     for (const ln of L){ const p = ln.split(',');
       if (p[0] === 'N') d.name = p[1];
       else if (p[0] === 'U') d.sensors.push({id:p[1], trig:+p[2], echo:+p[3]});
+      else if (p[0] === 'Z') d.buzz = +p[1];
       else if (p[0] === 'K' && PMOVES[p[2]]) d.keys.push({k:p[1], m:p[2]});
       else if (p[0] === 'R'){
         const o = {s:p[1], cm:+p[2], act:oMirror(p[3]), secs:+p[4]/1000, speed:+p[5], always:p[6] === '1', on:true};
@@ -165,6 +169,7 @@ function renderCode(){
       <button class="ibtn danger" data-xk="${i}" title="Remove" aria-label="Remove">${icon('i-trash')}</button></div>`).join('')
     : `<div class="gempty">No commands yet. Add a move or speed command to drive the vehicle with the keyboard.</div>`;
   $('#cPal').innerHTML = `<button class="cadd" data-add="key" ${freeKeys.length ? '' : 'disabled'}>${icon('i-plus')}Move command</button><button class="cadd" data-add="speed" ${freeKeys.length ? '' : 'disabled'}>${icon('i-gauge')}Speed command</button>`;
+  $('#hornVolZ')?.classList.toggle('nobuzz', !!d.buzz);   // the buzzer has no volume
   $('#cProg').innerHTML = `
     <div class="cset ${bad.has('name') ? 'bad' : ''}"><label for="cName">Bluetooth name</label><div class="cname"><span>Cogno</span><input id="cName" maxlength="19" value="${esc(d.name.replace(/^Cogno/, ''))}" aria-label="Bluetooth name after Cogno"></div></div>
     <div class="cset"><label>${icon('i-motor')}Motor driver pins <small>different for each team</small></label><p class="hint" style="margin:0">Every team has its own motor driver pins, set in its vehicle code. The sensor search below skips them by itself.</p></div>
@@ -174,10 +179,14 @@ function renderCode(){
       ${!BLE.connected ? `<p class="hint">Plug the sensors into any free pins, then connect the vehicle. It finds the pins by itself.</p>` : !BLE.canScan ? `<p class="hint">This vehicle has older code. Upload vehicle code aiv-2.1 once to find sensors automatically, or set the pins by hand.</p>` : ''}
       ${Prog.scanMsg && !Prog.scanning ? `<p class="hint ${Prog.scanMsg.bad ? 'cwarn' : ''}">${esc(Prog.scanMsg.t)}</p>` : ''}
       <div class="cslist">${d.sensors.map(s => { const pos = `<select class="inp" data-sid="${s.id}" data-sf="id" aria-label="Position">${Object.entries(SENS).map(([k, v]) => `<option value="${k}" ${k === s.id ? 'selected' : ''}>${v}</option>`).join('')}</select>`, del = `<button class="ibtn danger" data-xs="${s.id}" title="Remove sensor" aria-label="Remove sensor">${icon('i-trash')}</button>`, er = bad.has('s' + s.id) ? 'bad' : '';
-        return Prog.manual ? `<div class="csens ${er}">${pos}<label>TRIG<select class="inp" data-sid="${s.id}" data-sf="trig">${pinOpts(TRIG_PINS, s.trig, taken)}</select></label><label>ECHO<select class="inp" data-sid="${s.id}" data-sf="echo">${pinOpts(ECHO_PINS, s.echo, taken)}</select></label>${del}</div>`
+        return Prog.manual ? `<div class="csens ${er}">${pos}<label>TRIG<select class="inp" data-sid="${s.id}" data-sf="trig">${pinOpts(TRIG_PINS, s.trig, new Set([...taken, d.buzz]))}</select></label><label>ECHO<select class="inp" data-sid="${s.id}" data-sf="echo">${pinOpts(ECHO_PINS, s.echo, new Set([...taken, d.buzz]))}</select></label>${del}</div>`
           : `<div class="csens auto ${er}">${pos}<b class="csv" data-ud="${s.id}">—</b><small>TRIG ${s.trig}<br>ECHO ${s.echo}</small>${del}</div>`; }).join('')}</div>
       ${Prog.manual ? `<button class="cadd" data-add="sensor" ${freeSens.length ? '' : 'disabled'}>${icon('i-plus')}Add sensor</button>` : ''}
       <button class="btn btn--ghost btn--sm" id="cManual">${Prog.manual ? 'Done setting pins' : 'Set pins by hand'}</button></div>
+    <div class="cset ${bad.has('buzz') ? 'bad' : ''}"><label>${icon('i-horn')}Horn buzzer <small>${d.buzz ? 'pin ' + d.buzz : 'not added'}</small></label>
+      <div class="cbuzz"><select class="inp" id="cBuzz" aria-label="Buzzer pin"><option value="0" ${d.buzz ? '' : 'selected'}>No buzzer (horn plays on the phone)</option>${TRIG_PINS.map(p => `<option value="${p}" ${p === d.buzz ? 'selected' : ''} ${taken.has(p) ? 'disabled' : ''}>Buzzer on pin ${p}${taken.has(p) ? ' · used' : ''}</option>`).join('')}</select>
+      <button class="btn btn--sm" id="cBuzzT" ${d.buzz && Prog.synced() && BLE.canBuzz ? '' : 'disabled'}>${icon('i-horn')}Test</button></div>
+      <p class="hint" style="margin:.35rem 0 0">Buzzer + → the pin, − → GND. Use an <b>active</b> buzzer (it beeps by itself). Send your commands, then the horn button beeps on the vehicle.</p></div>
     ${nObs ? `<p class="hint">${icon('i-sonar')} ${nObs} obstacle rule${nObs > 1 ? 's' : ''} from the <a href="#" class="lnk" data-go="obs">Rule builder</a> are sent with these settings.</p>` : ''}
     ${pr.length ? `<div class="warnlist" style="margin-top:.5rem">${pr.map(x => `<span class="tag bad">${esc(x.t)}</span>`).join('')}</div>` : ''}`;
   renderCodeRobot(); renderDist();
@@ -212,7 +221,7 @@ function addBlock(kind){
   const d = Prog.d;
   if (kind === 'sensor'){
     const id = Object.keys(SENS).find(k => !Prog.sensor(k)); if (!id) return toast('4 sensors is the maximum', 'warn');
-    const taken = new Set(d.sensors.flatMap(s => [s.trig, s.echo]));
+    const taken = new Set([...d.sensors.flatMap(s => [s.trig, s.echo]), d.buzz]);
     let [t, e] = SENS_DEF[id]; if (taken.has(t)) t = TRIG_PINS.find(p => !taken.has(p)); taken.add(t); if (taken.has(e)) e = ECHO_PINS.slice().reverse().find(p => !taken.has(p));
     d.sensors.push({id, trig:t, echo:e});
   } else {
@@ -235,6 +244,7 @@ function codeEvents(){
     else if (add) addBlock(add.dataset.add);
     else if (go){ e.preventDefault(); if (go.dataset.go === 'obs'){ Page.set('rules'); openObs(true); } else Page.set(go.dataset.go); }
     else if (t.closest('#cFind')) Prog.findSensors();
+    else if (t.closest('#cBuzzT')) horn(2);
     else if (t.closest('#cManual')){ Prog.manual = !Prog.manual; renderCode(); }
     else if (t.closest('#cConnect')) BLE.pair();
     else if (t.closest('#cUpload')) Prog.upload();
@@ -250,6 +260,7 @@ function codeEvents(){
         else d.obs.forEach(o => { if (o.s === old) o.s = s.id; }); }
       else s[f] = +t.value;
       Prog.save(); renderCode(); if (f === 'id' && was && BLE.connected && BLE.canProg) Prog.upload(); }
+    if (t.id === 'cBuzz'){ d.buzz = +t.value; Prog.save(); renderCode(); }
     if (t.dataset.ki){ const k = d.keys[+t.dataset.ki]; k[t.dataset.kf] = t.value; Prog.save(); renderCode(); renderKeys(); }
   });
   P.addEventListener('input', e => { if (e.target.id === 'cName'){ Prog.d.name = 'Cogno' + e.target.value.trim(); Prog.save(); clearTimeout(Prog.nameT); Prog.nameT = setTimeout(() => { const f = document.activeElement === e.target, pos = e.target.selectionStart; renderCode(); if (f){ const n = $('#cName'); n.focus(); n.setSelectionRange(pos, pos); } }, 400); renderCodeRobot(); } });

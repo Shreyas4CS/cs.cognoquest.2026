@@ -3,6 +3,7 @@
 /* =====================================================================
    VIDEO SOURCE on the laptop: its own camera, or the vehicle camera
    ===================================================================== */
+const LAP_RES = {480:[640, 480], 720:[1280, 720], 1080:[1920, 1080]};
 const vid = $('#mVideo');
 /* camera zoom, focus and Wi-Fi path helpers (used by the laptop and the phone) */
 async function hwZoom(track, z){                       // returns how much of the zoom the camera did itself (1 = none)
@@ -67,12 +68,15 @@ const Source = {
     if (!ok){ if (!pt) toast('This laptop camera focuses by itself. The browser cannot change its focus.', 'warn'); return; }
     this.focus = next; renderSource(); toast(pt ? 'Focused on that spot' : next === 'auto' ? 'Auto focus' : 'Focus locked');
   },
+  /* laptop camera resolution (480p / 720p / 1080p): reopen the camera at the new size */
+  async setRes(r){ S.lapRes = +r; saveS(); if (this.kind !== 'laptop') return; this.stopLocal(); await this.laptop(); const s = this.local?.getVideoTracks()[0]?.getSettings(); if (s?.width) toast(`Laptop camera: ${s.width}×${s.height}${s.height < (LAP_RES[r] || [0,0])[1] ? ' (the most this camera gives)' : ''}`, 'ok'); },
   async laptop(){
     this.want = 'laptop'; this.off = false; LS.set('src', 'laptop');
     if (!this.local){
       try {
         const vc = this.devs[this.devIdx] ? {deviceId:{exact:this.devs[this.devIdx].deviceId}} : {};
-        this.local = await navigator.mediaDevices.getUserMedia({audio:false, video:{...vc, width:{ideal:640}, height:{ideal:480}}});
+        const [rw, rh] = LAP_RES[S.lapRes] || LAP_RES[480];
+        this.local = await navigator.mediaDevices.getUserMedia({audio:false, video:{...vc, width:{ideal:rw}, height:{ideal:rh}}});
         this.devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
         const cur = this.local.getVideoTracks()[0]?.getSettings().deviceId; const i = this.devs.findIndex(d => d.deviceId === cur); if (i >= 0) this.devIdx = i;
       } catch (e) { toast(e.name === 'NotAllowedError' ? 'Camera permission was blocked. Allow it in the browser settings.' : 'Camera error: ' + (e.message || e.name), 'bad'); this.local = null; renderSource(); return; }
@@ -136,6 +140,7 @@ function renderSource(){
   if (paused) $('#camChipDot').dataset.s = 'busy';
   $('[data-v="torch"]').disabled = k !== 'phone'; $('[data-v="torch"]').classList.toggle('on', !!Link.info?.torch);
   $('[data-v="switch"]').disabled = !on;
+  const rs = $('#lapRes'); if (rs){ rs.closest('.resz').hidden = k !== 'laptop'; rs.value = String(S.lapRes || 480); }
   const pw = $('[data-v="power"]'); pw.classList.toggle('off', !on); pw.title = on ? 'Turn camera off' : 'Turn camera on';
   for (const v of ['rot', 'mirror', 'flip']) $(`[data-v="${v}"]`).classList.toggle('on', !!S[v]);
   const dz = on ? Source.dz() : 1;
@@ -556,3 +561,4 @@ $('#vCam').addEventListener('click', camPoke);
 $('#camStat').onclick = () => camStatOpen(!$('#camStat').classList.contains('open'));
 document.addEventListener('visibilitychange', () => { if (!Cam.joined) return; document.hidden ? Cam.sleep() : Cam.asleep ? Cam.wakeUp() : Cam.keepAwake(); });
 window.addEventListener('pagehide', () => Cam.sleep());
+document.addEventListener('change', e => { if (e.target.id === 'lapRes') Source.setRes(e.target.value); });

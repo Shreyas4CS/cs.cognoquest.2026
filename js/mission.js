@@ -289,6 +289,7 @@ function hornSound(n = 1, vol = LS.get('hornVol', 80)){
 }
 /* honk on the robot phone when it is the camera, otherwise on the laptop */
 function horn(n = 1){
+  if (BLE.connected && BLE.canBuzz && Prog.d.buzz && Prog.synced()){ BLE.send(`Z,${n}`); hornLit('[data-v="horn"],[data-ct="horn"]', n); return; }   // the buzzer on the vehicle (Commands page)
   if (Link.conn?.open){ Link.send({t:'horn', n, v:S.hornVol}); hornLit('[data-v="horn"]', n); }
   else hornSound(n, S.hornVol);
 }

@@ -392,11 +392,12 @@
         <button class="ibtn" data-v="torch" title="Phone torch"><svg class="i"><use href="#i-torch"/></svg></button>
         <button class="ibtn zoomb" data-v="wide" title="Ultrawide lens on the vehicle phone (0.5x)"><b class="mono">0.5x</b></button>
         <button class="ibtn zoomb" data-v="zoom" title="Zoom 1x / 2x / 3x"><b class="mono" id="zoomTxt">1x</b></button>
-        <button class="ibtn" data-v="horn" title="Horn · plays on the vehicle phone speaker (or the laptop)"><svg class="i"><use href="#i-horn"/></svg></button>
+        <label class="resz" title="Laptop camera resolution. Higher is sharper but can be slower"><select id="lapRes" class="mono" aria-label="Laptop camera resolution"><option value="480">480p</option><option value="720">720p</option><option value="1080">1080p</option></select></label>
+        <button class="ibtn" data-v="horn" title="Horn · beeps the buzzer on the vehicle (set it in Commands), or plays on the phone / laptop"><svg class="i"><use href="#i-horn"/></svg></button>
         <button class="ibtn" data-v="focus" title="Auto focus · click to lock. Click the video to focus on a spot"><svg class="i"><use href="#i-focus"/></svg></button>
         <span class="sep"></span>
         <span class="zone scanl" title="The AI always looks at the left, centre and right of the picture">Look at<span class="lockv"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Left + centre + right</span></span>
-        <label class="zone" title="Horn volume on the vehicle phone"><svg class="i" aria-hidden="true"><use href="#i-horn"/></svg><input type="range" id="hornVol" min="0" max="100" step="5"><output id="hornVolOut" class="mono">80%</output></label>
+        <label class="zone" id="hornVolZ" title="Horn volume on the vehicle phone"><svg class="i" aria-hidden="true"><use href="#i-horn"/></svg><input type="range" id="hornVol" min="0" max="100" step="5"><output id="hornVolOut" class="mono">80%</output></label>
         <label class="zone" title="Size of the box the AI looks at">AI box <input type="range" id="zone" min="40" max="100" step="5"><output id="zoneOut" class="mono">70%</output></label>
         <button class="ibtn" data-v="full" title="Full screen"><svg class="i"><use href="#i-full"/></svg></button>
       </div>

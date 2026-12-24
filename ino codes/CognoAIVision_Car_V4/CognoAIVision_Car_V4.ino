@@ -1,6 +1,6 @@
 /*
   =====================================================================
-   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.1  (block runner)
+   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.2  (block runner)
    by CognoSpace  ·  for CognoQuest
   =====================================================================
    Upload this ONCE with the Arduino IDE. After that, teams change their
@@ -62,7 +62,7 @@
 
 // ---------- Settings ----------
 #define DEFAULT_NAME  "CognoAIV-Car-01"
-#define FW_VERSION    "aiv-2.1"
+#define FW_VERSION    "aiv-2.2"
 #define SVC_UUID      "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
 #define RX_UUID       "6e400002-b5a3-f393-e0a9-e50e24dcca9e"   // laptop -> ESP32
 #define TX_UUID       "6e400003-b5a3-f393-e0a9-e50e24dcca9e"   // ESP32 -> laptop
@@ -102,6 +102,8 @@ enum { A_STOP, A_SLOW, A_LEFT, A_RIGHT, A_BACK };
 const char* ACT_NAMES[] = {"STOP", "SLOW", "LEFT", "RIGHT", "BACK"};
 
 Sensor sensors[MAX_SENSORS];
+int    buzzPin = -1;           // horn buzzer (program line Z,pin). -1 = no buzzer
+int    buzzLeft = 0; unsigned long buzzAt = 0;   // beeps still to play (on/off steps)
 ORule  rules[MAX_RULES];
 int    nRules = 0;
 String bleName = DEFAULT_NAME;
@@ -223,7 +225,7 @@ int splitCSV(const String& s, String* out, int maxParts) {
 bool parseProgram(const String& text, String& err, bool apply) {
   Sensor ns[MAX_SENSORS]; ORule nr[MAX_RULES]; int nsc = 0, nrc = 0; String name = DEFAULT_NAME;
   memset(ns, 0, sizeof(ns)); memset(nr, 0, sizeof(nr));
-  bool used[40]; memset(used, 0, sizeof(used));
+  bool used[40]; memset(used, 0, sizeof(used)); int nbz = -1;
   int start = 0;
   for (int i = 0; i <= (int)text.length(); i++) {
     if (i < (int)text.length() && text[i] != '\n') continue;
@@ -256,6 +258,11 @@ bool parseProgram(const String& text, String& err, bool apply) {
       bool found = false; for (int j = 0; j < nsc; j++) if (ns[j].id == nr[nrc].sensor) found = true;
       if (!found) { err = String("Rule uses sensor ") + nr[nrc].sensor + " which is not added"; return false; }
       nrc++;
+    } else if (k == 'Z' && n >= 2) {
+      int z = p[1].toInt();
+      if (!outputOK(z)) { err = String("Buzzer pin ") + z + " can't be used"; return false; }
+      if (used[z]) { err = "A pin is used twice"; return false; }
+      used[z] = true; nbz = z;
     } else if (k == 'K' && n >= 3) {
       // key map: stored for the webpage, nothing to do here
     } else { err = "Unknown line: " + ln; return false; }
@@ -265,6 +272,9 @@ bool parseProgram(const String& text, String& err, bool apply) {
   for (int i = 0; i < MAX_SENSORS; i++) if (sensors[i].on) {
     pinMode(sensors[i].trig, OUTPUT); digitalWrite(sensors[i].trig, LOW); pinMode(sensors[i].echo, INPUT);
   }
+  if (buzzPin >= 0 && buzzPin != nbz) digitalWrite(buzzPin, LOW);
+  buzzPin = nbz; buzzLeft = 0;
+  if (buzzPin >= 0) { pinMode(buzzPin, OUTPUT); digitalWrite(buzzPin, LOW); }
   for (int i = 0; i < MAX_RULES; i++) rules[i] = nr[i];
   nRules = nrc; bleName = name; progText = text;
   ovRule = -1; ovTimed = false; slowCap = 100; lastHit = -1;
@@ -334,7 +344,7 @@ uint64_t readPins() {                                    // all 40 pins in one g
   return (uint64_t)REG_READ(GPIO_IN_REG) | ((uint64_t)(REG_READ(GPIO_IN1_REG) & 0xFF) << 32);
 }
 bool scanOK(int p) {
-  if (!pinFree(p) || p == 12 || p == 37 || p == 38) return false;     // 12 = boot pin, 37/38 are not on the board
+  if (!pinFree(p) || p == 12 || p == 37 || p == 38 || p == buzzPin) return false;   // never pulse the buzzer pin     // 12 = boot pin, 37/38 are not on the board
   if ((p == 16 || p == 17) && psramFound()) return false;             // used by the memory chip on WROVER boards
   return true;
 }
@@ -546,6 +556,7 @@ void handleLine(String s) {
   else if (k == 'H') { notifyS("I," FW_VERSION "," + bleName + "\n"); }
   else if (k == 'A') { autoMode = s.length() > 2 && s[2] == '1'; }
   else if (k == 'X') scanSensors();
+  else if (k == 'Z') { int b = s.length() > 2 ? s.substring(2).toInt() : 1; if (buzzPin >= 0) { buzzLeft = constrain(b, 1, 5) * 2; buzzAt = 0; } }   // Z,n = honk n times
   else if (k == 'G') handleProgramLine(s);
 }
 void feed(String& buf, char c) {
@@ -597,6 +608,12 @@ void loop() {
   driveOutput();
   endKicks();
   sendDistances();
+
+  // horn buzzer: n beeps, 220 ms on / 160 ms off, without stopping the loop
+  if (buzzPin >= 0 && buzzLeft > 0 && millis() >= buzzAt) {
+    bool on = buzzLeft % 2 == 0; digitalWrite(buzzPin, on ? HIGH : LOW);
+    buzzAt = millis() + (on ? 220 : 160); buzzLeft--;
+  }
 
   if (restartSoon && millis() > restartAt) { wheels(0, 0); delay(50); ESP.restart(); }
 
