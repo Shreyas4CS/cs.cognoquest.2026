@@ -309,3 +309,9 @@ nav a.ugpdf{color:var(--brand-d);font-weight:700}
 .pri .i{width:20px;height:20px}
 .prhead b{display:block;font-size:1.05rem}.prhead small{color:var(--muted)}
 .prlist{margin:.8rem 0 .9rem;padding-left:1.1rem;color:var(--ink);font-size:.9rem;line-height:1.6}
+
+/* hero: smaller headline with the product name */
+.hero h1{font-size:clamp(2.1rem,4.2vw,3.6rem);line-height:1.08}
+.hero h1 .cqs{white-space:nowrap;background:linear-gradient(90deg,var(--ink),#5B4B8A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lede{font-size:1.02rem}
+@media (max-width:700px){ .hero h1{font-size:2rem} .hero .lede{font-size:.95rem} }
