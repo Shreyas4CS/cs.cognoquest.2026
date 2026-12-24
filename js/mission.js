@@ -287,16 +287,16 @@ function hornSound(n = 1, vol = LS.get('hornVol', 80)){
   } catch {}
   hornLit('[data-v="horn"],[data-ct="horn"]', n);
 }
-/* honk on the robot phone when it is the camera, otherwise on the laptop */
+/* honk = the buzzer on the vehicle (its pin is set in Commands). The phone and laptop speakers are not used */
 function horn(n = 1){
   if (BLE.connected && BLE.canBuzz && Prog.d.buzz && Prog.synced()){ BLE.send(`Z,${n}`); hornLit('[data-v="horn"],[data-ct="horn"]', n); return; }   // the buzzer on the vehicle (Commands page)
-  if (Link.conn?.open){ Link.send({t:'horn', n, v:S.hornVol}); hornLit('[data-v="horn"]', n); }
-  else hornSound(n, S.hornVol);
+  const now = performance.now(); if (now - (horn.warnAt || 0) < 8000) return; horn.warnAt = now;
+  toast(!BLE.connected ? 'Horn: connect the vehicle first' : !Prog.d.buzz ? 'Horn: add the buzzer pin in Commands, then send your commands' : !BLE.canBuzz ? 'Horn: upload vehicle code aiv-2.2 once for the buzzer' : 'Horn: send your commands in Commands first', 'warn');
 }
 { const hv = $('#hornVol'), ho = $('#hornVolOut'), show = () => { hv.value = S.hornVol; ho.textContent = S.hornVol + '%'; };
   show();
   hv.addEventListener('input', () => { S.hornVol = +hv.value; saveS(); show(); Link.send({t:'hornVol', v:S.hornVol}); });
-  hv.addEventListener('change', () => horn(1)); }   // let go of the slider: a test honk at the new volume
+}
 function beep(freq, dur){ try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = freq; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + dur); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + dur); } catch {} }
 function confetti(n=170, spread=200){
   const cv = $('#confetti'); cv.hidden = false; const x = cv.getContext('2d'), W = cv.width = innerWidth, H = cv.height = innerHeight;

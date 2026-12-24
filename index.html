@@ -282,7 +282,7 @@
     <div class="cam-tools">
       <button class="ibtn" data-ct="switch" title="Switch camera"><svg class="i"><use href="#i-switch"/></svg></button>
       <button class="ibtn" data-ct="torch" title="Torch"><svg class="i"><use href="#i-torch"/></svg></button>
-      <button class="ibtn" data-ct="horn" title="Horn"><svg class="i"><use href="#i-horn"/></svg></button>
+      <button class="ibtn" data-ct="horn" title="Horn" hidden><svg class="i"><use href="#i-horn"/></svg></button>
       <button class="ibtn" data-ct="wide" title="Ultrawide lens (0.5x)" hidden><b class="mono" style="font-size:.72rem">0.5x</b></button>
       <button class="ibtn" data-ct="zoom" title="Zoom 1x / 2x / 3x"><b class="mono" style="font-size:.78rem" id="camZ">1x</b></button>
       <button class="ibtn" data-ct="focus" title="Focus: auto / lock"><svg class="i"><use href="#i-focus"/></svg></button>
@@ -392,8 +392,8 @@
         <button class="ibtn" data-v="torch" title="Phone torch"><svg class="i"><use href="#i-torch"/></svg></button>
         <button class="ibtn zoomb" data-v="wide" title="Ultrawide lens on the vehicle phone (0.5x)"><b class="mono">0.5x</b></button>
         <button class="ibtn zoomb" data-v="zoom" title="Zoom 1x / 2x / 3x"><b class="mono" id="zoomTxt">1x</b></button>
-        <label class="resz" title="Laptop camera resolution. Higher is sharper but can be slower"><select id="lapRes" class="mono" aria-label="Laptop camera resolution"><option value="480">480p</option><option value="720">720p</option><option value="1080">1080p</option></select></label>
-        <button class="ibtn" data-v="horn" title="Horn · beeps the buzzer on the vehicle (set it in Commands), or plays on the phone / laptop"><svg class="i"><use href="#i-horn"/></svg></button>
+        <label class="resz" title="Laptop camera resolution. Higher is sharper but can be slower"><select id="lapRes" class="mono" aria-label="Camera resolution"><option value="auto">Auto</option><option value="480">480p</option><option value="720">720p</option><option value="1080">1080p</option></select></label>
+        <button class="ibtn" data-v="horn" title="Horn · beeps the buzzer on the vehicle (set its pin in Commands)"><svg class="i"><use href="#i-horn"/></svg></button>
         <button class="ibtn" data-v="focus" title="Auto focus · click to lock. Click the video to focus on a spot"><svg class="i"><use href="#i-focus"/></svg></button>
         <span class="sep"></span>
         <span class="zone scanl" title="The AI always looks at the left, centre and right of the picture">Look at<span class="lockv"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Left + centre + right</span></span>

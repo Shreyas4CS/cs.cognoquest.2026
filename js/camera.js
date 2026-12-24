@@ -140,7 +140,8 @@ function renderSource(){
   if (paused) $('#camChipDot').dataset.s = 'busy';
   $('[data-v="torch"]').disabled = k !== 'phone'; $('[data-v="torch"]').classList.toggle('on', !!Link.info?.torch);
   $('[data-v="switch"]').disabled = !on;
-  const rs = $('#lapRes'); if (rs){ rs.closest('.resz').hidden = k !== 'laptop'; rs.value = String(S.lapRes || 480); }
+  const rs = $('#lapRes'); if (rs){ rs.closest('.resz').hidden = k === 'none'; const au = rs.querySelector('[value=auto]'); au.hidden = au.disabled = k !== 'phone';
+    rs.value = k === 'phone' ? String(Link.info?.qSel || 'auto') : String(S.lapRes || 480); rs.title = k === 'phone' ? `Vehicle camera resolution (now ${Link.info?.q || '?'}p). Auto = 720p on the same Wi-Fi, else 480p` : 'Laptop camera resolution. Higher is sharper but can be slower'; }
   const pw = $('[data-v="power"]'); pw.classList.toggle('off', !on); pw.title = on ? 'Turn camera off' : 'Turn camera on';
   for (const v of ['rot', 'mirror', 'flip']) $(`[data-v="${v}"]`).classList.toggle('on', !!S[v]);
   const dz = on ? Source.dz() : 1;
@@ -465,7 +466,7 @@ const Cam = {
     else if (d.t === 'model') this.setModel(d);
     else if (d.t === 'zoom') this.setZoom(d.v);
     else if (d.t === 'wide') this.setWide(d.v);
-    else if (d.t === 'horn'){ if (d.v != null) LS.set('hornVol', d.v); hornSound(d.n || 1); }
+    else if (d.t === 'q'){ if (['auto', '480', '720', '1080'].includes(d.v)){ this.qSel = d.v; LS.set('camQSel', d.v); this.open().then(() => { this.okStatus(); this.sendInfo(); }); } }
     else if (d.t === 'hornVol') LS.set('hornVol', d.v);
     else if (d.t === 'focus') this.setFocus(d.mode, d.pt);
   },
@@ -496,7 +497,7 @@ const Cam = {
     }
     this.detT = 0;
   },
-  sendInfo(){ if (this.conn?.open) this.conn.send({t:'info', facing:this.facing, torch:this.torch, q:this.q, paused:!!this.paused, net:this.net, zoom:this.zoom, zoomF:this.zoomF, focus:this.focus, wide:!!this.wide, wideOk:this.facing === 'environment' && !!this.wideHow}); },
+  sendInfo(){ if (this.conn?.open) this.conn.send({t:'info', facing:this.facing, torch:this.torch, q:this.q, qSel:this.qSel, paused:!!this.paused, net:this.net, zoom:this.zoom, zoomF:this.zoomF, focus:this.focus, wide:!!this.wide, wideOk:this.facing === 'environment' && !!this.wideHow}); },
   /* the laptop switched the camera off: release the camera, keep the Wi-Fi link */
   pause(){
     if (this.paused) return;
@@ -526,7 +527,7 @@ const Cam = {
     else if (a === 'quality'){ const o = ['auto', '480', '720', '1080']; this.qSel = o[(o.indexOf(this.qSel) + 1) % o.length]; LS.set('camQSel', this.qSel); await this.open(); this.okStatus(); toast(this.qSel === 'auto' ? `Quality auto (${this.q}p${this.net === 'lan' ? ', same Wi-Fi' : ''})` : `Stream quality ${this.q}p`); }
     else if (a === 'zoom'){ await this.setZoom(this.zoom % 3 + 1); toast(`Zoom ${this.zoom}x`); }
     else if (a === 'wide') await this.setWide(!this.wide);
-    else if (a === 'horn') hornSound(1);
+    else if (a === 'horn') {}   // the horn is the buzzer on the vehicle now
     else if (a === 'focus'){ await this.setFocus(this.focus === 'auto' ? 'lock' : 'auto'); toast(this.focus === 'lock' ? 'Focus locked' : 'Auto focus'); }
     else if (a === 'full'){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
   },
@@ -561,4 +562,6 @@ $('#vCam').addEventListener('click', camPoke);
 $('#camStat').onclick = () => camStatOpen(!$('#camStat').classList.contains('open'));
 document.addEventListener('visibilitychange', () => { if (!Cam.joined) return; document.hidden ? Cam.sleep() : Cam.asleep ? Cam.wakeUp() : Cam.keepAwake(); });
 window.addEventListener('pagehide', () => Cam.sleep());
-document.addEventListener('change', e => { if (e.target.id === 'lapRes') Source.setRes(e.target.value); });
+document.addEventListener('change', e => { if (e.target.id !== 'lapRes') return; const v = e.target.value;
+  if (Source.kind === 'phone'){ Link.send({t:'q', v}); toast(v === 'auto' ? 'Vehicle camera: auto resolution' : `Vehicle camera: ${v}p`, 'ok'); }
+  else if (v !== 'auto') Source.setRes(v); });

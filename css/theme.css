@@ -321,5 +321,5 @@ nav a.ugpdf{color:var(--brand-d);font-weight:700}
 .resz[hidden]{display:none!important}
 .resz select{appearance:none;height:34px;padding:0 1.5rem 0 .6rem;border:1px solid var(--line);border-radius:10px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23C94A06' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right .5rem center;font-size:.78rem;font-weight:700;color:var(--ink);cursor:pointer}
 .resz select:hover{border-color:var(--brand)}
-#hornVolZ.nobuzz{display:none!important}
+#hornVolZ{display:none!important}   /* the buzzer has no volume */
 .cbuzz{display:flex;gap:.5rem;align-items:center}.cbuzz select{flex:1;min-width:0}
