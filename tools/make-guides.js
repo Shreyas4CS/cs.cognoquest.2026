@@ -7,7 +7,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const CS = require('../js/cognoscript');
 
-const OUT = path.join(__dirname, '..', 'docs');
+const OUT = path.join(__dirname, '..', 'docs', 'manuals');
 const OBJ = ['Red signal', 'Green signal', 'Stop sign', 'School zone', 'School zone end', 'Speed limit 20', 'Turn left', 'Turn right', 'Hospital', 'Parking'];
 /* ---------- check every example ---------- */
 const problems = [];

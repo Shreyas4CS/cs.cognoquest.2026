@@ -1,0 +1,67 @@
+/* Tutorials page: videos + PDF manuals (js/tutorials.js) */
+#vTut{min-height:100vh;background:radial-gradient(90% 50% at 85% 0,#FFE9D2 0,rgba(255,233,210,0) 60%),var(--bg)}
+.tnav nav a.on{color:var(--brand-d);font-weight:800}
+.tut{padding-bottom:5rem}
+.thero{padding:2.6rem 0 1.4rem}
+.thero h1{font-family:'Bricolage Grotesque',sans-serif;font-size:clamp(2rem,4.4vw,3.4rem);line-height:1.05;margin:.6rem 0 .5rem;letter-spacing:-.02em}
+.thero>p{color:var(--muted);font-size:1.08rem;max-width:620px;margin:0}
+.tbar{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;margin-top:1.6rem}
+.tsearch{flex:1 1 280px;display:flex;align-items:center;gap:.55rem;background:#fff;border:1px solid #F6DEC3;border-radius:14px;padding:0 .9rem;box-shadow:0 8px 20px -16px rgba(201,74,6,.5)}
+.tsearch .i{width:18px;height:18px;color:var(--brand-d);flex:none}
+.tsearch input{border:0;outline:0;background:none;font:inherit;padding:.8rem 0;width:100%}
+.ttabs{display:flex;gap:.25rem;background:#fff;border:1px solid #F6DEC3;border-radius:14px;padding:.25rem}
+.ttabs button{all:unset;cursor:pointer;display:flex;align-items:center;gap:.35rem;padding:.55rem .95rem;border-radius:10px;font-weight:700;font-size:.9rem;color:var(--muted)}
+.ttabs button .i{width:15px;height:15px}
+.ttabs button.on{background:var(--ink);color:#fff}
+.tcats{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1rem}
+.tcats button{all:unset;cursor:pointer;display:flex;align-items:center;gap:.4rem;padding:.42rem .85rem;border-radius:99px;background:#fff;border:1px solid #F6DEC3;font-weight:700;font-size:.84rem;transition:all .2s var(--ease)}
+.tcats button .i{width:14px;height:14px;color:var(--c,var(--brand-d))}
+.tcats button:hover{border-color:var(--c,var(--brand))}
+.tcats button.on{background:var(--c,var(--ink));border-color:var(--c,var(--ink));color:#fff}
+.tcats button.on .i{color:#fff}
+.tsec{margin-top:2.2rem}
+.tsec h2{display:flex;align-items:center;gap:.6rem;font-family:'Bricolage Grotesque',sans-serif;font-size:1.45rem;margin:0 0 1rem}
+.tsec h2 small{font:700 .78rem 'Plus Jakarta Sans',sans-serif;background:#fff;border:1px solid #F6DEC3;border-radius:99px;padding:.15rem .6rem;color:var(--muted)}
+.tsi{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--c);color:#fff;box-shadow:0 8px 18px -10px var(--c)}
+.tsi .i{width:19px;height:19px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1.1rem}
+.tcard{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;background:#fff;border:1px solid #F6DEC3;border-radius:20px;overflow:hidden;box-shadow:0 12px 26px -22px rgba(201,74,6,.6);transition:transform .25s var(--ease),box-shadow .25s,border-color .25s}
+.tcard:hover{transform:translateY(-4px);border-color:var(--c);box-shadow:0 20px 34px -22px var(--c)}
+.tthumb{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,var(--c),#1D1C26);overflow:hidden}
+.tthumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s var(--ease)}
+.tcard:hover .tthumb img{transform:scale(1.05)}
+.tph{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.22)}
+.tph .i{width:90px;height:90px}
+.tplay{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.95);color:var(--brand-d);display:grid;place-items:center;box-shadow:0 10px 24px rgba(0,0,0,.3);transition:transform .25s var(--ease)}
+.tplay .i{width:24px;height:24px;margin-left:3px}
+.tcard:hover .tplay{transform:scale(1.12)}
+.ttime{position:absolute;right:.6rem;bottom:.6rem;background:rgba(29,28,38,.85);color:#fff;font:700 .74rem 'JetBrains Mono',monospace;padding:.2rem .45rem;border-radius:6px}
+.tinfo{display:flex;flex-direction:column;gap:.3rem;padding:.95rem 1.1rem 1.1rem;flex:1}
+.tinfo small{display:flex;align-items:center;gap:.3rem;font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--c)}
+.tinfo small .i{width:12px;height:12px}
+.tinfo b{font-family:'Bricolage Grotesque',sans-serif;font-size:1.12rem;line-height:1.25}
+.tinfo>span{color:var(--muted);font-size:.88rem;line-height:1.45}
+.tpdf{cursor:default;flex-direction:row}
+.tdoc{flex:none;width:96px;background:linear-gradient(160deg,var(--c),#1D1C26);display:grid;place-items:center;padding:1rem .6rem}
+.tdocp{width:58px;aspect-ratio:3/4;background:#fff;border-radius:6px 14px 6px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(0,0,0,.25)}
+.tdocp b{font:800 .95rem 'Bricolage Grotesque',sans-serif;color:var(--c)}
+.tdocp small{font-size:.58rem;color:var(--muted);font-weight:700}
+.tacts{display:flex;gap:.45rem;margin-top:auto;padding-top:.6rem;flex-wrap:wrap}
+.tsoon{display:flex;align-items:center;gap:1.1rem;margin-top:1.6rem;padding:1.2rem 1.4rem;border-radius:20px;background:var(--ink);color:#fff}
+.tsoon .tplay{position:static;margin:0;flex:none;width:52px;height:52px;background:var(--grad);color:#fff}
+.tsoon b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-size:1.15rem}
+.tsoon span{color:#CFC9C2;font-size:.92rem}
+.tlock{display:flex;flex-direction:column;align-items:center;gap:.4rem;text-align:center;padding:4rem 1rem;color:var(--muted)}
+.tlock .i{width:40px;height:40px;color:var(--brand-d)}
+.tlock b{font-family:'Bricolage Grotesque',sans-serif;font-size:1.3rem;color:var(--ink)}
+.tplayer{position:fixed;inset:0;z-index:300;background:rgba(15,14,20,.82);backdrop-filter:blur(6px);display:grid;place-items:center;padding:1.2rem;animation:thIn .25s var(--ease)}
+.tplayer[hidden]{display:none}
+.tpbox{position:relative;width:min(1100px,100%);background:#111;border-radius:20px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.tpv{aspect-ratio:16/9;background:#000}
+.tpv iframe,.tpv video{width:100%;height:100%;border:0;display:block}
+.tpt{padding:.9rem 1.2rem 1.1rem;color:#fff;display:flex;flex-direction:column;gap:.2rem}
+.tpt b{font-family:'Bricolage Grotesque',sans-serif;font-size:1.15rem}
+.tpt span{color:#BDB6AF;font-size:.9rem}
+.tpx{all:unset;cursor:pointer;position:absolute;right:.7rem;top:.7rem;z-index:2;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center}
+.tpx .i{width:18px;height:18px}
+@media (max-width:600px){.tpdf{flex-direction:column}.tdoc{width:auto;padding:1rem}.ttabs{width:100%}.ttabs button{flex:1;justify-content:center}}

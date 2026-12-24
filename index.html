@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="css/gesture.css">
 <link rel="stylesheet" href="css/arena.css">
 <link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/tutorials.css">
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"></div>
@@ -106,7 +107,7 @@
 <div id="vHome">
   <header class="lnav" id="lnav"><div>
     <a href="https://www.cognospace.in" target="_blank" rel="noopener"><img data-logo alt="CognoSpace"></a>
-    <nav><a href="#about">About</a><a href="#how">How it works</a><a href="#mission">The mission</a><a href="#kit">Kit</a><a href="#faq">FAQ</a><a class="ugpdf" href="docs/CognoQuest-User-Guide.pdf" target="_blank" rel="noopener" title="How to use the website (PDF)">User guide (PDF)</a></nav>
+    <nav><a href="#about">About</a><a href="#how">How it works</a><a href="#mission">The mission</a><a href="#kit">Kit</a><a href="#faq">FAQ</a><a class="ugpdf" href="#tutorials" data-tut title="Videos and manuals (sign in first)">Tutorials</a></nav>
     <div class="acts"><button class="btn btn--sm btn--ghost" id="hAdmin" aria-label="Admin mode" title="Organisers: missions, teams, live map"><svg class="i"><use href="#i-shield"/></svg>Admin<span class="hide-sm">&nbsp;mode</span></button><button class="btn btn--sm btn--dark" id="hLaunch" aria-label="User mode" title="Teams: build, train and drive your vehicle"><svg class="i"><use href="#i-robot"/></svg>User<span class="hide-sm">&nbsp;mode</span><svg class="i"><use href="#i-next"/></svg></button></div>
   </div></header>
 
@@ -263,7 +264,7 @@
         <a class="cfsite" href="https://www.cognospace.in" target="_blank" rel="noopener">www.cognospace.in<svg class="i"><use href="#i-next"/></svg></a>
       </div>
       <nav aria-label="Competition"><b>CognoQuest 3.0</b><a href="#about">About</a><a href="#mission">The mission</a></nav>
-      <nav aria-label="Get ready"><b>Get ready</b><a href="#how">How it works</a><a href="#kit">Kit</a><a href="#faq">FAQ</a><a href="docs/CognoQuest-User-Guide.pdf" target="_blank" rel="noopener">User guide (PDF)</a></nav>
+      <nav aria-label="Get ready"><b>Get ready</b><a href="#how">How it works</a><a href="#kit">Kit</a><a href="#faq">FAQ</a><a href="#tutorials" data-tut>Tutorials</a></nav>
       <nav aria-label="CognoSpace"><b>CognoSpace</b><a href="https://www.cognospace.in" target="_blank" rel="noopener">www.cognospace.in</a><a href="https://www.cognospace.in" target="_blank" rel="noopener">Visit our website</a></nav>
     </div>
     <div class="cfbig" aria-hidden="true">COGNOQUEST 3.0</div>
@@ -329,7 +330,7 @@
       <button class="hchip" id="camChip" title="Vehicle camera (phone)"><span class="dot" id="camChipDot"></span><svg class="i"><use href="#i-phone"/></svg><span id="camChipTxt">Vehicle camera</span></button>
       <button class="hchip" id="bleChip" title="Vehicle over Bluetooth"><span class="dot" id="bleChipDot"></span><svg class="i"><use href="#i-bt"/></svg><span id="bleChipTxt">Vehicle</span></button>
       <button class="uchip" id="userChip" hidden title="Your account"></button>
-      <a class="ibtn ugbtn" href="docs/CognoQuest-User-Guide.pdf" target="_blank" rel="noopener" title="How to use the website (PDF guide)" aria-label="User guide PDF"><svg class="i"><use href="#i-book"/></svg></a><button class="ibtn" id="userOut" hidden title="Sign out" aria-label="Sign out"><svg class="i"><use href="#i-logout"/></svg></button>
+      <a class="ibtn ugbtn" href="#tutorials" data-tut title="Tutorials: videos and manuals" aria-label="Tutorials"><svg class="i"><use href="#i-book"/></svg></a><button class="ibtn" id="userOut" hidden title="Sign out" aria-label="Sign out"><svg class="i"><use href="#i-logout"/></svg></button>
       <button class="ibtn" id="aAdmin" title="Admin (organisers)" aria-label="Admin"><svg class="i"><use href="#i-lock"/></svg></button>
       <button class="ibtn danger" id="eraseBtn" title="Erase all data on this device"><svg class="i"><use href="#i-trash"/></svg></button>
     </div>
@@ -432,7 +433,7 @@
 
     <!-- ===== 3 CONDITIONS ===== -->
     <aside class="side" id="pRules" hidden>
-      <div class="phead"><div><span class="k">Step 4</span><h1>Rule builder</h1><p>When the AI sees something, the vehicle does what you tell it. Build each condition like a sentence: <b>WHEN</b> it sees… <b>DO</b>…</p></div><div class="csmode" id="csMode" role="tablist"><button data-m="rules"><svg class="i"><use href="#i-rules"/></svg>Conditions</button><button data-m="code"><svg class="i"><use href="#i-code"/></svg>Text code</button><button data-m="mix"><svg class="i"><use href="#i-sparkle"/></svg>All together</button></div><a class="btn btn--sm kidsguide" href="docs/CognoScript-Kids-Guide.pdf" target="_blank" rel="noopener" title="Open the CognoScript guide for kids (PDF)"><svg class="i"><use href="#i-print"/></svg>Coding guide (PDF)</a><a class="btn btn--sm kidsguide" href="docs/CognoQuest-User-Guide.pdf" target="_blank" rel="noopener" title="How to use the website (PDF)"><svg class="i"><use href="#i-book"/></svg>User guide</a><span class="tag violet" id="rTag">0 conditions</span></div>
+      <div class="phead"><div><span class="k">Step 4</span><h1>Rule builder</h1><p>When the AI sees something, the vehicle does what you tell it. Build each condition like a sentence: <b>WHEN</b> it sees… <b>DO</b>…</p></div><div class="csmode" id="csMode" role="tablist"><button data-m="rules"><svg class="i"><use href="#i-rules"/></svg>Conditions</button><button data-m="code"><svg class="i"><use href="#i-code"/></svg>Text code</button><button data-m="mix"><svg class="i"><use href="#i-sparkle"/></svg>All together</button></div><a class="btn btn--sm kidsguide" href="docs/manuals/CognoScript-Kids-Guide.pdf" target="_blank" rel="noopener" title="Open the CognoScript guide for kids (PDF)"><svg class="i"><use href="#i-print"/></svg>Coding guide (PDF)</a><a class="btn btn--sm kidsguide" href="docs/manuals/CognoQuest-User-Guide.pdf" target="_blank" rel="noopener" title="How to use the website (PDF)"><svg class="i"><use href="#i-book"/></svg>User guide</a><span class="tag violet" id="rTag">0 conditions</span></div>
       <div class="pcol rmain">
       <div class="panel cedit" id="rEdit" hidden></div>
        <div class="panel csedit" id="csEdit">
@@ -530,6 +531,30 @@
 </div>
 
 <!-- ============================ ADMIN ============================ -->
+<!-- ============================ TUTORIALS (signed in only) ============================ -->
+<div id="vTut" hidden>
+  <header class="lnav tnav"><div>
+    <img data-logo alt="CognoSpace" id="tLogo" title="Home" style="cursor:pointer">
+    <nav><a href="#tutorials" data-tut class="on">Tutorials</a></nav>
+    <div class="acts"><button class="btn btn--sm btn--ghost" id="tHome"><svg class="i"><use href="#i-home"/></svg>Home</button><button class="btn btn--sm btn--dark" id="tApp">Open the app<svg class="i"><use href="#i-next"/></svg></button></div>
+  </div></header>
+  <main class="wrap tut">
+    <section class="thero">
+      <span class="eyebrow"><svg class="i"><use href="#i-sparkle"/></svg>CognoQuest Studio · Tutorials</span>
+      <h1>Learn it step by step</h1>
+      <p>Short videos and easy manuals for every part of CognoQuest 3.0. Pick a topic, press play.</p>
+      <div class="tbar">
+        <label class="tsearch"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="tSearch" type="search" placeholder="Search videos and manuals"></label>
+        <div class="ttabs" id="tTabs"><button data-t="all" class="on">All</button><button data-t="video"><svg class="i"><use href="#i-play"/></svg>Videos</button><button data-t="pdf"><svg class="i"><use href="#i-list"/></svg>Manuals</button></div>
+        <span class="tag" id="tCount"></span>
+      </div>
+      <div class="tcats" id="tCats"></div>
+    </section>
+    <div id="tBody"></div>
+  </main>
+  <div class="tplayer" id="tPlayer" hidden><div class="tpbox"><button class="tpx" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button><div class="tpv"></div><div class="tpt"></div></div></div>
+</div>
+
 <div id="vAdmin" hidden>
   <div class="admlogin" id="admLogin"><div class="card" id="admCard">
     <img data-logo alt="CognoSpace">
@@ -654,6 +679,8 @@
 <script defer src="js/arena.js"></script>
 <script defer src="js/gesture.js"></script>
 <script defer src="js/sizer.js"></script>
+<script defer src="js/tutorials-config.js"></script>
+<script defer src="js/tutorials.js"></script>
 <script defer src="js/app.js"></script>
 </body>
 </html>
