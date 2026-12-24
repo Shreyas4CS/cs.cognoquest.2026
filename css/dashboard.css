@@ -74,3 +74,20 @@
   .stage:has(#cluster:not([hidden])) .detbadge{left:.5rem;right:.5rem;top:auto;bottom:calc(clamp(72px,20vw,100px) + .9rem)}
 }
 #drivePanel .kb .key.multi{font-size:.82rem;letter-spacing:.04em}
+
+/* ---------- digital speed / motor readouts (small, see-through, keep the camera visible) ---------- */
+.cluster{--gw:auto;grid-template-columns:auto minmax(0,1fr) auto;padding:.5rem .55rem .5rem}
+.cluster .gwrap{aspect-ratio:auto;border-radius:12px;box-shadow:none}
+.dg{min-width:104px;padding:.32rem .55rem .4rem;border-radius:12px;background:rgba(8,11,28,.58);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px);color:#fff;line-height:1}
+.dgt{display:flex;justify-content:space-between;align-items:baseline;gap:.4rem}
+.dgt span{font:800 .62rem/1 var(--f-d,inherit);letter-spacing:.12em;color:#FFB156}
+.dgt small{font-size:.58rem;font-weight:700;color:rgba(231,236,255,.55)}
+.dgv{display:block;margin:.15rem 0 .25rem;font:700 1.55rem/1 "JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 10px rgba(255,177,86,.45)}
+.dgb{position:relative;display:grid;grid-template-columns:repeat(12,1fr);gap:2px;height:5px}
+.dgb i{border-radius:2px;background:rgba(255,255,255,.14);transition:background .15s}
+.dgb i.on{background:linear-gradient(90deg,#1E9BFF,#7C5CFF)}
+.dgb i.hot.on{background:#FF4F6A}
+.dgb i.hot{background:rgba(255,79,106,.25)}
+.dgb em{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#FFB156;border-radius:1px;transition:left .2s}
+.cluster.hot .dgv{color:#FF8A9B}
+@media (max-width:700px){ .dg{min-width:84px;padding:.25rem .4rem .3rem} .dgv{font-size:1.2rem} }

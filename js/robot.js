@@ -143,37 +143,17 @@ const GAUGES = {
 };
 const G_A0 = -125, G_A1 = 125;
 const gAng = (g, v) => G_A0 + (G_A1 - G_A0)*clamp(v, 0, g.max)/g.max;
+/* digital readout: small tile with a big number and a segment bar, so the camera stays visible */
 function gaugeSvg(id){
-  const g = GAUGES[id], cx = 100, cy = 100, R = 84;
-  const pt = (a, r) => { const t = (a - 90)*Math.PI/180; return [+(cx + r*Math.cos(t)).toFixed(2), +(cy + r*Math.sin(t)).toFixed(2)]; };
-  const arc = (a, b, r) => { const [x0, y0] = pt(a, r), [x1, y1] = pt(b, r); return `M${x0} ${y0}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${x1} ${y1}`; };
-  let ticks = '', nums = '';
-  for (let v = 0; v <= g.max + 1e-9; v += g.minor){
-    const a = gAng(g, v), major = Math.abs(v/g.major - Math.round(v/g.major)) < 1e-6, hot = g.red != null && v >= g.red - 1e-9;
-    const [x0, y0] = pt(a, R), [x1, y1] = pt(a, R - (major ? 11 : 6));
-    ticks += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" class="${major ? 'tk M' : 'tk'}${hot ? ' hot' : ''}"/>`;
-    if (major && Math.abs(v/g.every - Math.round(v/g.every)) < 1e-6){ const [tx, ty] = pt(a, R - 24); nums += `<text x="${tx}" y="${ty + 4}" class="tn${hot ? ' hot' : ''}">${Math.round(v)}</text>`; }
-  }
-  return `<svg viewBox="0 0 200 200" class="gsvg" aria-label="${g.label}">
-    <defs><linearGradient id="${id}Gr" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1E9BFF"/><stop offset=".55" stop-color="#7C5CFF"/><stop offset="1" stop-color="#FF4F87"/></linearGradient>
-      <radialGradient id="${id}Bg" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#1B2550"/><stop offset="1" stop-color="#0B1024"/></radialGradient>
-      <linearGradient id="${id}Nd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB25E"/><stop offset="1" stop-color="#F5821F"/></linearGradient></defs>
-    <circle cx="100" cy="100" r="97" fill="url(#${id}Bg)" class="gface"/>
-    <path d="${arc(G_A0, G_A1, R + 7)}" class="gtrack"/>
-    <path id="${id}Arc" d="${arc(G_A0, G_A1, R + 7)}" class="gval" stroke="url(#${id}Gr)" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
-    ${g.red != null ? `<path d="${arc(gAng(g, g.red), G_A1, R - 3)}" class="gred"/>` : ''}
-    ${ticks}${nums}
-    ${id === 'gSpd' ? `<g id="gSpdLim" class="glim"><path d="M100 ${100 - R - 12} l-5 -8 h10z"/></g>` : ''}
-    <g id="${id}N" class="gneedle" style="transform:rotate(${G_A0}deg)"><path d="M100 ${100 - R + 6} L104 100 L100 112 L96 100Z" fill="url(#${id}Nd)"/></g>
-    <circle cx="100" cy="100" r="9" class="gcap"/><circle cx="100" cy="100" r="3.5" fill="#F5821F"/>
-    <text x="100" y="152" class="gnum" id="${id}V">0</text>
-    <text x="100" y="168" class="glab">${g.label} · ${g.unit}</text>
-  </svg>`;
+  const g = GAUGES[id], n = 12;
+  const seg = Array.from({length:n}, (_, i) => `<i class="${g.red != null && (i + 1)/n*g.max > g.red ? 'hot' : ''}"></i>`).join('');
+  return `<div class="dg" aria-label="${g.label}"><div class="dgt"><span>${g.label}</span><small>${id === 'gSpd' ? '%' : '×1000 rpm'}</small></div>
+    <b class="dgv" id="${id}V">0</b><div class="dgb" id="${id}B">${seg}${id === 'gSpd' ? '<em id="gSpdLim"></em>' : ''}</div></div>`;
 }
 function setGauge(id, v, txt){
-  const g = GAUGES[id], n = $('#' + id + 'N'); if (!n) return;
-  n.style.transform = `rotate(${gAng(g, v)}deg)`;
-  $('#' + id + 'Arc').style.strokeDashoffset = 100 - 100*clamp(v, 0, g.max)/g.max;
+  const g = GAUGES[id], b = $('#' + id + 'B'); if (!b) return;
+  const on = Math.round(clamp(v, 0, g.max)/g.max*12);
+  [...b.children].forEach((x, i) => x.tagName === 'I' && x.classList.toggle('on', i < on));
   $('#' + id + 'V').textContent = txt;
 }
 function renderCluster(l, r, mag){
@@ -182,7 +162,7 @@ function renderCluster(l, r, mag){
   const fwd = (l + r)/2, spd = Math.round(Math.abs(fwd)), L = Rules.lock(), cap = Rules.cap();
   const rpm = mag ? .8 + mag/100*6.4 : BLE.connected ? .8 : 0;        // idles at 800 rpm when the vehicle is on
   setGauge('gSpd', spd, spd); setGauge('gRpm', rpm, rpm.toFixed(1));
-  const lim = Math.min(S.speed, cap); $('#gSpdLim').style.transform = `rotate(${gAng(GAUGES.gSpd, lim)}deg)`;
+  const lim = Math.min(S.speed, cap); const lm = $('#gSpdLim'); if (lm) lm.style.left = clamp(lim, 0, 100) + '%';
   const gear = L?.kind === 'auto' ? 'A' : !mag ? 'N' : fwd > 4 ? 'D' : fwd < -4 ? 'R' : 'S';
   const ge = $('#cGear'); ge.textContent = gear; ge.dataset.g = gear;
   $('#cMode').innerHTML = L?.kind === 'auto' ? (L.park ? 'PARKING' : 'AUTO DRIVE') : `SET ${S.speed}%${Drive.shift ? ' · SLOW' : ''}${cap < 100 ? ` · <b>LIMIT ${cap}%</b>` : ''}`;
