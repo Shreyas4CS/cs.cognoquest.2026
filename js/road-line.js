@@ -210,6 +210,7 @@ document.addEventListener('input', e => {
 document.addEventListener('DOMContentLoaded', () => {
   $('#stage')?.addEventListener('click', e => { if (!Line.picking) return; e.stopPropagation(); e.preventDefault(); Line.pickAt(e); }, true);
   renderLine(true);
+  setTimeout(() => { const d = $('#linePanel'); if (d && Line.used()) d.open = true; }, 300);   // open when a condition / code uses the line
 });
 setInterval(() => { if (Line.want()) renderLine(); }, 500);
 if (typeof module !== 'undefined') module.exports = {findLine, rgbHsv, lineMatcher};

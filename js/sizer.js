@@ -36,6 +36,7 @@ const Sizer = {
     const k = this.key(p); if (k){ if (h) LS.set(k, h); else LS.del(k); }
   },
   add(p){
+    if (p.tagName === 'DETAILS'){ ['height', 'maxHeight', 'flex', 'overflow'].forEach(k => p.style[k] = ''); p.classList.remove('sized'); p.querySelector(':scope > .psz')?.remove(); return; }   // a folding card sizes itself (open / closed)
     if (p.querySelector(':scope > .psz') || p.closest('.modal')){
       if (p.classList.contains('sized') && !p.querySelector('[data-sz-in]') && this.inner(p)) this.set(p, parseFloat(p.style.height));   // its list appeared later
       return;

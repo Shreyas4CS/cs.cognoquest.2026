@@ -53,7 +53,7 @@ const Tut = {
   play(i){
     const x = (window.CQ_VIDEOS || [])[i]; if (!x) return;
     const md = this.media(x.link), box = $('#tPlayer');
-    box.querySelector('.tpv').innerHTML = md.kind === 'file' ? `<video src="${esc(md.src)}" controls autoplay playsinline></video>` : `<iframe src="${esc(md.src)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+    box.querySelector('.tpv').innerHTML = md.kind === 'file' ? `<video src="${esc(md.src)}"${x.thumb ? ` poster="${esc(x.thumb)}"` : ''} controls autoplay playsinline controlslist="nodownload" disablepictureinpicture oncontextmenu="return false">${x.subs ? `<track kind="subtitles" src="${esc(x.subs)}" srclang="en" label="English" default>` : ''}</video>` : `<iframe src="${esc(md.src)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
     box.querySelector('.tpt').innerHTML = `<b>${esc(x.title || '')}</b>${x.about ? `<span>${esc(x.about)}</span>` : ''}`;
     box.hidden = false;
   },
