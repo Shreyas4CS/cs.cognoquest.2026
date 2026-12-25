@@ -62,7 +62,7 @@ const Tut = {
     if (typeof Gate !== 'undefined' && Gate.need()){ toast('Sign in to read the manuals', 'warn'); return; }
     const box = $('#tPlayer'), v = box.querySelector('.tpv'), tok = this.pdfTok = (this.pdfTok || 0) + 1;
     box.classList.add('pdfv'); box.hidden = false;
-    box.querySelector('.tpt').innerHTML = `<b>${esc(title || 'Manual')}</b><span>${icon('i-lock')} View only</span>`;
+    box.querySelector('.tpt').innerHTML = `<b>${esc(title || 'Manual')}</b><span>${icon('i-lock')} View only</span><button class="tpfs" title="Full screen (F)" aria-label="Full screen">${icon('i-full')}<em>Full screen</em></button>`;
     v.innerHTML = '<div class="tpdf"><div class="tpload">Opening…</div></div>';
     const wrap = v.firstChild;
     try {
@@ -71,18 +71,25 @@ const Tut = {
       const doc = await pdfjsLib.getDocument({url:file}).promise;
       if (tok !== this.pdfTok){ doc.destroy(); return; }
       this.pdf = doc; wrap.innerHTML = '';
-      const W = Math.min(wrap.clientWidth - 24, 900), dpr = Math.min(2, devicePixelRatio || 1);
+      const dpr = Math.min(2, devicePixelRatio || 1); let W = 0;
       const io = new IntersectionObserver(es => es.forEach(async e => {
         if (!e.isIntersecting || e.target.dataset.done) return; e.target.dataset.done = 1; io.unobserve(e.target);
         const pg = await doc.getPage(+e.target.dataset.p), vp1 = pg.getViewport({scale:1}), vp = pg.getViewport({scale:W/vp1.width*dpr});
-        const c = e.target; c.width = vp.width; c.height = vp.height; await pg.render({canvasContext:c.getContext('2d'), viewport:vp}).promise;
+        if (tok !== this.pdfTok) return; const c = e.target; c.width = vp.width; c.height = vp.height; await pg.render({canvasContext:c.getContext('2d'), viewport:vp}).promise;
       }), {root:wrap, rootMargin:'600px 0px'});
       const p1 = (await doc.getPage(1)).getViewport({scale:1});
-      for (let i = 1; i <= doc.numPages; i++){ const c = document.createElement('canvas'); c.className = 'tpage'; c.dataset.p = i; c.style.width = W + 'px'; c.style.aspectRatio = `${p1.width} / ${p1.height}`; wrap.appendChild(c); io.observe(c); }
+      for (let i = 1; i <= doc.numPages; i++){ const c = document.createElement('canvas'); c.className = 'tpage'; c.dataset.p = i; c.style.aspectRatio = `${p1.width} / ${p1.height}`; wrap.appendChild(c); }
+      /* page width: fits the reader (wider in full screen); pages are drawn again at the new size */
+      this.layout = () => { const nW = Math.round(Math.min(wrap.clientWidth - 24, document.fullscreenElement ? 1400 : 900)); if (nW === W) return;
+        const at = wrap.scrollTop/(wrap.scrollHeight || 1); W = nW;
+        wrap.querySelectorAll('.tpage').forEach(c => { c.style.width = W + 'px'; delete c.dataset.done; io.unobserve(c); io.observe(c); });
+        wrap.scrollTop = at*wrap.scrollHeight; };
+      this.layout();
       box.querySelector('.tpt span').innerHTML = `${icon('i-lock')} View only · ${doc.numPages} pages`;
     } catch (e) { console.warn(e); wrap.innerHTML = '<div class="tpload">Could not open this manual. Check the internet and try again.</div>'; }
   },
-  close(){ const box = $('#tPlayer'); box.hidden = true; box.classList.remove('pdfv'); box.querySelector('.tpv').innerHTML = ''; this.pdfTok = (this.pdfTok || 0) + 1; try { this.pdf?.destroy(); } catch {} this.pdf = null; },
+  full(){ const b = $('#tPlayer .tpbox'); if (document.fullscreenElement) document.exitFullscreen?.(); else b.requestFullscreen?.().catch(() => toast('Full screen is not allowed here', 'warn')); },
+  close(){ if (document.fullscreenElement) document.exitFullscreen?.(); const box = $('#tPlayer'); box.hidden = true; box.classList.remove('pdfv'); box.querySelector('.tpv').innerHTML = ''; this.pdfTok = (this.pdfTok || 0) + 1; try { this.pdf?.destroy(); } catch {} this.pdf = null; },
   init(){
     $('#tTabs').onclick = e => { const b = e.target.closest('button'); if (b){ this.tab = b.dataset.t; this.render(); } };
     $('#tCats').onclick = e => { const b = e.target.closest('button'); if (b){ this.cat = b.dataset.cat; this.render(); } };
@@ -90,6 +97,9 @@ const Tut = {
     $('#tBody').onclick = e => { const b = e.target.closest('[data-play]'); if (b) this.play(+b.dataset.play); };
     document.body.appendChild($('#tPlayer'));                               // the viewer works on every page (the Rule builder has manual buttons too)
     document.addEventListener('click', e => { const p = e.target.closest('[data-pdf]'); if (p){ e.preventDefault(); this.view(p.dataset.pdf, p.dataset.pdft); } });
+    $('#tPlayer').addEventListener('click', e => { if (e.target.closest('.tpfs')) this.full(); });
+    document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement, b = $('#tPlayer .tpfs'); if (b){ b.classList.toggle('on', on); b.querySelector('em').textContent = on ? 'Exit full screen' : 'Full screen'; } setTimeout(() => this.layout?.(), 120); });
+    document.addEventListener('keydown', e => { if ($('#tPlayer').hidden || !$('#tPlayer').classList.contains('pdfv') || e.target.closest?.('input,textarea')) return; if (e.key === 'f' || e.key === 'F') this.full(); });
     $('#tPlayer').addEventListener('contextmenu', e => { if (e.target.closest('.tpdf')) e.preventDefault(); });   // no right-click → save image
     document.addEventListener('keydown', e => { if (!$('#tPlayer').hidden && $('#tPlayer').classList.contains('pdfv') && (e.ctrlKey || e.metaKey) && /^[sp]$/i.test(e.key)) e.preventDefault(); });   // no Ctrl+S / Ctrl+P
     $('#tPlayer').onclick = e => { if (e.target.id === 'tPlayer' || e.target.closest('.tpx')) this.close(); };
