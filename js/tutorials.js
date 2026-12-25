@@ -28,9 +28,9 @@ const Tut = {
         <span class="tinfo"><small>${icon('i-play')}Video · ${esc(cn)}</small><b>${esc(x.title || 'Video')}</b>${x.about ? `<span>${esc(x.about)}</span>` : ''}</span></button>`;
     }
     return `<div class="tcard tman" style="--c:${cc}">
-      <a class="tcover" href="${esc(x.file)}" target="_blank" rel="noopener" title="Open"><span class="tci">${icon(ci)}</span><b>${esc(x.title || 'Manual')}</b><small>CognoQuest Studio</small><span class="tpg">PDF${x.pages ? ` · ${x.pages} pages` : ''}</span></a>
+      <a class="tcover" role="button" tabindex="0" data-pdf="${esc(x.file)}" data-pdft="${esc(x.title || 'Manual')}" title="Read"><span class="tci">${icon(ci)}</span><b>${esc(x.title || 'Manual')}</b><small>CognoQuest Studio</small><span class="tpg">PDF${x.pages ? ` · ${x.pages} pages` : ''}</span></a>
       <span class="tinfo"><small>${icon('i-book')}Manual · ${esc(cn)}</small><b>${esc(x.title || 'Manual')}</b>${x.about ? `<span>${esc(x.about)}</span>` : ''}
-      <span class="tacts"><a class="btn btn--sm btn--grad" href="${esc(x.file)}" target="_blank" rel="noopener">${icon('i-eye')}Read</a><a class="btn btn--sm" href="${esc(x.file)}" download>${icon('i-down')}Download</a></span></span></div>`;
+      <span class="tacts"><button class="btn btn--sm btn--grad" data-pdf="${esc(x.file)}" data-pdft="${esc(x.title || 'Manual')}">${icon('i-eye')}Read</button><span class="tvo">${icon('i-lock')}View only</span></span></span></div>`;
   },
   render(){
     const body = $('#tBody'); if (!body) return;
@@ -57,12 +57,41 @@ const Tut = {
     box.querySelector('.tpt').innerHTML = `<b>${esc(x.title || '')}</b>${x.about ? `<span>${esc(x.about)}</span>` : ''}`;
     box.hidden = false;
   },
-  close(){ const box = $('#tPlayer'); box.hidden = true; box.querySelector('.tpv').innerHTML = ''; },
+  /* manuals open here, view only: the pages are drawn as pictures (PDF.js), with no download or print button */
+  async view(file, title){
+    if (typeof Gate !== 'undefined' && Gate.need()){ toast('Sign in to read the manuals', 'warn'); return; }
+    const box = $('#tPlayer'), v = box.querySelector('.tpv'), tok = this.pdfTok = (this.pdfTok || 0) + 1;
+    box.classList.add('pdfv'); box.hidden = false;
+    box.querySelector('.tpt').innerHTML = `<b>${esc(title || 'Manual')}</b><span>${icon('i-lock')} View only</span>`;
+    v.innerHTML = '<div class="tpdf"><div class="tpload">Opening…</div></div>';
+    const wrap = v.firstChild;
+    try {
+      if (!window.pdfjsLib) await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+      const doc = await pdfjsLib.getDocument({url:file}).promise;
+      if (tok !== this.pdfTok){ doc.destroy(); return; }
+      this.pdf = doc; wrap.innerHTML = '';
+      const W = Math.min(wrap.clientWidth - 24, 900), dpr = Math.min(2, devicePixelRatio || 1);
+      const io = new IntersectionObserver(es => es.forEach(async e => {
+        if (!e.isIntersecting || e.target.dataset.done) return; e.target.dataset.done = 1; io.unobserve(e.target);
+        const pg = await doc.getPage(+e.target.dataset.p), vp1 = pg.getViewport({scale:1}), vp = pg.getViewport({scale:W/vp1.width*dpr});
+        const c = e.target; c.width = vp.width; c.height = vp.height; await pg.render({canvasContext:c.getContext('2d'), viewport:vp}).promise;
+      }), {root:wrap, rootMargin:'600px 0px'});
+      const p1 = (await doc.getPage(1)).getViewport({scale:1});
+      for (let i = 1; i <= doc.numPages; i++){ const c = document.createElement('canvas'); c.className = 'tpage'; c.dataset.p = i; c.style.width = W + 'px'; c.style.aspectRatio = `${p1.width} / ${p1.height}`; wrap.appendChild(c); io.observe(c); }
+      box.querySelector('.tpt span').innerHTML = `${icon('i-lock')} View only · ${doc.numPages} pages`;
+    } catch (e) { console.warn(e); wrap.innerHTML = '<div class="tpload">Could not open this manual. Check the internet and try again.</div>'; }
+  },
+  close(){ const box = $('#tPlayer'); box.hidden = true; box.classList.remove('pdfv'); box.querySelector('.tpv').innerHTML = ''; this.pdfTok = (this.pdfTok || 0) + 1; try { this.pdf?.destroy(); } catch {} this.pdf = null; },
   init(){
     $('#tTabs').onclick = e => { const b = e.target.closest('button'); if (b){ this.tab = b.dataset.t; this.render(); } };
     $('#tCats').onclick = e => { const b = e.target.closest('button'); if (b){ this.cat = b.dataset.cat; this.render(); } };
     $('#tSearch').oninput = e => { this.q = e.target.value.trim(); this.render(); };
     $('#tBody').onclick = e => { const b = e.target.closest('[data-play]'); if (b) this.play(+b.dataset.play); };
+    document.body.appendChild($('#tPlayer'));                               // the viewer works on every page (the Rule builder has manual buttons too)
+    document.addEventListener('click', e => { const p = e.target.closest('[data-pdf]'); if (p){ e.preventDefault(); this.view(p.dataset.pdf, p.dataset.pdft); } });
+    $('#tPlayer').addEventListener('contextmenu', e => { if (e.target.closest('.tpdf')) e.preventDefault(); });   // no right-click → save image
+    document.addEventListener('keydown', e => { if (!$('#tPlayer').hidden && $('#tPlayer').classList.contains('pdfv') && (e.ctrlKey || e.metaKey) && /^[sp]$/i.test(e.key)) e.preventDefault(); });   // no Ctrl+S / Ctrl+P
     $('#tPlayer').onclick = e => { if (e.target.id === 'tPlayer' || e.target.closest('.tpx')) this.close(); };
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#tPlayer').hidden) this.close(); });
     $('#tHome').onclick = () => go('home');

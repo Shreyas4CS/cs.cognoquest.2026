@@ -89,3 +89,17 @@
 @media (max-width:1640px){.ugbtn span{display:none}}
 #vTut .tnav{background:#FFF8F1;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 1px 0 #F6DEC3}
 .tcover small{color:#fff!important;opacity:.85}
+
+/* ---------- manuals: view-only reader ---------- */
+.tplayer.pdfv .tpbox{width:min(980px,100%);height:min(92vh,1200px);display:flex;flex-direction:column-reverse;background:#2A2622}
+.tplayer.pdfv .tpv{aspect-ratio:auto;flex:1;min-height:0;background:#3A3530}
+.tplayer.pdfv .tpt{padding:.75rem 4rem .75rem 1.2rem;border-bottom:1px solid rgba(255,255,255,.08)}
+.tplayer.pdfv .tpt span{display:inline-flex;align-items:center;gap:.3rem}
+.tplayer.pdfv .tpt .i{width:14px;height:14px}
+.tpdf{height:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 12px 24px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tpage{display:block;max-width:100%;height:auto;background:#fff;border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none}
+.tpload{margin:auto;color:#E8E1D9;font-weight:600}
+.tcover[data-pdf],.kidsguide[data-pdf]{cursor:pointer}
+.tvo{display:inline-flex;align-items:center;gap:.3rem;font-size:.75rem;font-weight:700;color:var(--muted,#8A8178)}
+.tvo .i{width:13px;height:13px}
+@media print{.tplayer{display:none!important}}
