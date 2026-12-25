@@ -47,7 +47,7 @@ window.CQ_TEAMS = [
   'chandana.battula@cognospace.in',
   'pradeep.chinthakuntla@cognospace.in',
   'pallavi.anumolu@cognospace.in',
-  
+  'sanjaybatthula24@gmail.com',
 ];
 window.CQ_FIREBASE = {
   apiKey: "AIzaSyCVf_kvPjRrATqLxSbDhWUZN1-w9pJZNK4",
