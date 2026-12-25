@@ -377,3 +377,18 @@ nav a.ugpdf{color:var(--brand-d);font-weight:700}
 .lnwhen .seg3 .i{width:15px;height:15px;margin-right:.3rem;vertical-align:-3px}
 .lnwhen .hint{flex-basis:100%;margin:0}
 .pwhen.ln{display:inline-flex;align-items:center;gap:.25rem}.pwhen.ln .i{width:14px;height:14px}
+
+/* admin sidebar: scrolls on short screens, so Tutorials / Home / Sign out are never cut off or squashed */
+@media (min-width:1181px){
+  .aside{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+  .aside>*{flex:none}
+  .aside .bot{display:flex;flex-direction:column;gap:.3rem;padding-top:.6rem;border-top:1px solid rgba(255,255,255,.08)}
+}
+@media (min-width:1181px) and (max-height:820px){
+  .aside{padding:.9rem;gap:.15rem}
+  .aside .alogo{margin-bottom:.5rem;padding:.45rem}.aside .alogo img{height:28px}
+  .aside small.cap{margin:.4rem .6rem .2rem}
+  .aside button{padding:.55rem .8rem;font-size:.88rem}
+}
+.aside small.cap{white-space:nowrap;letter-spacing:.07em}
+@media (min-width:1181px) and (max-height:700px){ .aside button{padding:.45rem .8rem} .aside small.cap{margin:.3rem .6rem .1rem} }
