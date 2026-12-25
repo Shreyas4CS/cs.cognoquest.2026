@@ -1,0 +1,378 @@
+WEBVTT
+
+1
+00:00:01.300 --> 00:00:04.845
+Welcome to CognoQuest Studio, by CognoSpace.
+
+2
+00:00:04.845 --> 00:00:08.955
+In this video you will learn every part of the app.
+
+3
+00:00:08.955 --> 00:00:13.870
+You will teach your vehicle to see signs, tell it what to do,
+
+4
+00:00:13.870 --> 00:00:15.884
+and send it on a mission.
+
+5
+00:00:17.835 --> 00:00:19.748
+This is the home page.
+
+6
+00:00:19.748 --> 00:00:22.879
+It explains the mission and the kit.
+
+7
+00:00:23.329 --> 00:00:27.304
+Press Start as a team to open the app on your laptop.
+
+8
+00:00:27.754 --> 00:00:32.439
+Tutorials opens this page, with videos and the manuals.
+
+9
+00:00:32.439 --> 00:00:36.783
+You can read the manuals there, in full screen too.
+
+10
+00:00:37.233 --> 00:00:40.518
+User mode also takes you into the app.
+
+11
+00:00:41.867 --> 00:00:44.472
+Sign in with your team's Gmail.
+
+12
+00:00:44.472 --> 00:00:50.102
+Your work is saved to your team, so you can continue on any laptop.
+
+13
+00:00:51.452 --> 00:00:58.092
+At the top are the six steps: Collect data, Vehicle setup, Calibrate,
+
+14
+00:00:58.092 --> 00:01:01.268
+Rule builder, Train, and Mission.
+
+15
+00:01:01.268 --> 00:01:03.577
+Work from left to right.
+
+16
+00:01:03.577 --> 00:01:06.272
+A tick shows a step is done.
+
+17
+00:01:06.721 --> 00:01:11.061
+These two buttons connect the vehicle camera phone over Wi-Fi,
+
+18
+00:01:11.061 --> 00:01:13.231
+and the vehicle over Bluetooth.
+
+19
+00:01:13.681 --> 00:01:20.090
+On the right are your team, the tutorials, sign out, and the settings lock.
+
+20
+00:01:21.441 --> 00:01:23.775
+Step one is Collect data.
+
+21
+00:01:23.775 --> 00:01:30.500
+First, turn on a camera: the laptop camera, or the phone on the vehicle.
+
+22
+00:01:30.950 --> 00:01:36.154
+Type the name of an object, like Stop sign, and press Add.
+
+23
+00:01:36.605 --> 00:01:42.297
+Hold the photo button while you move the object slowly in front of the camera.
+
+24
+00:01:42.297 --> 00:01:46.384
+Take photos from near and far, and from different sides.
+
+25
+00:01:46.834 --> 00:01:52.973
+All your objects are listed here, with how many photos each one has.
+
+26
+00:01:52.973 --> 00:01:54.869
+Five or more is good.
+
+27
+00:01:54.869 --> 00:01:56.224
+More is better.
+
+28
+00:01:56.674 --> 00:02:00.648
+When your objects are ready, press the Next bar.
+
+29
+00:02:01.998 --> 00:02:04.038
+Step two is Vehicle setup.
+
+30
+00:02:04.038 --> 00:02:09.218
+Switch the vehicle on and press Connect to join it over Bluetooth.
+
+31
+00:02:09.668 --> 00:02:14.817
+Choose what each key does, for example W to drive forward.
+
+32
+00:02:15.267 --> 00:02:19.247
+Speed keys change how fast the vehicle drives.
+
+33
+00:02:19.697 --> 00:02:25.486
+Here you set up the vehicle: its Bluetooth name, the ultrasonic sensors,
+
+34
+00:02:25.486 --> 00:02:27.416
+and the horn buzzer pin.
+
+35
+00:02:27.416 --> 00:02:32.241
+Press Find my sensors, and the vehicle finds them by itself.
+
+36
+00:02:32.241 --> 00:02:35.136
+Then send everything to the vehicle.
+
+37
+00:02:35.586 --> 00:02:40.956
+Live sensor numbers show how far away things are, in centimetres.
+
+38
+00:02:42.306 --> 00:02:44.352
+Step three is Calibrate.
+
+39
+00:02:44.352 --> 00:02:47.847
+Test each motor, and answer what you saw.
+
+40
+00:02:47.847 --> 00:02:53.900
+If a wheel turns the wrong way, the app tells you how to fix the wires.
+
+41
+00:02:54.350 --> 00:02:59.910
+Then make the vehicle drive straight, and set how long one quick turn takes.
+
+42
+00:03:00.360 --> 00:03:05.324
+Finally, check every sensor by moving your hand in front of it.
+
+43
+00:03:06.674 --> 00:03:09.090
+Step four is the Rule builder.
+
+44
+00:03:09.090 --> 00:03:13.359
+On the Conditions tab you build rules like sentences.
+
+45
+00:03:13.809 --> 00:03:17.650
+WHEN: pick what the AI sees, like the stop sign.
+
+46
+00:03:17.650 --> 00:03:21.171
+You can choose to act as soon as it is seen,
+
+47
+00:03:21.171 --> 00:03:25.093
+or at the tape line on the road next to the sign.
+
+48
+00:03:25.543 --> 00:03:28.815
+DO: add the actions, in order.
+
+49
+00:03:28.815 --> 00:03:34.378
+For example, stop for three seconds, then drive on.
+
+50
+00:03:34.828 --> 00:03:37.062
+Press Save condition.
+
+51
+00:03:37.512 --> 00:03:40.982
+All your conditions are listed here.
+
+52
+00:03:40.982 --> 00:03:42.620
+The top one wins.
+
+53
+00:03:42.620 --> 00:03:46.862
+Switch them on or off, edit, or delete them.
+
+54
+00:03:48.212 --> 00:03:49.498
+Prefer to type?
+
+55
+00:03:49.498 --> 00:03:54.556
+Open the Text code tab and write your rules in CognoScript.
+
+56
+00:03:55.006 --> 00:03:57.179
+Write each rule here.
+
+57
+00:03:57.179 --> 00:04:03.801
+For example: if at line, stop sign, then stop for three seconds.
+
+58
+00:04:03.801 --> 00:04:05.871
+Brackets are a must.
+
+59
+00:04:06.321 --> 00:04:10.060
+Templates give you ready made rules to start from.
+
+60
+00:04:10.510 --> 00:04:14.414
+Compile checks your code and explains any mistake.
+
+61
+00:04:14.414 --> 00:04:17.615
+Test tries it without moving the vehicle.
+
+62
+00:04:18.065 --> 00:04:20.159
+Then save your card.
+
+63
+00:04:21.509 --> 00:04:28.049
+The help tabs show the syntax, examples, and every function, explained simply.
+
+64
+00:04:28.499 --> 00:04:31.848
+Tap a function card to add it to your code.
+
+65
+00:04:33.198 --> 00:04:35.086
+Step five is Train.
+
+66
+00:04:35.086 --> 00:04:36.874
+Press Train model.
+
+67
+00:04:36.874 --> 00:04:41.643
+The AI learns from your photos in a few seconds.
+
+68
+00:04:42.093 --> 00:04:46.328
+Point the camera at your objects to test it live.
+
+69
+00:04:46.328 --> 00:04:49.007
+You can see how sure the AI is.
+
+70
+00:04:49.457 --> 00:04:50.700
+Happy with it?
+
+71
+00:04:50.700 --> 00:04:54.517
+Send the model to the vehicle camera phone.
+
+72
+00:04:55.867 --> 00:04:58.152
+Step six is the Mission.
+
+73
+00:04:58.152 --> 00:05:03.675
+It starts in Practice mode: no QR card, no code, no score.
+
+74
+00:05:03.675 --> 00:05:08.246
+Switch to Mission only for the real competition.
+
+75
+00:05:08.696 --> 00:05:12.880
+The big camera view shows what the vehicle sees.
+
+76
+00:05:12.880 --> 00:05:15.931
+The AI box marks the sign it found.
+
+77
+00:05:16.381 --> 00:05:20.481
+Small digital dials show the speed and the motor power,
+
+78
+00:05:20.481 --> 00:05:22.420
+without hiding the camera.
+
+79
+00:05:22.870 --> 00:05:27.833
+When a rule runs, this bar shows what the vehicle is doing.
+
+80
+00:05:27.833 --> 00:05:30.610
+Press Take over to drive by hand.
+
+81
+00:05:31.060 --> 00:05:34.121
+The Road line card sets the tape colour.
+
+82
+00:05:34.121 --> 00:05:39.784
+The vehicle reads the sign, then acts exactly at the tape line next to it.
+
+83
+00:05:40.234 --> 00:05:44.996
+The camera bar switches the camera, sets the resolution and zoom,
+
+84
+00:05:44.996 --> 00:05:48.074
+and sounds the horn on the vehicle buzzer.
+
+85
+00:05:49.424 --> 00:05:52.953
+In Mission mode, type your team name.
+
+86
+00:05:53.403 --> 00:05:58.193
+Enter the mission code from your organiser, and open the mission.
+
+87
+00:05:58.643 --> 00:05:59.760
+Press Start.
+
+88
+00:05:59.760 --> 00:06:03.578
+Find the START QR card, read the mission,
+
+89
+00:06:03.578 --> 00:06:07.676
+and capture every target in the right order.
+
+90
+00:06:07.676 --> 00:06:08.607
+Good luck!
+
+91
+00:06:09.957 --> 00:06:12.536
+That's CognoQuest Studio.
+
+92
+00:06:12.536 --> 00:06:19.860
+Collect, set up, calibrate, build rules, train, and go on your mission.
+
+93
+00:06:19.860 --> 00:06:22.955
+For more help, open Tutorials.
+
+94
+00:06:22.955 --> 00:06:26.772
+Designed and developed by CognoSpace.
+

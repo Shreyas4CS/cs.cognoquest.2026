@@ -27,7 +27,7 @@ window.CQ_TUTORIAL_CATS = [
 ];
 
 window.CQ_VIDEOS = [
-  { cat:'Getting started', title:'Meet CognoQuest Studio: the full tour', link:'docs/videos/CognoQuest-Studio-Tour.webm', subs:'docs/videos/CognoQuest-Studio-Tour.vtt', thumb:'docs/videos/CognoQuest-Studio-Tour.jpg', time:'TIME', about:'Every part of the app explained, step by step, with a voice and subtitles (CC).' },
+  { cat:'Getting started', title:'Meet CognoQuest Studio: the full tour', link:'docs/videos/CognoQuest-Studio-Tour.webm', subs:'docs/videos/CognoQuest-Studio-Tour.vtt', thumb:'docs/videos/CognoQuest-Studio-Tour.jpg', time:'6:29', about:'Every part of the app explained, step by step, with a voice and subtitles (CC).' },
   { cat:'Getting started', title:'Test video', link:'https://vimeo.com/1234190827?fl=pl&fe=sh', about:'A test video from Vimeo.' },
   // { cat:'Getting started', title:'Welcome to CognoQuest Studio', link:'https://vimeo.com/123456789', time:'3:20', about:'What the website does, in 3 minutes.' },
   // { cat:'Collect data & train', title:'Take good photos', link:'https://youtu.be/XXXXXXXXXXX', time:'5:10', about:'Angles, light and how many photos.' },
