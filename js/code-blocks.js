@@ -184,7 +184,7 @@ function renderCode(){
       ${Prog.manual ? `<button class="cadd" data-add="sensor" ${freeSens.length ? '' : 'disabled'}>${icon('i-plus')}Add sensor</button>` : ''}
       <button class="btn btn--ghost btn--sm" id="cManual">${Prog.manual ? 'Done setting pins' : 'Set pins by hand'}</button></div>
     <div class="cset ${bad.has('buzz') ? 'bad' : ''}"><label>${icon('i-horn')}Horn buzzer <small>${d.buzz ? 'pin ' + d.buzz : 'not added'}</small></label>
-      <div class="cbuzz"><select class="inp" id="cBuzz" aria-label="Buzzer pin"><option value="0" ${d.buzz ? '' : 'selected'}>No buzzer (horn plays on the phone)</option>${TRIG_PINS.map(p => `<option value="${p}" ${p === d.buzz ? 'selected' : ''} ${taken.has(p) ? 'disabled' : ''}>Buzzer on pin ${p}${taken.has(p) ? ' · used' : ''}</option>`).join('')}</select>
+      <div class="cbuzz"><select class="inp" id="cBuzz" aria-label="Buzzer pin"><option value="0" ${d.buzz ? '' : 'selected'}>No buzzer (horn is off)</option>${TRIG_PINS.map(p => `<option value="${p}" ${p === d.buzz ? 'selected' : ''} ${taken.has(p) ? 'disabled' : ''}>Buzzer on pin ${p}${taken.has(p) ? ' · used' : ''}</option>`).join('')}</select>
       <button class="btn btn--sm" id="cBuzzT" ${d.buzz && Prog.synced() && BLE.canBuzz ? '' : 'disabled'}>${icon('i-horn')}Test</button></div>
       <p class="hint" style="margin:.35rem 0 0">Buzzer + → the pin, − → GND. Use an <b>active</b> buzzer (it beeps by itself). Send your commands, then the horn button beeps on the vehicle.</p></div>
     ${nObs ? `<p class="hint">${icon('i-sonar')} ${nObs} obstacle rule${nObs > 1 ? 's' : ''} from the <a href="#" class="lnk" data-go="obs">Rule builder</a> are sent with these settings.</p>` : ''}
