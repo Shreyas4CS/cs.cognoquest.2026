@@ -118,7 +118,7 @@ const Prog = {
   async findSensors(){
     if (this.scanning || this.busy) return;
     if (!BLE.connected){ toast('Connect the vehicle first', 'warn'); return; }
-    if (!BLE.canScan){ toast('This vehicle needs the new vehicle code (aiv-2.1) to find sensors by itself', 'warn'); return; }
+    if (!BLE.canScan){ toast('This vehicle needs the new vehicle code (aiv-2.2) to find sensors by itself', 'warn'); return; }
     /* send the result by ourselves only when that cannot overwrite something else on the vehicle */
     const safe = this.synced() || (this.robot?.length === 1 && this.robot[0] === `N,${this.d.name}`);
     Drive.stopAll(); this.scanning = true; this.found = []; this.scanMsg = null; renderCode();
@@ -176,7 +176,7 @@ function renderCode(){
     <div class="cset"><label>Ultrasonic sensors <small>${d.sensors.length}/4</small></label>
       ${Prog.scanning ? `<div class="cscan"><span class="csr">${icon('i-sonar')}</span><div><b>Searching the pins…</b><small>Keep the vehicle still for a few seconds</small></div></div>`
         : `<button class="btn btn--block ${d.sensors.length ? '' : 'btn--grad'}" id="cFind" ${BLE.connected && BLE.canScan && !Prog.busy ? '' : 'disabled'}>${icon('i-sonar')}${d.sensors.length ? 'Search again' : 'Find my sensors'}</button>`}
-      ${!BLE.connected ? `<p class="hint">Plug the sensors into any free pins, then connect the vehicle. It finds the pins by itself.</p>` : !BLE.canScan ? `<p class="hint">This vehicle has older code. Upload vehicle code aiv-2.1 once to find sensors automatically, or set the pins by hand.</p>` : ''}
+      ${!BLE.connected ? `<p class="hint">Plug the sensors into any free pins, then connect the vehicle. It finds the pins by itself.</p>` : !BLE.canScan ? `<p class="hint">This vehicle has older code. Upload vehicle code aiv-2.2 once to find sensors automatically, or set the pins by hand.</p>` : ''}
       ${Prog.scanMsg && !Prog.scanning ? `<p class="hint ${Prog.scanMsg.bad ? 'cwarn' : ''}">${esc(Prog.scanMsg.t)}</p>` : ''}
       <div class="cslist">${d.sensors.map(s => { const pos = `<select class="inp" data-sid="${s.id}" data-sf="id" aria-label="Position">${Object.entries(SENS).map(([k, v]) => `<option value="${k}" ${k === s.id ? 'selected' : ''}>${v}</option>`).join('')}</select>`, del = `<button class="ibtn danger" data-xs="${s.id}" title="Remove sensor" aria-label="Remove sensor">${icon('i-trash')}</button>`, er = bad.has('s' + s.id) ? 'bad' : '';
         return Prog.manual ? `<div class="csens ${er}">${pos}<label>TRIG<select class="inp" data-sid="${s.id}" data-sf="trig">${pinOpts(TRIG_PINS, s.trig, new Set([...taken, d.buzz]))}</select></label><label>ECHO<select class="inp" data-sid="${s.id}" data-sf="echo">${pinOpts(ECHO_PINS, s.echo, new Set([...taken, d.buzz]))}</select></label>${del}</div>`
@@ -198,7 +198,7 @@ function renderCodeRobot(){
   tag.className = 'tag ' + (synced ? 'ok' : 'violet'); tag.textContent = synced ? 'On vehicle ✓' : 'Not uploaded';
   let ic = 'i-bt', cls = '', title, sub, btns;
   if (!BLE.connected){ title = 'Connect your vehicle'; sub = 'Turn the vehicle on, then connect over Bluetooth to send your commands.'; btns = `<button class="btn btn--grad" id="cConnect">${icon('i-bt')}Connect vehicle</button>`; }
-  else if (!BLE.canProg){ ic = 'i-warn'; cls = 'warn'; title = `${esc(BLE.name || 'Vehicle')} · firmware ${esc(BLE.fw || '?')}`; sub = 'This vehicle has old firmware. Upload the new vehicle code (aiv-2.0) once with the Arduino IDE, then come back.'; btns = ''; }
+  else if (!BLE.canProg){ ic = 'i-warn'; cls = 'warn'; title = `${esc(BLE.name || 'Vehicle')} · firmware ${esc(BLE.fw || '?')}`; sub = 'This vehicle has old firmware. Upload the new vehicle code (aiv-2.2) once with the Arduino IDE, then come back.'; btns = ''; }
   else {
     cls = synced ? 'ok' : ''; ic = synced ? 'i-check' : 'i-upload';
     title = `${esc(BLE.name || 'Vehicle')} · firmware ${esc(BLE.fw)}`;
@@ -293,7 +293,7 @@ function renderObs(){
     <div class="row wrap" style="margin-top:.8rem"><button class="btn btn--grad" id="oAdd">${icon(F.id ? 'i-check' : 'i-plus')}${F.id ? 'Save changes' : 'Add obstacle rule'}</button>${F.id ? '<button class="btn btn--ghost" id="oCancel">Cancel</button>' : ''}</div>
     <div class="rlist" style="margin-top:1rem">${d.obs.length ? d.obs.map((o, i) => { const a = OACT[o.act], miss = !Prog.sensor(o.s);
       return `<div class="ritem oitem ${o.on && !miss ? '' : 'off'}" style="--c:${a.c}"><span class="ord"><button data-up="${i}" ${i ? '' : 'disabled'} aria-label="Move up">${icon('i-arrowup')}</button><button data-dn="${i}" ${i < d.obs.length - 1 ? '' : 'disabled'} aria-label="Move down">${icon('i-arrowdown')}</button></span><span class="ri">${icon(a.ic)}</span><div class="grow"><p>${obsText(o)}</p><small>Rule ${i + 1}${miss ? ` · <span style="color:var(--red)">the ${SENS[o.s]} sensor is not in Step 2 · Vehicle setup</span>` : ''}</small></div><span class="toggle ${o.on ? 'on' : ''}" data-otog="${i}" role="switch" title="On / off"></span><button class="ibtn" data-oed="${i}" title="Edit" aria-label="Edit">${icon('i-edit')}</button><button class="ibtn danger" data-odel="${i}" title="Delete" aria-label="Delete">${icon('i-trash')}</button></div>`; }).join('') : '<div class="gempty">No obstacle rules yet.</div>'}</div>
-    <div class="osync ${synced ? 'ok' : 'warn'}">${icon(synced ? 'i-check' : 'i-upload')}<span>${synced ? 'Rules are on the vehicle' : !BLE.connected ? 'Not on the vehicle yet · connect the vehicle to send them' : !BLE.canProg ? 'This vehicle needs the new firmware (aiv-2.0)' : 'Changed · send them to the vehicle'}</span>${!synced && ready ? `<button class="btn btn--sm btn--grad" id="oSend" ${Prog.busy ? 'disabled' : ''}>${icon('i-upload')}Send to vehicle</button>` : !BLE.connected ? `<button class="btn btn--sm" id="oConnect">${icon('i-bt')}Connect</button>` : ''}</div>
+    <div class="osync ${synced ? 'ok' : 'warn'}">${icon(synced ? 'i-check' : 'i-upload')}<span>${synced ? 'Rules are on the vehicle' : !BLE.connected ? 'Not on the vehicle yet · connect the vehicle to send them' : !BLE.canProg ? 'This vehicle needs the new firmware (aiv-2.2)' : 'Changed · send them to the vehicle'}</span>${!synced && ready ? `<button class="btn btn--sm btn--grad" id="oSend" ${Prog.busy ? 'disabled' : ''}>${icon('i-upload')}Send to vehicle</button>` : !BLE.connected ? `<button class="btn btn--sm" id="oConnect">${icon('i-bt')}Connect</button>` : ''}</div>
     <div style="margin-top:.8rem"><div class="hint" style="font-weight:700;margin-bottom:.4rem">Sensors live</div><div id="oLive"></div></div>
     <div class="row wrap" style="margin-top:.8rem"><button class="btn btn--sm" id="oTest" ${ready && synced ? '' : 'disabled'}>${icon('i-robot')}Test: Auto drive for 15 s</button><small class="hint">Opens the Mission page. Press <kbd>O</kbd> or <kbd>Space</kbd> to stop.</small></div>`;
   $$('#oBody input[type=range]').forEach(setRange); delete ($('#oLive') || {}).dataset?.h; renderDist();

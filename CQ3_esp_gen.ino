@@ -1,6 +1,6 @@
 /*
   =====================================================================
-   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.0  (block runner)
+   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.2  (block runner)
    by CognoSpace  ·  for CognoQuest
   =====================================================================
    Upload this ONCE with the Arduino IDE. After that, teams change their
@@ -20,7 +20,7 @@
 
    WIRING (motor pins are fixed)
    L298N : ENA->GPIO13, IN1->GPIO12, IN2->GPIO14   (left motors,  OUT1/OUT2)
-           ENB->GPIO27, IN3->GPIO26, IN4->GPIO25   (right motors, OUT3/OUT4)
+           ENB->GPIO25, IN3->GPIO27, IN4->GPIO26   (right motors, OUT3/OUT4)
            Remove the ENA/ENB jumpers. L298N GND must join ESP32 GND.
    HC-SR04 (5 V): VCC->5V, GND->GND, TRIG->any free pin,
            ECHO->1 kOhm->ESP32 pin, and 2 kOhm from that ESP32 pin to GND
@@ -38,6 +38,7 @@
      A,1 / A,0         Auto drive on / off (obstacle rules for "auto" work)
      G?                read the saved program -> G,BEGIN ... G,<line> ... G,END,<n>
      G,BEGIN / G,<line> / G,END,<n>   upload a new program
+     X                 find the ultrasonic sensors -> X,BEGIN ... X,P,<trig>,<echo>,<cm> ... X,END,<n>
    Program lines:
      N,<name>                         Bluetooth name
      U,<F|L|R|B>,<trig>,<echo>        ultrasonic sensor
@@ -56,10 +57,12 @@
 #include <BLEServer.h>
 #include <BLEUtils.h>
 #include <BLE2902.h>
+#include "driver/gpio.h"
+#include "soc/gpio_reg.h"
 
 // ---------- Settings ----------
 #define DEFAULT_NAME  "CognoAIV-Car-01"
-#define FW_VERSION    "aiv-2.0"
+#define FW_VERSION    "aiv-2.2"
 #define SVC_UUID      "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
 #define RX_UUID       "6e400002-b5a3-f393-e0a9-e50e24dcca9e"   // laptop -> ESP32
 #define TX_UUID       "6e400003-b5a3-f393-e0a9-e50e24dcca9e"   // ESP32 -> laptop
@@ -99,6 +102,8 @@ enum { A_STOP, A_SLOW, A_LEFT, A_RIGHT, A_BACK };
 const char* ACT_NAMES[] = {"STOP", "SLOW", "LEFT", "RIGHT", "BACK"};
 
 Sensor sensors[MAX_SENSORS];
+int    buzzPin = -1;           // horn buzzer (program line Z,pin). -1 = no buzzer
+int    buzzLeft = 0; unsigned long buzzAt = 0;   // beeps still to play (on/off steps)
 ORule  rules[MAX_RULES];
 int    nRules = 0;
 String bleName = DEFAULT_NAME;
@@ -220,7 +225,7 @@ int splitCSV(const String& s, String* out, int maxParts) {
 bool parseProgram(const String& text, String& err, bool apply) {
   Sensor ns[MAX_SENSORS]; ORule nr[MAX_RULES]; int nsc = 0, nrc = 0; String name = DEFAULT_NAME;
   memset(ns, 0, sizeof(ns)); memset(nr, 0, sizeof(nr));
-  bool used[40]; memset(used, 0, sizeof(used));
+  bool used[40]; memset(used, 0, sizeof(used)); int nbz = -1;
   int start = 0;
   for (int i = 0; i <= (int)text.length(); i++) {
     if (i < (int)text.length() && text[i] != '\n') continue;
@@ -253,6 +258,11 @@ bool parseProgram(const String& text, String& err, bool apply) {
       bool found = false; for (int j = 0; j < nsc; j++) if (ns[j].id == nr[nrc].sensor) found = true;
       if (!found) { err = String("Rule uses sensor ") + nr[nrc].sensor + " which is not added"; return false; }
       nrc++;
+    } else if (k == 'Z' && n >= 2) {
+      int z = p[1].toInt();
+      if (!outputOK(z)) { err = String("Buzzer pin ") + z + " can't be used"; return false; }
+      if (used[z]) { err = "A pin is used twice"; return false; }
+      used[z] = true; nbz = z;
     } else if (k == 'K' && n >= 3) {
       // key map: stored for the webpage, nothing to do here
     } else { err = "Unknown line: " + ln; return false; }
@@ -262,6 +272,9 @@ bool parseProgram(const String& text, String& err, bool apply) {
   for (int i = 0; i < MAX_SENSORS; i++) if (sensors[i].on) {
     pinMode(sensors[i].trig, OUTPUT); digitalWrite(sensors[i].trig, LOW); pinMode(sensors[i].echo, INPUT);
   }
+  if (buzzPin >= 0 && buzzPin != nbz) digitalWrite(buzzPin, LOW);
+  buzzPin = nbz; buzzLeft = 0;
+  if (buzzPin >= 0) { pinMode(buzzPin, OUTPUT); digitalWrite(buzzPin, LOW); }
   for (int i = 0; i < MAX_RULES; i++) rules[i] = nr[i];
   nRules = nrc; bleName = name; progText = text;
   ovRule = -1; ovTimed = false; slowCap = 100; lastHit = -1;
@@ -320,6 +333,85 @@ void sendDistances() {
   lastDistSend = millis(); m += "\n"; notifyS(m);
 }
 
+// =====================================================================
+//  Find the ultrasonic sensors by themselves (command X)
+//  Every free pin is pulsed like a TRIG pin while all other free pins are
+//  watched. The pin that answers like an HC-SR04 echo, three times in a
+//  row, is that sensor's ECHO pin. Motor, boot and USB pins are skipped
+//  (see pinFree). The vehicle stands still while it searches (2-4 s).
+// =====================================================================
+uint64_t readPins() {                                    // all 40 pins in one go
+  return (uint64_t)REG_READ(GPIO_IN_REG) | ((uint64_t)(REG_READ(GPIO_IN1_REG) & 0xFF) << 32);
+}
+bool scanOK(int p) {
+  if (!pinFree(p) || p == 12 || p == 37 || p == 38 || p == buzzPin) return false;   // never pulse the buzzer pin     // 12 = boot pin, 37/38 are not on the board
+  if ((p == 16 || p == 17) && psramFound()) return false;             // used by the memory chip on WROVER boards
+  return true;
+}
+void idlePin(int p) { pinMode(p, p < 34 ? INPUT_PULLDOWN : INPUT); }  // 34-39 have no pull-down
+
+// one ping on trig: returns the pins that answered, cm = distance (0 = nothing in range)
+uint64_t pingPins(int trig, uint64_t watch, int& cm) {
+  cm = 0;
+  digitalWrite(trig, HIGH); delayMicroseconds(12); digitalWrite(trig, LOW);
+  delayMicroseconds(40);
+  watch &= ~readPins();                                  // already high = not an echo (a real one starts later)
+  unsigned long t0 = micros();
+  while (micros() - t0 < 3500) {
+    if (!(readPins() & watch)) continue;
+    unsigned long rise = micros();
+    delayMicroseconds(60);                               // a short spike is noise
+    uint64_t v = readPins() & watch;
+    if (!v) continue;
+    while ((readPins() & v) && micros() - rise < 45000) { }
+    int d = (int)((micros() - rise) / 58);
+    cm = d > 250 ? 0 : d;
+    return v;
+  }
+  return 0;
+}
+void waitQuiet(uint64_t pins) {                          // some sensors hold ECHO high for 200 ms when they see nothing
+  unsigned long t0 = millis();
+  while ((readPins() & pins) && millis() - t0 < 250) delay(1);
+  delay(50);
+}
+void scanSensors() {
+  if (uploading) { notify("X,ERR,An upload is running\n"); return; }
+  cmdL = cmdR = 0; autoMode = false; ovRule = -1; ovTimed = false; slowCap = 100;
+  wheels(0, 0);
+  notify("X,BEGIN\n");
+  uint64_t all = 0;
+  for (int p = 0; p < 40; p++) if (scanOK(p)) { all |= 1ULL << p; idlePin(p); }
+  delay(60);
+  uint64_t left = all; int found = 0;
+  for (int t = 0; t < 34 && found < MAX_SENSORS; t++) {
+    if (!(left & (1ULL << t)) || !outputOK(t)) continue;
+    digitalWrite(t, LOW); pinMode(t, OUTPUT);
+    gpio_set_drive_capability((gpio_num_t)t, GPIO_DRIVE_CAP_0);       // weakest drive: safe if this is really an ECHO pin
+    digitalWrite(t, LOW); delay(60);
+    uint64_t cand = left & ~(1ULL << t); int cm = 0;
+    for (int i = 0; i < 3 && cand; i++) {                             // the same pin must answer 3 times
+      uint64_t v = pingPins(t, cand, cm);
+      if (!v && i == 0) { delay(30); v = pingPins(t, cand, cm); }     // a sensor may miss the very first ping
+      cand &= v;
+      if (cand) waitQuiet(cand);
+    }
+    gpio_set_drive_capability((gpio_num_t)t, GPIO_DRIVE_CAP_2);
+    idlePin(t);
+    if (!cand) continue;
+    int e = -1; for (int p = 0; p < 40 && e < 0; p++) if (cand & (1ULL << p)) e = p;
+    left &= ~((1ULL << t) | (1ULL << e)); found++;
+    char b[32]; snprintf(b, sizeof(b), "X,P,%d,%d,%d\n", t, e, cm); notify(b); delay(4);
+  }
+  for (int p = 0; p < 40; p++) if (all & (1ULL << p)) pinMode(p, INPUT);
+  for (int i = 0; i < MAX_SENSORS; i++) if (sensors[i].on) {          // back to the saved sensors
+    pinMode(sensors[i].trig, OUTPUT); digitalWrite(sensors[i].trig, LOW); pinMode(sensors[i].echo, INPUT);
+    for (int k = 0; k < 3; k++) sensors[i].hist[k] = 0;
+    sensors[i].cm = 0;
+  }
+  lastCmd = millis();
+  char b[16]; snprintf(b, sizeof(b), "X,END,%d\n", found); notify(b);
+}
 // =====================================================================
 //  Obstacle rules (run on the robot)
 // =====================================================================
@@ -463,6 +555,8 @@ void handleLine(String s) {
   else if (k == 'P') { lastCmd = millis(); notify("PONG\n"); }
   else if (k == 'H') { notifyS("I," FW_VERSION "," + bleName + "\n"); }
   else if (k == 'A') { autoMode = s.length() > 2 && s[2] == '1'; }
+  else if (k == 'X') scanSensors();
+  else if (k == 'Z') { int b = s.length() > 2 ? s.substring(2).toInt() : 1; if (buzzPin >= 0) { buzzLeft = constrain(b, 1, 5) * 2; buzzAt = 0; } }   // Z,n = honk n times
   else if (k == 'G') handleProgramLine(s);
 }
 void feed(String& buf, char c) {
@@ -514,6 +608,12 @@ void loop() {
   driveOutput();
   endKicks();
   sendDistances();
+
+  // horn buzzer: n beeps, 220 ms on / 160 ms off, without stopping the loop
+  if (buzzPin >= 0 && buzzLeft > 0 && millis() >= buzzAt) {
+    bool on = buzzLeft % 2 == 0; digitalWrite(buzzPin, on ? HIGH : LOW);
+    buzzAt = millis() + (on ? 220 : 160); buzzLeft--;
+  }
 
   if (restartSoon && millis() > restartAt) { wheels(0, 0); delay(50); ESP.restart(); }
 
