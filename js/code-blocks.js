@@ -63,7 +63,7 @@ const Prog = {
       if (used[pin]) p.push({w:'s' + s.id, t:`Pin ${pin} is used twice (${used[pin]} and ${SENS[s.id]} ${role})`}); else used[pin] = `${SENS[s.id]} ${role}`;
     }
     if (this.d.buzz && used[this.d.buzz]) p.push({w:'buzz', t:`Pin ${this.d.buzz} is used twice (${used[this.d.buzz]} and Buzzer)`});
-    if (this.d.buzz && BLE.connected && BLE.fw && !BLE.canBuzz) p.push({w:'buzz', t:'The buzzer needs vehicle code aiv-2.2. Upload it once with the Arduino IDE.'});
+    if (this.d.buzz && BLE.connected && BLE.fw && !BLE.canBuzz) p.push({w:'buzz', t:'The buzzer needs vehicle code aiv-2.2. Upload it with Flash code on the home page.'});
     const keys = {}; for (const k of this.d.keys){ if (keys[k.k]) p.push({w:'k' + k.k, t:`Key ${k.k} has two blocks`}); keys[k.k] = 1; }
     return p;
   },
@@ -142,7 +142,7 @@ const Prog = {
   async upload(){
     if (this.busy || this.scanning) return;
     if (!BLE.connected){ toast('Connect the vehicle first', 'warn'); return; }
-    if (!BLE.canProg){ toast('This vehicle has old firmware. Upload the new vehicle code once with the Arduino IDE.', 'bad'); return; }
+    if (!BLE.canProg){ toast('This vehicle has old firmware. Upload the new vehicle code with Flash code on the home page.', 'bad'); return; }
     const pr = this.problems(); if (pr.length){ toast(pr[0].t, 'bad'); renderCode(); return; }
     Drive.stopAll(); this.busy = true; renderCode();
     const L = this.lines(), oldName = BLE.name;
@@ -198,7 +198,7 @@ function renderCodeRobot(){
   tag.className = 'tag ' + (synced ? 'ok' : 'violet'); tag.textContent = synced ? 'On vehicle ✓' : 'Not uploaded';
   let ic = 'i-bt', cls = '', title, sub, btns;
   if (!BLE.connected){ title = 'Connect your vehicle'; sub = 'Turn the vehicle on, then connect over Bluetooth to send your commands.'; btns = `<button class="btn btn--grad" id="cConnect">${icon('i-bt')}Connect vehicle</button>`; }
-  else if (!BLE.canProg){ ic = 'i-warn'; cls = 'warn'; title = `${esc(BLE.name || 'Vehicle')} · firmware ${esc(BLE.fw || '?')}`; sub = 'This vehicle has old firmware. Upload the new vehicle code (aiv-2.2) once with the Arduino IDE, then come back.'; btns = ''; }
+  else if (!BLE.canProg){ ic = 'i-warn'; cls = 'warn'; title = `${esc(BLE.name || 'Vehicle')} · firmware ${esc(BLE.fw || '?')}`; sub = 'This vehicle has old firmware. Upload the new vehicle code (aiv-2.2) with Flash code on the home page, then come back.'; btns = ''; }
   else {
     cls = synced ? 'ok' : ''; ic = synced ? 'i-check' : 'i-upload';
     title = `${esc(BLE.name || 'Vehicle')} · firmware ${esc(BLE.fw)}`;

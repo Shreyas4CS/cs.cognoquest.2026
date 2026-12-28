@@ -58,12 +58,13 @@ const View = {
   cur:'home',
   set(v){
     this.cur = v;
-    for (const [k, id] of [['home', '#vHome'], ['cam', '#vCam'], ['app', '#vApp'], ['admin', '#vAdmin'], ['tut', '#vTut'], ['test', '#vTest']]) $(id).hidden = k !== v;
+    for (const [k, id] of [['home', '#vHome'], ['cam', '#vCam'], ['app', '#vApp'], ['admin', '#vAdmin'], ['tut', '#vTut'], ['test', '#vTest'], ['flash', '#vFlash']]) $(id).hidden = k !== v;
     document.body.style.overflow = v === 'cam' ? 'hidden' : '';
     if (v === 'app'){ AI.init(); if (!Link.peer) Link.start(); Page.set(Page.cur, true); }
     if (v === 'admin') Admin.enter();
     if (v === 'tut' && typeof Tut !== 'undefined') Tut.render();
     if (typeof MotorTest !== 'undefined'){ if (v === 'test') MotorTest.enter(); else MotorTest.leave(); }
+    if (typeof Flash !== 'undefined'){ if (v === 'flash') Flash.enter(); else Flash.leave(); }
     if (typeof Gate !== 'undefined') Gate.check();
     if (v !== 'cam' && Cam.joined) Cam.leave();
     if (v !== 'app' && typeof GCam !== 'undefined'){ Gest.stopRec(); GCam.stop(); }
@@ -409,6 +410,7 @@ function routeHash(){
   else if (h === '#admin') View.set('admin');
   else if (h === '#tutorials') View.set('tut');
   else if (h === '#test') View.set('test');
+  else if (h === '#flash') View.set('flash');
   else if (!h || h === '#' || h === '#home') View.set('home');
 }
 
