@@ -205,11 +205,17 @@ function classifyBoxes(classify, f, boxes, gray){
    WI-FI LINK (laptop side) · WebRTC via PeerJS
    ===================================================================== */
 const newCode = () => Array.from({length:4}, () => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random()*23)]).join('');
+/* the code is kept for this browser tab only: a refresh reconnects, a new day / new team is asked again */
+const tabCode = {
+  get(){ try { return sessionStorage.getItem('cq.code') || ''; } catch { return ''; } },
+  set(c){ try { c ? sessionStorage.setItem('cq.code', c) : sessionStorage.removeItem('cq.code'); } catch {} }
+};
 const Link = {
-  peer:null, code:LS.get('code', null) || newCode(), conn:null, call:null, state:'off', rtt:null, info:null, retryT:0, onAck:null,
+  peer:null, owner:null, code:tabCode.get(), maxTries:8, conn:null, call:null, state:'off', rtt:null, info:null, retryT:0, onAck:null,
   url(){ return location.href.split('#')[0] + '#cam=' + this.code; },
   start(){
-    clearTimeout(this.retryT); LS.set('code', this.code);
+    clearTimeout(this.retryT); if (!this.code) return;                 // no code entered yet: no phone can connect
+    tabCode.set(this.code);
     try { this.peer?.destroy(); } catch {}
     if (!window.Peer){ this.state = 'bad'; renderPairStatus('The Wi-Fi link library did not load. Check the internet connection.'); return; }
     this.state = 'busy'; renderPairStatus();
@@ -217,12 +223,13 @@ const Link = {
     p.on('open', () => { if (p === this.peer){ this.idTries = 0; this.state = 'ready'; renderPairStatus(); renderSource(); } });
     p.on('error', e => {
       if (p !== this.peer) return;
-      if (e.type === 'unavailable-id'){ try { p.destroy(); } catch {} this.state = 'busy'; renderPairStatus(); if ((this.idTries = (this.idTries || 0) + 1) > 8){ const old = this.code; this.idTries = 0; this.custom = false; this.code = newCode(); toast(`Code ${old} is being used by another laptop. Switched to ${this.code}.`, 'warn'); renderPairStatus(); } this.retryT = setTimeout(() => this.start(), 2500); return; }
+      if (e.type === 'unavailable-id'){ try { p.destroy(); } catch {} this.state = 'busy'; renderPairStatus(); if ((this.idTries = (this.idTries || 0) + 1) > this.maxTries){ this.codeTaken(); return; } this.retryT = setTimeout(() => this.start(), 2500); return; }
       if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)){ this.state = 'bad'; renderPairStatus('Cannot reach the pairing service. Retrying…'); renderSource(); this.retryT = setTimeout(() => this.start(), 5000); return; }
       console.warn('peer', e.type, e);
     });
     p.on('disconnected', () => { if (p === this.peer && !p.destroyed) setTimeout(() => { try { p.reconnect(); } catch {} }, 1500); });
     p.on('call', call => {
+      if (!this.accept(call)){ setTimeout(() => { try { call.close(); } catch {} }, 1500); return; }
       if (this.call && this.call !== call){ try { this.call.close(); } catch {} }
       this.call = call; this.seen = performance.now(); call.answer();
       call.on('stream', s => { if (this.call === call){ this.seen = performance.now(); Source.setRemote(s); } });
@@ -231,28 +238,43 @@ const Link = {
       pc?.addEventListener('iceconnectionstatechange', () => { if (['failed', 'closed'].includes(pc.iceConnectionState) && this.call === call){ this.call = null; Source.remoteLost(); } });
     });
     p.on('connection', conn => {
+      if (!this.accept(conn)){ conn.on('open', () => { conn.send({t:'busy'}); setTimeout(() => { try { conn.close(); } catch {} }, 1000); }); return; }
       if (this.conn && this.conn !== conn){ try { this.conn.close(); } catch {} }
       this.conn = conn;
-      conn.on('data', d => this.onData(d));
+      conn.on('data', d => { if (this.conn === conn) this.onData(d); });
       conn.on('open', () => { this.seen = performance.now(); if (Source.off && Source.want === 'phone') conn.send({t:'camOff'}); renderSource(); renderSend(); });
       conn.on('close', () => { if (this.conn === conn){ this.conn = null; this.rtt = null; renderSource(); renderSend(); } });
     });
+  },
+  /* one laptop = one phone: while a phone is connected, any other phone is refused. The same phone may always come back */
+  accept(c){
+    const dev = c.metadata?.dev || c.peer;
+    if (this.owner && this.owner !== dev && performance.now() - (this.seen || 0) < 6000) return false;
+    if (this.owner !== dev) this.seen = performance.now();
+    this.owner = dev; return true;
+  },
+  /* another laptop has this code: never share it, ask for a different one */
+  codeTaken(){
+    const old = this.code, m = $('#modal'), open = !m.hidden && m._pair;
+    this.peer = null; this.code = ''; this.idTries = 0; this.state = 'off'; tabCode.set('');
+    toast(`Code ${old} is already used by another laptop. Enter a different code.`, 'bad'); renderSource();
+    if (open){ m._close?.(false); setTimeout(openPair, 0); }
   },
   /* the organisers / team can pick their own 4-letter code */
   setCode(c){
     c = (c || '').toUpperCase().replace(/[^A-Z]/g, '');
     if (c.length !== 4){ toast('The code must be exactly 4 letters (A to Z)', 'warn'); return false; }
-    if (c === this.code) return true;
+    if (c === this.code){ if (!this.peer) this.start(); return true; }
     if (Source.remote && !confirm(`The vehicle camera is connected with code ${this.code}. Changing the code disconnects it. Continue?`)) return false;
-    clearTimeout(this.retryT); this.idTries = 0; this.custom = true; this.code = c;
+    clearTimeout(this.retryT); this.idTries = 0; this.maxTries = 2; this.code = c;
     if (Source.remote || this.call) this.drop(`Pairing code changed to ${c}. Reconnect the phone with the new code.`);
     this.start(); return true;
   },
-  newCode(){ this.idTries = 0; this.custom = false; this.code = newCode(); try { this.call?.close(); } catch {} this.start(); },
+  newCode(){ this.idTries = 0; this.maxTries = 2; this.code = newCode(); this.drop(); this.start(); },
   send(o){ if (this.conn?.open) this.conn.send(o); },
   /* the phone went away (screen off, browser closed, out of range): drop it right away */
   drop(why){
-    const c = this.call, k = this.conn; this.call = null; this.conn = null; this.rtt = null; this.info = null;
+    const c = this.call, k = this.conn; this.call = null; this.conn = null; this.owner = null; this.rtt = null; this.info = null;
     try { c?.close(); } catch {} try { k?.close(); } catch {}
     if (Source.remote) Source.remoteLost(why); else { renderSource(); renderPairStatus(); }
     renderSend();
@@ -277,8 +299,21 @@ const Link = {
 };
 /* heartbeat: the phone pings every 2 s. If nothing arrives for 6 s, the phone is off or gone */
 setInterval(() => { if (Source.remote && performance.now() - (Link.seen || 0) > 6000) Link.drop('Vehicle camera phone stopped responding. Disconnected.'); }, 1500);
-function openPair(){
-  if (!Link.peer) Link.start();
+/* Vehicle cam: first ask for the code, then show the QR for the phone */
+async function openPair(){ if (await askCode()) showPair(); }
+function askCode(){
+  return modal({title:'Enter your vehicle camera code', ok:'', cancel:'Cancel', text:'Type <b>4 letters</b> for your team. Your phone must use the <b>same code</b>, so it cannot connect to another team\'s laptop.', extra:`
+    <div class="codeedit" style="margin-top:.9rem;flex-wrap:wrap"><input class="inp" id="askIn" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Vehicle camera code"><button class="btn btn--brand" id="askGo">Continue</button><button class="btn btn--ghost btn--sm" id="askRnd">Make a code for me</button></div>
+    <p class="hint" style="margin-top:.6rem">Every team needs a different code.</p>`,
+    onOpen:m => { m._pair = true;
+      const inp = $('#askIn'), go = () => { if (Link.setCode(inp.value)) m._close?.(true); else inp.focus(); };
+      inp.value = Link.code; setTimeout(() => { inp.focus(); inp.select(); }, 50);
+      $('#askGo').onclick = go; $('#askRnd').onclick = () => { inp.value = newCode(); inp.focus(); };
+      inp.addEventListener('input', () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); go(); } });
+    }}).then(v => { $('#modal')._pair = false; return v && !Source.remote; });
+}
+function showPair(){
   modal({title:'Connect the vehicle camera', ok:'', cancel:'Close', wide:true, text:'The phone connects with this code from <b>any Wi-Fi or mobile data</b>. The same Wi-Fi as this laptop gives the sharpest, fastest video.', extra:`
     <div class="pair"><div class="qrbox" id="pairQr"></div><div>
       <small class="hint">Pairing code</small><div class="paircode" id="pairCode">${Link.code}</div>
@@ -304,7 +339,9 @@ function renderPairStatus(msg){
   const q = $('#pairQr'); if (!q) return;
   const st = Link.state, tag = $('#peerTag');
   $('#pairCode').textContent = Link.code;
-  if (window.qrcode){ const g = qrcode(0, 'M'); g.addData(Link.url()); g.make(); q.innerHTML = g.createSvgTag({cellSize:4, margin:1, scalable:true}); }
+  const sure = Source.remote || st === 'ready';                        // the QR shows only once the code is really ours
+  if (!sure) q.innerHTML = `<small class="hint" style="text-align:center">${st === 'bad' ? 'Offline' : 'Checking the code…'}</small>`;
+  else if (window.qrcode){ const g = qrcode(0, 'M'); g.addData(Link.url()); g.make(); q.innerHTML = g.createSvgTag({cellSize:4, margin:1, scalable:true}); }
   tag.className = 'tag ' + (Source.remote ? 'ok' : st === 'ready' ? 'sky' : st === 'bad' ? 'bad' : 'warn');
   const nt = Source.remote && Link.info?.net && Link.info.net !== 'unknown' ? ` · ${NET_TXT[Link.info.net]}` : '';
   tag.innerHTML = `<span class="dot" data-s="${Source.remote || st === 'ready' ? 'ok' : st === 'bad' ? 'bad' : 'busy'}"></span>${Source.remote ? 'Phone streaming' + nt : st === 'ready' ? 'Waiting for the phone' : st === 'bad' ? esc(msg || 'Offline') : 'Starting…'}`;
@@ -313,6 +350,8 @@ function renderPairStatus(msg){
 /* =====================================================================
    VEHICLE CAMERA (phone side)
    ===================================================================== */
+/* a random id for this phone, so the laptop knows the same phone is coming back */
+const camDev = LS.get('camDev', null) || Array.from({length:4}, () => Math.random().toString(36).slice(2, 7)).join(''); LS.set('camDev', camDev);
 const Cam = {
   stream:null, facing:'environment', torch:false, qSel:LS.get('camQSel', 'auto'), q:'480', net:'unknown', zoom:1, zoomF:1, focus:'auto', wide:LS.get('camWide', false), wideHow:undefined, wideDev:null, wideMin:1, scanning:false, peer:null, conn:null, call:null, code:'', joined:false, retryT:0, pingT:0, wake:null, model:null, detT:0,
   async open(){
@@ -338,7 +377,7 @@ const Cam = {
     code = (code || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
     if (code.length !== 4){ toast('Type the 4-letter code shown on the laptop', 'warn'); return; }
     if (this.asleep) return;
-    this.code = code; LS.set('camCode', code); this.joined = true; $('#camJoin').hidden = true;
+    this.code = code; this.joined = true; $('#camJoin').hidden = true;
     if (!this.stream && !(await this.open())){ $('#camJoin').hidden = false; this.joined = false; return; }
     this.keepAwake();
     if (!window.Peer){ camStatus('bad', 'Link library missing', 'Check the internet connection and reload'); return; }
@@ -360,11 +399,11 @@ const Cam = {
     const id = PEER_PREFIX + this.code.toLowerCase();
     const oc = this.conn, ok = this.call; this.conn = this.call = null; this.linkUp = false;   // forget the old link first, so closing it does not start another retry
     try { oc?.close(); } catch {} try { ok?.close(); } catch {}
-    const conn = this.conn = this.peer.connect(id, {reliable:true});
+    const conn = this.conn = this.peer.connect(id, {reliable:true, metadata:{dev:camDev}});
     conn.on('open', () => { this.sendInfo(); this.startPing(); });
     conn.on('data', d => this.onCmd(d));
     conn.on('close', () => { if (this.conn === conn) this.lost(); });
-    const call = this.call = this.peer.call(id, this.stream);
+    const call = this.call = this.peer.call(id, this.stream, {metadata:{dev:camDev}});
     if (!call){ this.retry(); return; }
     call.on('close', () => { if (this.call === call) this.lost(); });
     const pc = call.peerConnection;
@@ -467,6 +506,7 @@ const Cam = {
   startPing(){ clearInterval(this.pingT); this.pingT = setInterval(() => { if (this.conn?.open) this.conn.send({t:'ping', ts:performance.now()}); }, 2000); },
   onCmd(d){
     if (!d) return;
+    if (d.t === 'busy'){ const c = this.code; this.leave(); toast(`Laptop ${c} already has another phone. Check your team's code.`, 'bad'); return; }
     if (d.t === 'pong'){ const r = performance.now() - d.ts; $('#camRtt').textContent = Math.round(r) + ' ms'; this.conn?.open && this.conn.send({t:'rtt', v:r}); }
     else if (d.t === 'camOff') this.pause();
     else if (d.t === 'camOn') this.resume();
@@ -548,7 +588,7 @@ const Cam = {
   },
   async keepAwake(){ try { this.wake = await navigator.wakeLock?.request('screen'); } catch {} },
   leave(){ this.scanning = false; $('#camScan').hidden = true; this.joined = false; this.paused = false; this.asleep = false; $('#camPaused').hidden = true; clearTimeout(this.retryT); clearInterval(this.pingT); try { this.call?.close(); this.conn?.close(); this.peer?.destroy(); } catch {} this.call = this.conn = this.peer = null; this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; this.wake?.release?.(); this.wake = null;
-    $('#camLocal').srcObject = null; $('#camLive').hidden = true; $('#camDet').hidden = true; $('#camJoin').hidden = false; camStatus('', 'Not connected', 'Enter the code from the laptop'); renderRejoin(); }
+    $('#camLocal').srcObject = null; $('#camLive').hidden = true; $('#camDet').hidden = true; $('#camJoin').hidden = false; camStatus('', 'Not connected', 'Enter the code from the laptop'); clearCamCode(); }
 };
 /* status pill: shows the details for a few seconds when something changes, then shrinks to one short line. Problems stay open */
 let camStatT = 0, camIdleT = 0;

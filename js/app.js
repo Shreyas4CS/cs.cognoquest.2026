@@ -60,7 +60,7 @@ const View = {
     this.cur = v;
     for (const [k, id] of [['home', '#vHome'], ['cam', '#vCam'], ['app', '#vApp'], ['admin', '#vAdmin'], ['tut', '#vTut'], ['test', '#vTest'], ['flash', '#vFlash']]) $(id).hidden = k !== v;
     document.body.style.overflow = v === 'cam' ? 'hidden' : '';
-    if (v === 'app'){ AI.init(); if (!Link.peer) Link.start(); Page.set(Page.cur, true); }
+    if (v === 'app'){ AI.init(); if (!Link.peer && Link.code) Link.start(); Page.set(Page.cur, true); }
     if (v === 'admin') Admin.enter();
     if (v === 'tut' && typeof Tut !== 'undefined') Tut.render();
     if (typeof MotorTest !== 'undefined'){ if (v === 'test') MotorTest.enter(); else MotorTest.leave(); }
@@ -198,11 +198,10 @@ function renderPts(sel){
    ===================================================================== */
 // landing
 $('#hTeam').onclick = $('#hTeam2').onclick = $('#hLaunch').onclick = () => go('app', 'app');
-$('#hCam').onclick = () => { go('cam', 'cam'); $('#camCode').value = LS.get('camCode', ''); renderRejoin(); };
-function renderRejoin(){ const c = LS.get('camCode', ''), b = $('#camReBtn'); b.hidden = !c; if (c) b.innerHTML = `${icon('i-link')}Reconnect to laptop ${c}`; }
+$('#hCam').onclick = () => { go('cam', 'cam'); clearCamCode(); };
+function clearCamCode(){ $('#camCode').value = ''; }                      // always asked: an old code could join another team's laptop
 $('#camScanBtn').onclick = () => Cam.scan();
 $('#camScanX').onclick = () => Cam.stopScan();
-$('#camReBtn').onclick = () => Cam.join(LS.get('camCode', ''));
 $('#hAdmin').onclick = () => go('admin', 'admin');
 // Admin button in the team app and phone bars (asks first if that would interrupt something)
 $('#aAdmin').onclick = async () => {
@@ -405,7 +404,7 @@ $('#rClear').onclick = async () => { if (await modal({title:'Clear all results o
 function routeHash(){
   const h = location.hash, m = /^#cam=([A-Za-z]{4})/.exec(h);
   if (m){ View.set('cam'); $('#camCode').value = m[1].toUpperCase(); Cam.join(m[1]); }
-  else if (h === '#cam'){ View.set('cam'); $('#camCode').value = LS.get('camCode', ''); renderRejoin(); }
+  else if (h === '#cam'){ View.set('cam'); clearCamCode(); }
   else if (h === '#app') View.set('app');
   else if (h === '#admin') View.set('admin');
   else if (h === '#tutorials') View.set('tut');
