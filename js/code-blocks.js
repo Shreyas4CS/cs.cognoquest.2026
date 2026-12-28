@@ -8,13 +8,13 @@
    ===================================================================== */
 const PKEYS = [...'WASDQEZXRFGTIJKLUYBNVM', 'Up', 'Down', 'Left', 'Right', ...'1234567890'];
 const PKEY_LBL = k => ({Up:'↑ Up', Down:'↓ Down', Left:'← Left', Right:'→ Right'})[k] || k;
-const PMOVES = {f:'Move forward', b:'Move backward', l:'Spin left', r:'Spin right', fl:'Curve left', fr:'Curve right', tl:'Turn left (one tap)', tr:'Turn right (one tap)', stop:'Stop'};
+const PMOVES = {f:'Move forward', b:'Move backward', l:'Spin left', r:'Spin right', stop:'Stop'};
 const PSPEEDS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 for (const v of PSPEEDS) PMOVES['sp' + v] = `Set speed ${v}%`;
-const PMOVE_SHORT = {f:'forward', b:'back', l:'spin L', r:'spin R', fl:'curve L', fr:'curve R', tl:'turn L', tr:'turn R', stop:'stop'};
+const PMOVE_SHORT = {f:'forward', b:'back', l:'spin L', r:'spin R', stop:'stop'};
 for (const v of PSPEEDS) PMOVE_SHORT['sp' + v] = `speed ${v}%`;
 const moveOpts = cur => `<optgroup label="Move">${Object.entries(PMOVES).filter(([m]) => !m.startsWith('sp')).map(([m, t]) => `<option value="${m}" ${m === cur ? 'selected' : ''}>${t}</option>`).join('')}</optgroup><optgroup label="Speed">${PSPEEDS.map(v => `<option value="sp${v}" ${'sp' + v === cur ? 'selected' : ''}>Set speed ${v}%</option>`).join('')}</optgroup>`;
-const HOLD = {f:[1, 0], b:[-1, 0], l:[0, -1], r:[0, 1], fl:[1, -1], fr:[1, 1]};
+const HOLD = {f:[1, 0], b:[-1, 0], l:[0, -1], r:[0, 1]};   // forward + spin held together = a curve
 const KEYCODES = {ArrowUp:'Up', ArrowDown:'Down', ArrowLeft:'Left', ArrowRight:'Right'};   // keyboard code → block key name
 const SENS = {F:'Front', L:'Left', R:'Right', B:'Back'};
 const TRIG_PINS = [4, 5, 15, 16, 17, 18, 19, 21, 22, 23, 32, 33], ECHO_PINS = [...TRIG_PINS, 34, 35, 36, 39];
@@ -39,6 +39,9 @@ function obsText(o, html = true){
   const what = {STOP:b('stop'), SLOW:`${b('slow down')} to ${o.speed}%`, LEFT:`${b('steer left')} for ${fmtS(o.secs)} at ${o.speed}%`, RIGHT:`${b('steer right')} for ${fmtS(o.secs)} at ${o.speed}%`, BACK:`${b('back up')} for ${fmtS(o.secs)} at ${o.speed}%`}[o.act];
   return `When the ${b(SENS[o.s] + ' sensor')} is less than ${b(o.cm + ' cm')} → ${what}${o.always ? ' · always' : ' · in Auto drive'}`;
 }
+
+/* keys saved with a move that no longer exists (curve, one-tap turn) are taken out */
+(() => { const p = LS.get('prog', null), k = p?.keys?.filter(x => PMOVES[x.m]); if (k && k.length !== p.keys.length) LS.set('prog', {...p, keys:k}); })();
 
 const Prog = {
   d:Object.assign(PROG_DEF(), LS.get('prog', {})),
@@ -334,16 +337,16 @@ function renderKeys(){
   const moves = Prog.d.keys.filter(k => !k.m.startsWith('sp')), speeds = Prog.d.keys.filter(k => k.m.startsWith('sp')).sort((a, b) => +a.m.slice(2) - +b.m.slice(2));
   const kb = $('#kbd'); if (!kb) return;
   /* arrow pad, like Q W E / A S D on a keyboard. Keys that do the same move share one button (e.g. "W ↑").
-       turn L / curve L | forward | turn R / curve R
-       spin L           |  back   | spin R
-       curve or turn    |  stop   | curve or turn       (when both a curve and a one-tap turn exist) */
-  const SLOT = {f:[1, 2], b:[2, 2], l:[2, 1], r:[2, 3], fl:[1, 1], fr:[1, 3], tl:[1, 1], tr:[1, 3], stop:[3, 2]}, ALT = {fl:[3, 1], fr:[3, 3], tl:[3, 1], tr:[3, 3]};
+              | forward |
+       spin L |  back   | spin R
+              |  stop   | */
+  const SLOT = {f:[1, 2], b:[2, 2], l:[2, 1], r:[2, 3], stop:[3, 2]};
   const groups = []; for (const k of moves){ const g = groups.find(x => x.m === k.m); if (g) g.keys.push(k.k); else groups.push({m:k.m, keys:[k.k]}); }
-  const order = ['f', 'b', 'l', 'r', 'tl', 'tr', 'fl', 'fr', 'stop'], taken = new Set();
+  const order = ['f', 'b', 'l', 'r', 'stop'];
   groups.sort((x, y) => order.indexOf(x.m) - order.indexOf(y.m));
-  for (const g of groups) g.p = [SLOT[g.m], ALT[g.m]].find(p => p && !taken.has(p + '')) || null, g.p && taken.add(g.p + '');
+  for (const g of groups) g.p = SLOT[g.m] || null;
   const rows = Math.max(2, ...groups.map(g => g.p ? g.p[0] : 3));
-  const keyHtml = g => `<div class="key${g.m === 'tl' || g.m === 'tr' ? ' turnk' : ''}${g.m === 'stop' ? ' stopk' : ''}${g.keys.length > 1 ? ' multi' : ''}" data-k="${esc(g.keys[0])}" data-ks="${esc(g.keys.join(' '))}" title="${esc(g.keys.map(PKEY_LBL).join(' or '))}: ${esc(PMOVES[g.m])}"${g.p ? ` style="grid-row:${g.p[0]};grid-column:${g.p[1]}"` : ''}>${esc(g.keys.map(short).join(' '))}<small>${PMOVE_SHORT[g.m]}</small></div>`;
+  const keyHtml = g => `<div class="key${g.m === 'stop' ? ' stopk' : ''}${g.keys.length > 1 ? ' multi' : ''}" data-k="${esc(g.keys[0])}" data-ks="${esc(g.keys.join(' '))}" title="${esc(g.keys.map(PKEY_LBL).join(' or '))}: ${esc(PMOVES[g.m])}"${g.p ? ` style="grid-row:${g.p[0]};grid-column:${g.p[1]}"` : ''}>${esc(g.keys.map(short).join(' '))}<small>${PMOVE_SHORT[g.m]}</small></div>`;
   kb.innerHTML = (moves.length ? groups.map(keyHtml).join('')
     : `<div class="kbempty">No move keys yet.<br>Add a <b>move command</b> in <a href="#" class="lnk" data-go="code">Vehicle setup</a>.</div>`) + `<div class="key space" data-k="stop" style="grid-row:${moves.length ? rows + 1 + Math.ceil(groups.filter(g => !g.p).length/3) : 'auto'}">SPACE · STOP</div>`;
   const nr = $('#numrow'); nr.hidden = !speeds.length;

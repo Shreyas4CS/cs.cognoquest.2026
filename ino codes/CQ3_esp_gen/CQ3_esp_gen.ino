@@ -2,7 +2,7 @@
   =====================================================================
    COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.3  (block runner)
    by CognoSpace  ·  for CognoQuest
-   BOARD: GENERIC ESP32 + L298N motor driver (6 motor pins)
+   BOARD: ESP32 DEV MODULE + L298N motor driver (6 motor pins)
    Works with the website: main app and Test vehicle page.
   =====================================================================
    Upload this ONCE with the Arduino IDE. After that, teams change their

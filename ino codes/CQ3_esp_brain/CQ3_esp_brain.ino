@@ -2,7 +2,7 @@
   =====================================================================
    COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.3  (block runner)
    by CognoSpace  ·  for CognoQuest
-   BOARD: ESP32 BRAIN with the NAND-gate motor PCB (4 motor pins)
+   BOARD: ESP32 NAND, with the NAND-gate motor PCB (4 motor pins)
    Works with the website: main app and Test vehicle page.
   =====================================================================
    Upload this ONCE with the Arduino IDE. After that, teams change their

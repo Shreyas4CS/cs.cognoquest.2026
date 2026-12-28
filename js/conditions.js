@@ -18,10 +18,10 @@ const ACT = {
   left: {g:'move', t:'Turn left', sh:'Left', ic:'i-turnl', c:'#10C08A', d:'Spins left for some seconds.', secs:[.1, 9999, .1], speed:1, move:'l', def:{secs:.7, speed:60}},
   right:{g:'move', t:'Turn right', sh:'Right', ic:'i-turnr', c:'#10C08A', d:'Spins right for some seconds.', secs:[.1, 9999, .1], speed:1, move:'r', def:{secs:.7, speed:60}},
   uturn:{g:'move', t:'U-turn', sh:'U-turn', ic:'i-uturn', c:'#10C08A', d:'Spins round for some seconds.', secs:[.1, 9999, .1], speed:1, move:'r', def:{secs:1.4, speed:60}},
-  curvel:{g:'move', t:'Curve left', sh:'Curve L', ic:'i-turnl', c:'#0B8F6B', d:'Drives forward while bending left, like a car on a bend.', secs:[.1, 9999, .1], speed:1, move:'cl', def:{secs:1, speed:60}},
-  curver:{g:'move', t:'Curve right', sh:'Curve R', ic:'i-turnr', c:'#0B8F6B', d:'Drives forward while bending right.', secs:[.1, 9999, .1], speed:1, move:'cr', def:{secs:1, speed:60}},
-  lane: {g:'move', t:'Change lane', sh:'Lane', ic:'i-switch', c:'#0B8F6B', d:'Half turn, a short drive, half turn back: moves over one lane (uses your Q / E turn time).', secs:[.2, 9999, .1], speed:1, side:1, combo:1, def:{secs:.8, speed:50, side:'l'}},
-  around:{g:'move', t:'Go around it', sh:'Go around', ic:'i-rot', c:'#0B8F6B', d:'Drives round an obstacle and back to the same line (uses your Q / E turn time).', secs:[.2, 9999, .1], speed:1, side:1, combo:1, def:{secs:.8, speed:50, side:'r'}},
+  curvel:{g:'move', t:'Curve left', sh:'Curve L', old:1, ic:'i-turnl', c:'#0B8F6B', d:'Drives forward while bending left, like a car on a bend.', secs:[.1, 9999, .1], speed:1, move:'cl', def:{secs:1, speed:60}},
+  curver:{g:'move', t:'Curve right', sh:'Curve R', old:1, ic:'i-turnr', c:'#0B8F6B', d:'Drives forward while bending right.', secs:[.1, 9999, .1], speed:1, move:'cr', def:{secs:1, speed:60}},
+  lane: {g:'move', t:'Change lane', sh:'Lane', ic:'i-switch', c:'#0B8F6B', d:'Half turn, a short drive, half turn back: moves over one lane (uses your quarter turn time from Step 3).', secs:[.2, 9999, .1], speed:1, side:1, combo:1, def:{secs:.8, speed:50, side:'l'}},
+  around:{g:'move', t:'Go around it', sh:'Go around', ic:'i-rot', c:'#0B8F6B', d:'Drives round an obstacle and back to the same line (uses your quarter turn time from Step 3).', secs:[.2, 9999, .1], speed:1, side:1, combo:1, def:{secs:.8, speed:50, side:'r'}},
   dance:{g:'move', t:'Victory dance', sh:'Dance', ic:'i-sparkle', c:'#FF4F87', d:'Wiggles left and right and honks. For the finish line!', combo:1, def:{speed:60}},
   speed:{g:'speed', t:'Change speed', sh:'Speed', ic:'i-gauge', c:'#D69A00', d:'In a zone: the new zone speed. Outside a zone: your driving speed.', speed:1, def:{speed:40}},
   faster:{g:'speed', t:'Speed up by', sh:'Faster', ic:'i-up', c:'#D69A00', d:'Adds to the speed (the zone speed inside a zone).', by:1, def:{by:10}},
@@ -365,13 +365,6 @@ const Rules = {
     this.log(this.zone.label, s.k === 'auto' ? `Auto zone: vehicle drives at ${s.speed}%, manual off` : s.k === 'gzone' ? 'Gesture zone: your hand drives, keyboard off' : s.k === 'park' ? `Parking mode: ${s.dir === 's' ? 'still' : `creeping ${PARK_DIR[s.dir] || 'backward'} at ${s.speed}%`}, manual off` : `Speed zone: max ${s.speed}%`);
     beep(740, .08); setTimeout(() => beep(990, .1), 120); this.apply();
   },
-  /* manual Q / E timed turns (Drive.turn) */
-  startMove(steps, r, name){
-    if (!steps.length || this.seq) return;
-    const s = steps[0];
-    this.seq = {r:r || null, manual:!r, label:name || 'Move', acts:[], i:0, cur:{kind:'move', l:s.l, r:s.r, until:performance.now() + s.ms, name:name || 'Move'}};
-    BLE.latest = null; this.apply();
-  },
   turnDone(){},
   /* timers, 10x a second */
   time(){
@@ -379,8 +372,7 @@ const Rules = {
     const go = gestOn(); if (go !== this.gWas && typeof GestUI !== 'undefined'){ this.gWas = go; GestUI.renderSplit(); }   // a Gesture zone opens / closes the laptop camera
     if (View.cur === 'app' && Page.cur === 'rules') renderRuleLive();
     if (!this.active()){
-      const manual = this.seq?.manual && View.cur === 'app' && Page.cur === 'mission';   // Q / E work any time
-      if (!manual){ if (this.zone || this.seq || this.slow || this.boost || this.pending.length){ this.pending = []; this.clear(true); } return; }
+      if (this.zone || this.seq || this.slow || this.boost || this.pending.length){ this.pending = []; this.clear(true); } return;
     }
     this.timeTick(now);
     let p; while (!this.seq && (p = this.pending.find(x => now >= x.at))){ this.pending = this.pending.filter(x => x !== p); this.exec(p.r); }
@@ -489,7 +481,7 @@ const Rules = {
         cls = 'gest'; head = `${icon('i-hand')}<b>${z?.k === 'gzone' ? 'GESTURE ZONE · ' + esc(z.label) : 'GESTURE CONTROL'}</b><span>your hand drives · keyboard off</span>`;
         right = g ? `<span class="gnow" style="--c:${g.color}">${icon('i-hand')}${esc(g.name)}</span>` : `<span class="gnow">${typeof GCam !== 'undefined' && GCam.on ? 'no gesture' : 'laptop camera off'}</span>`;
         sub = ng ? `${ng} gesture condition${ng > 1 ? 's' : ''} · show a gesture to the laptop camera · <kbd>Space</kbd> stops` : 'No gesture conditions yet: add them in <b>Step 4 · Rule builder</b> (WHEN → a gesture)'; if (z?.k === 'gzone') sub = zEnd() + zIn(); }
-      else sub = n ? `${n} condition${n > 1 ? 's' : ''} watching · <kbd>Q</kbd>/<kbd>E</kbd> timed turns` : 'No conditions · <kbd>Q</kbd>/<kbd>E</kbd> timed turns';
+      else sub = n ? `${n} condition${n > 1 ? 's' : ''} watching` : 'No conditions';
     }
     if (q?.cur?.kind === 'wait' || q?.cur?.kind === 'rep') sub = (sub ? sub + ' · ' : '') + `${esc(q.label)}: ${q.cur.kind === 'wait' ? (q.cur.w ? 'waiting' : `waiting ${Math.ceil(Math.max(0, (q.cur.until - now)/1000))} s`) : 'repeating'}`;
     if (pend) sub = (sub ? sub + ' · ' : '') + pend;
@@ -618,7 +610,7 @@ function actsBlock(acts, path, inZone, trigger){
 }
 function picker(path, inZone){
   return `<div class="cpick">${ACT_GROUPS.map(([g, name]) => {
-    const ks = Object.keys(ACT).filter(k => ACT[k].g === g && !(inZone && ACT[k].zone));
+    const ks = Object.keys(ACT).filter(k => ACT[k].g === g && !ACT[k].old && !(inZone && ACT[k].zone));
     return ks.length ? `<div class="cpg"><small>${name}</small><div class="cpgrid">${ks.map(k => `<button class="cpt" data-pick="${k}" data-list="${path}" style="--c:${ACT[k].c}" title="${esc(ACT[k].d)}">${icon(ACT[k].ic)}<span>${ACT[k].t}</span></button>`).join('')}</div></div>` : '';
   }).join('')}</div>`;
 }

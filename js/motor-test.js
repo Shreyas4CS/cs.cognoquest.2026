@@ -18,7 +18,7 @@ const MT_STEPS = [
   {k:'sl', t:'Spin left',            l:-1, r:1},
   {k:'sr', t:'Spin right',           l:1,  r:-1}
 ];
-const MT_PAD = [['cl', 'Curve left', .35, 1, 'i-turnl'], ['f', 'Forward', 1, 1, 'i-arrowup'], ['cr', 'Curve right', 1, .35, 'i-turnr'],
+const MT_PAD = [['lf', 'Left forward', 1, 0, 'i-arrowup'], ['f', 'Forward', 1, 1, 'i-arrowup'], ['rf', 'Right forward', 0, 1, 'i-arrowup'],
   ['sl', 'Spin left', -1, 1, 'i-rot'], ['stop', 'Stop', 0, 0, 'i-stop'], ['sr', 'Spin right', 1, -1, 'i-rot'],
   ['lb', 'Left back', -1, 0, 'i-arrowdown'], ['b', 'Backward', -1, -1, 'i-arrowdown'], ['rb', 'Right back', 0, -1, 'i-arrowdown']];
 /* driver side of each wheel on the two boards (the generic code has SWAP_SIDES true) */

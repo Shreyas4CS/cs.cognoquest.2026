@@ -70,7 +70,7 @@ const Calib = {
 };
 
 /* "Fix the wheel directions" without touching the wires. Saved in the settings and used by EVERY way of
-   driving: arrow keys, on-screen buttons, Q/E turns, conditions (Rule Builder), Code mode and these tests.
+   driving: arrow keys, on-screen buttons, conditions (Rule Builder), Code mode and these tests.
    (The vehicle's own obstacle rules from Step 2 run on the vehicle: for those, fix the wires.) */
 const CAL_DIR = [
   {k:'swapLR', t:'Swap left and right wheels', d:'Use this when “Left wheel forward” turns the RIGHT wheel. Left goes left again, also in the obstacle rules (the program is uploaded again).'},
@@ -143,7 +143,7 @@ function renderCalib(){
       <small class="hint" style="display:block;margin-top:.7rem">Still crooked with trim? Set the power (PWM) of each side of the motor driver: goes left → more left power or less right power.</small>
     </div>
     <div class="calc ${tu === 'ok' ? 'ok' : ''} ${run?.id === 'turn' ? 'run' : ''}">
-      <div class="calh"><span class="cali">${icon('i-rot')}</span><div class="grow"><b>One-tap turn (Q / E)</b><small>The vehicle spins right for the turn time. Is it a quarter turn (90°)? “Change lane” and “Go around it” use this too.</small></div>
+      <div class="calh"><span class="cali">${icon('i-rot')}</span><div class="grow"><b>Quarter turn (90°)</b><small>The vehicle spins right for the turn time. Is it a quarter turn (90°)? “Change lane”, “Go around it” and turn_left(90) use this.</small></div>
         ${tu === 'ok' ? `<span class="calr ok">${icon('i-check')}90°</span>` : ''}<button class="btn btn--sm" data-cal="turn" ${live ? '' : 'disabled'}>${icon('i-play')}${tu ? 'Test again' : 'Test'}</button></div>
       ${Calib.asked === 'turn' && !run || (tu && tu !== 'ok') ? `<div class="calq"><span>It turned…</span><button data-cal="tturn" data-v="less">too little</button><button class="ok ${tu === 'ok' ? 'on' : ''}" data-cal="tturn" data-v="ok">just 90°</button><button data-cal="tturn" data-v="more">too much</button></div>` : ''}
       <div class="calsl2"><label class="field"><span>Turn time <output class="mono">${fmtS(S.qeSecs)}</output></span><input type="range" data-cal="qe" min="0.2" max="2" step="0.05" value="${S.qeSecs}"></label>

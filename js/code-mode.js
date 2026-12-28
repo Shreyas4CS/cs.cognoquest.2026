@@ -9,7 +9,7 @@
    ===================================================================== */
 const CS_DEF = {enabled:true, mult:1.5, minConf:.6, rate:10, msPerDeg:0, budget:5000};
 const csCfg = () => ({...CS_DEF, ...(LS.get('adm.cs', null) || {}), ...(CodeMode.event || {})});
-/* "msPerDeg 0" = use this team's own calibration (Step 3: the Q / E turn time is a 90° turn) */
+/* "msPerDeg 0" = use this team's own calibration (Step 3: the quarter turn time is a 90° turn) */
 const csMsPerDeg = () => { const c = csCfg(); return c.msPerDeg > 0 ? c.msPerDeg : Math.round((S.qeSecs || .7)*1000/90*100)/100; };
 
 /* =====================================================================
@@ -313,7 +313,7 @@ const CodeMode = {
     if (cur && !preds.some(p => norm(p.label) === norm(cur.name))) preds.push({label:cur.name, conf:res?.conf || 0});
     const sensors = {}; for (const [k, s] of Object.entries(CS_SENSORS)){ const v = s.read(); if (v !== null && v !== undefined) sensors[k] = v; }
     /* keys held on the keyboard AND on the on-screen buttons; also by what they do: key("back"), key("forward"), key("left"), key("right") */
-    const keys = new Set(this.keys), MV = {f:'forward', b:'back', l:'left', r:'right', fl:'forward', fr:'forward'}, AR = {ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right'};
+    const keys = new Set(this.keys), MV = {f:'forward', b:'back', l:'left', r:'right'}, AR = {ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right'};
     for (const k of Drive.keys){ keys.add(AR[k] || String(k).toLowerCase()); const m = MV[Prog.move(k)]; if (m){ keys.add(m); if (m === 'back') keys.add('reverse'); } }
     /* the steady hand gesture from the laptop camera (Gesture control) */
     const G = typeof Gest !== 'undefined' && gestOn() && GCam.on ? Gest : null;
@@ -382,7 +382,7 @@ const CodeMode = {
     const hold = r.cmd?.kind === 'stop' && !!r.controller && r.controller !== 'default';
     if (hold !== this.holdStop){ this.holdStop = hold; if (hold && Drive.keys.size) toast(`${this.cardName(r.controller)}: STOP (your keys are paused)`, 'warn'); Drive.update(); }
     if ((r.cap ?? 100) !== this.lastCap){ this.lastCap = r.cap ?? 100; if (!hold) Drive.update(); }   // speed_zone / slow_for cap your keys too
-    this.manual = !this.zoneLock && !hold && (Drive.keys.size > 0 || !!Rules.seq?.manual);   // otherwise your keys win (unless in an autonomous zone)
+    this.manual = !this.zoneLock && !hold && (Drive.keys.size > 0);   // otherwise your keys win (unless in an autonomous zone)
     if (this.manual) { this.sent = ''; return; }
     const [l, rr] = this.wheels(r.cmd);
     if (!l && !rr){ if (this.sent !== 'S') this.sendStop(); }
@@ -810,7 +810,7 @@ function renderCsAdmin(){
     <label class="field">Score multiplier for Code mode<input class="inp" type="number" step="0.1" min="1" max="5" data-cs="mult" value="${c.mult}"><small class="hint">Only when the team finishes the mission (END QR) in Code mode</small></label>
     <label class="field">Minimum confidence for see()<input class="inp" type="number" step="0.05" min="0.1" max="0.99" data-cs="minConf" value="${c.minConf}"></label>
     <label class="field">Ticks per second<input class="inp" type="number" step="1" min="2" max="30" data-cs="rate" value="${c.rate}"></label>
-    <label class="field">Turn calibration (ms per degree)<input class="inp" type="number" step="0.5" min="0" max="60" data-cs="msPerDeg" value="${c.msPerDeg}"><small class="hint">0 = each team's own Q/E calibration (Step 3)</small></label>
+    <label class="field">Turn calibration (ms per degree)<input class="inp" type="number" step="0.5" min="0" max="60" data-cs="msPerDeg" value="${c.msPerDeg}"><small class="hint">0 = each team's own quarter turn time (Step 3)</small></label>
     <label class="field">Steps per tick (budget)<input class="inp" type="number" step="500" min="500" max="50000" data-cs="budget" value="${c.budget}"></label>
   </div><p class="hint" style="margin-top:.6rem">These go into the mission START QR, so every team's laptop uses them. Print the <b>AUTO ZONE</b> and <b>ZONE EXIT</b> cards from a mission's QR cards: scanning AUTO ZONE locks the keyboard so only the team's code drives, until ZONE EXIT.</p>`;
   el.oninput = e => {

@@ -233,7 +233,7 @@ ${[
  ['Stop until…', 'stop_until_gone("Red signal")', 'or stop_until("Green signal"): waits until it sees another object'],
  ['Stop and wait', 'stop(3)', 'seconds'],
  ['Go forward · Reverse', 'forward(50, 1) · backward(50, 1)', 'speed %, seconds'],
- ['Turn left · Turn right', 'turn_left(90) · turn_right(90)', 'degrees (uses your Q/E calibration)'],
+ ['Turn left · Turn right', 'turn_left(90) · turn_right(90)', 'degrees (uses your quarter turn time from Step 3)'],
  ['U-turn', 'u_turn()', '180°'],
  ['Curve left · Curve right', 'curve_left(60, 1) · curve_right(60, 1)', 'speed %, seconds'],
  ['Change lane', 'change_lane("left")', '"left" or "right", then speed and seconds if you like'],
@@ -338,7 +338,7 @@ do:
 <tr><td>☐</td><td>The <b>Default</b> card says what to do when nothing is seen.</td></tr>
 <tr><td>☐</td><td>Cards are in the right order: the most important (stop!) at the top.</td></tr>
 <tr><td>☐</td><td>You tested with the camera (<b>Test</b>) and the robot did what you expected.</td></tr>
-<tr><td>☐</td><td>Turns are calibrated in Step 3 (<code>turn_left(90)</code> uses your Q/E turn time).</td></tr>
+<tr><td>☐</td><td>Turns are calibrated in Step 3 (<code>turn_left(90)</code> uses your quarter turn time).</td></tr>
 <tr><td>☐</td><td>You exported a backup <code>.json</code>, then pressed <b>Run</b> and the Mission bar says <b>CODE ARMED</b>. You know <kbd>Space</kbd> = STOP.</td></tr></table>
 </section>`);
 

@@ -1062,8 +1062,6 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
 .pill.auto{background:var(--violet);color:#fff}
 .stage.hit{animation:hitA .5s}
 @keyframes hitA{0%{box-shadow:0 0 0 0 rgba(240,67,79,.9)}30%{box-shadow:0 0 0 8px rgba(240,67,79,.7);transform:translateX(-4px)}60%{transform:translateX(4px)}100%{box-shadow:var(--sh2);transform:none}}
-.key.turnk{position:relative;color:var(--sky-d);background:var(--sky-s);border-color:#B5DCFF;font-size:.85rem}
-.key.turnk small{position:absolute;bottom:2px;font-size:.55rem;font-family:var(--f-m);opacity:.8}
 
 /* gyro */
 .gyro{display:flex;align-items:center;gap:.6rem;margin-top:.7rem;padding:.5rem .65rem;border-radius:13px;background:var(--bg);min-height:48px}
