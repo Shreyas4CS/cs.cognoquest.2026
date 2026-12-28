@@ -2,8 +2,9 @@
 /* =====================================================================
    TEST VEHICLE (home page → Test vehicle, #test) · no sign-in needed
    Checks Bluetooth, the ESP32, the motor driver and every wheel.
-   Best with the test code (ino codes/CognoAIVision_MotorTest): it also
-   reports the real pin levels. The normal vehicle codes work too.
+   Full checks with the V4 vehicle code (aiv-2.3) and with the test code
+   (ino codes/CognoAIVision_MotorTest): they also report the real pin levels.
+   Older codes and the NAND code can still drive every wheel.
    Drive lines go out raw: the Calibrate fixes are NOT used here, so you
    see what the wiring really does.
    ===================================================================== */
@@ -27,6 +28,8 @@ const MotorTest = {
   l:0, r:0, speed:60, both:false, hb:0, tick:0, was:false, pins:null, chk:null, info:null, ms:null, pingAt:0, log:[],
   run:null, res:{},
   isTest(){ return /^test-/.test(BLE.fw || ''); },
+  hasMode(){ const v = /^aiv-(\d+)\.(\d+)/.exec(BLE.fw || ''); return !!v && (+v[1] > 2 || (+v[1] === 2 && +v[2] >= 3)); },   // vehicle code with a test mode (T,1)
+  full(){ return this.isTest() || this.hasMode(); },
 
   /* ---- driving ---- */
   set(l, r){
@@ -49,6 +52,7 @@ const MotorTest = {
     if (k === 'V'){ this.pins = p.slice(1).map(Number); this.renderPins(); return; }
     if (k === 'C') this.chk = Object.fromEntries(p.slice(1).map(x => x.split('=')).map(([a, b]) => [a, b === '1']));
     if (k === 'W') this.info = {up:+p[1], why:p[2]};
+    if (k === 'I' && this.hasMode()) BLE.send('T,1');                 // pause the obstacle rules, report the pins
     if (k === 'I') this.add(`Vehicle answered: ${p[2]} · ${p[1]}`);
     if (k === 'W' && p[2] === 'LOWPOWER') this.add('The ESP32 restarted because its power dropped');
     if ('CWI'.includes(k)){ this.status(); this.renderPins(); }
@@ -71,7 +75,7 @@ const MotorTest = {
       this.status();
     }, 250);
   },
-  leave(){ if (!this.tick) return; clearInterval(this.tick); this.tick = 0; if (this.l || this.r) this.stop(); clearTimeout(this.stepT); this.run = null; },
+  leave(){ if (!this.tick) return; clearInterval(this.tick); this.tick = 0; if (this.l || this.r) this.stop(); if (BLE.connected && this.hasMode()) BLE.send('T,0'); clearTimeout(this.stepT); this.run = null; },
 
   /* ---- guided test: one movement, then "did it move right?" ---- */
   start(){ if (!BLE.connected){ toast('Connect the vehicle first', 'warn'); return; } this.res = {}; this.run = {i:0, moving:false}; this.play(); },
@@ -85,7 +89,7 @@ const MotorTest = {
     if (++this.run.i >= MT_STEPS.length){ this.run = null; this.renderRun(); } else { this.renderRun(); this.stepT = setTimeout(() => this.run && this.play(), 350); }
   },
   advice(){
-    const R = this.res, out = [], t = this.isTest(), bad = a => MT_STEPS.filter(s => R[s.k] === a);
+    const R = this.res, out = [], t = this.full(), bad = a => MT_STEPS.filter(s => R[s.k] === a);
     if (bad('side').length) out.push('<b>Left and right are swapped.</b> Exchange the two motor plugs on the driver, or turn on <b>Swap left and right wheels</b> in Calibrate.');
     for (const s of ['left', 'right']){
       const S1 = MT_STEPS.filter(x => x.s === s), n = S1.filter(x => R[x.k] === 'none').length, w = S1.some(x => R[x.k] === 'way'), pins = t ? MT_SIDE[s] : 'its EN and IN wires and its OUT pair';
@@ -108,8 +112,8 @@ const MotorTest = {
     const h = '<ul class="mtst">' + row(c ? true : null, 'Bluetooth', c ? esc(BLE.name || 'Connected') : 'Not connected')
       + row(c && BLE.fw ? true : null, 'ESP32', c && BLE.fw ? `Answers · code ${esc(BLE.fw)}` : c ? 'Waiting for an answer…' : '—')
       + row(!c || this.ms === null ? null : this.ms >= 0, 'Reply time', !c || this.ms === null ? '—' : this.ms < 0 ? 'No reply' : this.ms + ' ms')
-      + row(!c || !stuck ? null : !stuck.length, 'Motor pins', !c ? '—' : !stuck ? (BLE.fw && !this.isTest() ? 'Needs the test code' : '—') : stuck.length ? 'Stuck: GPIO ' + stuck.map(esc).join(', ') : 'All 6 pins OK')
-      + row(!c || !this.info ? null : !['LOWPOWER', 'CRASH'].includes(this.info.why), 'Last restart', c && this.info ? (WHY[this.info.why] || '—') : c && BLE.fw && !this.isTest() ? 'Needs the test code' : '—') + '</ul>';
+      + row(!c || !stuck ? null : !stuck.length, 'Motor pins', !c ? '—' : !stuck ? (BLE.fw && !this.full() ? 'Not in this code' : '—') : stuck.length ? 'Stuck: GPIO ' + stuck.map(esc).join(', ') : 'All 6 pins OK')
+      + row(!c || !this.info ? null : !['LOWPOWER', 'CRASH'].includes(this.info.why), 'Last restart', c && this.info ? (WHY[this.info.why] || '—') : c && BLE.fw && !this.full() ? 'Not in this code' : '—') + '</ul>';
     const el = $('#mtStatus'); if (el.dataset.h !== h){ el.dataset.h = h; el.innerHTML = h; }
     $('#vTest').classList.toggle('off', !c);
   },
@@ -122,7 +126,7 @@ const MotorTest = {
   },
   renderPins(){
     const P = this.pins, el = $('#mtPins');
-    if (!P){ el.innerHTML = `<p class="hint">${BLE.connected && BLE.fw && !this.isTest() ? 'Live pins need the test code (CognoAIVision_MotorTest). Everything else here works with your normal code.' : 'Connect a vehicle with the test code to see its pins live.'}</p>`; return; }
+    if (!P){ el.innerHTML = `<p class="hint">${BLE.connected && BLE.fw && !this.full() ? 'Live pins need vehicle code V4 aiv-2.3 or the test code. Everything else here works.' : 'Connect the vehicle to see its pins live.'}</p>`; return; }
     const io = (n, g, v) => `<div class="${v ? 'hi' : ''}"><small>${n} · GPIO ${g}</small><b>${v ? 'HIGH' : 'LOW'}</b></div>`, en = (n, g, v) => `<div class="${v ? 'hi' : ''}"><small>${n} · GPIO ${g}</small><b>${Math.round(v/2.55)}%</b></div>`;
     el.innerHTML = `<h3>Left wheel</h3><div class="mtpg">${en('ENB', 25, P[5])}${io('IN3', 27, P[3])}${io('IN4', 26, P[4])}</div><h3>Right wheel</h3><div class="mtpg">${en('ENA', 13, P[2])}${io('IN1', 12, P[0])}${io('IN2', 14, P[1])}</div>`;
   },
@@ -134,7 +138,7 @@ const MotorTest = {
       top = `<div class="mtask"><small>${run.moving ? 'Moving now' : 'What happened?'} · ${run.i + 1} of ${MT_STEPS.length}</small><b>${s.t}</b><div class="mtans">
         <button class="btn btn--mint" data-ans="ok">${icon('i-check')}Yes, correct</button><button class="btn" data-ans="none">Did not move</button><button class="btn" data-ans="way">Wrong way</button>${s.s ? '<button class="btn" data-ans="side">Wrong wheel</button>' : ''}<button class="btn btn--ghost" data-again>${icon('i-rot')}Again</button></div></div>`;
     } else if (done){ const a = this.advice();
-      top = `<div class="mtask ${a.length ? 'bad' : 'ok'}"><small>Result</small><b>${a.length ? 'Something needs fixing' : 'Everything works'}</b>${a.length ? `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p>All 8 movements are correct. If you used the test code, upload the normal vehicle code again.</p>'}<button class="btn btn--sm" data-start>${icon('i-rot')}Test again</button></div>`;
+      top = `<div class="mtask ${a.length ? 'bad' : 'ok'}"><small>Result</small><b>${a.length ? 'Something needs fixing' : 'Everything works'}</b>${a.length ? `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p>All 8 movements are correct.' + (this.isTest() ? ' Now upload the normal vehicle code again.' : '') + '</p>'}<button class="btn btn--sm" data-start>${icon('i-rot')}Test again</button></div>`;
     } else top = `<p class="hint">The vehicle makes 8 movements, one at a time. After each one, say what you saw. At the end you get what to fix.</p><button class="btn btn--grad" data-start ${BLE.connected ? '' : 'disabled'}>${icon('i-play')}Start the test</button>`;
     el.innerHTML = top + list;
   },

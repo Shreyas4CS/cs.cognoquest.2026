@@ -1,6 +1,6 @@
 /*
   =====================================================================
-   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.2  (block runner)
+   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.3  (block runner)
    by CognoSpace  ·  for CognoQuest
   =====================================================================
    Upload this ONCE with the Arduino IDE. After that, teams change their
@@ -36,6 +36,9 @@
      P                 ping  -> PONG
      H                 hello -> I,<firmware>,<name>
      A,1 / A,0         Auto drive on / off (obstacle rules for "auto" work)
+     T,1 / T,0         test mode on / off (website: Test vehicle). Obstacle rules pause and the robot reports:
+                       C,<pin>=<1 ok|0 stuck>,...   W,<seconds on>,<reset reason>
+                       V,<IN1>,<IN2>,<ENA>,<IN3>,<IN4>,<ENB>   real pin levels and PWM
      G?                read the saved program -> G,BEGIN ... G,<line> ... G,END,<n>
      G,BEGIN / G,<line> / G,END,<n>   upload a new program
      X                 find the ultrasonic sensors -> X,BEGIN ... X,P,<trig>,<echo>,<cm> ... X,END,<n>
@@ -59,10 +62,11 @@
 #include <BLE2902.h>
 #include "driver/gpio.h"
 #include "soc/gpio_reg.h"
+#include "esp_system.h"
 
 // ---------- Settings ----------
 #define DEFAULT_NAME  "CognoAIV-Car-01"
-#define FW_VERSION    "aiv-2.2"
+#define FW_VERSION    "aiv-2.3"
 #define SVC_UUID      "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
 #define RX_UUID       "6e400002-b5a3-f393-e0a9-e50e24dcca9e"   // laptop -> ESP32
 #define TX_UUID       "6e400003-b5a3-f393-e0a9-e50e24dcca9e"   // ESP32 -> laptop
@@ -131,6 +135,9 @@ bool fromSerial = false;          // Serial Monitor tests are not stopped by the
 int cmdL = 0, cmdR = 0;           // what the webpage asks for
 int curL = 0, curR = 0;           // what the wheels really do
 bool autoMode = false;
+bool testMode = false;             // website: Test vehicle (T,1 / T,0)
+int  pwmDuty[2] = {0, 0};          // last PWM of ENA, ENB (for the test page)
+String pinReport;                  // pin check made at start
 
 // obstacle override
 int  ovRule = -1;                 // rule whose move is running now (STOP / LEFT / RIGHT / BACK)
@@ -160,6 +167,7 @@ void pwmSetup() {
 #endif
 }
 void pwmWrite(uint8_t ch, uint8_t pin, int duty) {
+  pwmDuty[ch] = duty;
 #if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
   ledcWrite(pin, duty);
 #else
@@ -191,6 +199,29 @@ void endKicks() {
       if (m->speed != 0) pwmWrite(m->ch, m->en, dutyFor(m->speed));
     }
 }
+// ---- test page: real pin levels, stuck pins, why the ESP32 restarted ----
+void sendPins() {
+  char b[40]; snprintf(b, sizeof(b), "V,%d,%d,%d,%d,%d,%d\n", digitalRead(IN1), digitalRead(IN2), pwmDuty[0], digitalRead(IN3), digitalRead(IN4), pwmDuty[1]); notify(b);
+}
+void checkPins() {                                // before pwmSetup: each pin HIGH and LOW for a moment, read back
+  const uint8_t pins[] = {ENA, IN1, IN2, ENB, IN3, IN4};
+  for (uint8_t p : pins) { pinMode(p, OUTPUT); digitalWrite(p, LOW); }
+  pinReport = "C";
+  for (uint8_t p : pins) {
+    digitalWrite(p, HIGH); delayMicroseconds(50); bool hi = digitalRead(p) == HIGH;
+    digitalWrite(p, LOW);  delayMicroseconds(50); bool lo = digitalRead(p) == LOW;
+    pinReport += String(",") + p + "=" + (hi && lo ? "1" : "0");
+  }
+  pinReport += "\n";
+}
+const char* resetReason() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON:  return "POWER";
+    case ESP_RST_BROWNOUT: return "LOWPOWER";
+    case ESP_RST_PANIC: case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: return "CRASH";
+    default: return "OTHER";
+  }
+}
 void wheels(int left, int right) {
   left = constrain(left, -100, 100); right = constrain(right, -100, 100);
   if (left == curL && right == curR) return;
@@ -198,6 +229,7 @@ void wheels(int left, int right) {
   if (SWAP_SIDES) { applyMotor(mL, right); applyMotor(mR, left); }
   else            { applyMotor(mL, left);  applyMotor(mR, right); }
   char b[24]; snprintf(b, sizeof(b), "M,%d,%d\n", left, right); notify(b);
+  if (testMode) sendPins();
 }
 
 // =====================================================================
@@ -424,6 +456,7 @@ bool movingToward(char id, int l, int r) {
   return fwd > 10;
 }
 void checkRules() {
+  if (testMode) { ovRule = -1; ovTimed = false; slowCap = 100; lastHit = -1; return; }   // the test page drives without obstacle rules
   unsigned long now = millis();
   if (ovRule >= 0 && ovTimed) {
     if (now < ovUntil) return;                                // a timed move is still running
@@ -555,6 +588,10 @@ void handleLine(String s) {
   else if (k == 'P') { lastCmd = millis(); notify("PONG\n"); }
   else if (k == 'H') { notifyS("I," FW_VERSION "," + bleName + "\n"); }
   else if (k == 'A') { autoMode = s.length() > 2 && s[2] == '1'; }
+  else if (k == 'T') {
+    testMode = s.length() > 2 && s[2] == '1'; cmdL = cmdR = 0;
+    if (testMode) { notifyS(pinReport); delay(4); notifyS(String("W,") + millis() / 1000 + "," + resetReason() + "\n"); delay(4); sendPins(); }
+  }
   else if (k == 'X') scanSensors();
   else if (k == 'Z') { int b = s.length() > 2 ? s.substring(2).toInt() : 1; if (buzzPin >= 0) { buzzLeft = constrain(b, 1, 5) * 2; buzzAt = 0; } }   // Z,n = honk n times
   else if (k == 'G') handleProgramLine(s);
@@ -571,6 +608,7 @@ void setup() {
   Serial.begin(115200);
   pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
   pinMode(LED_PIN, OUTPUT);
+  checkPins();
   pwmSetup();
   wheels(0, 0);
   loadProgram();
@@ -592,7 +630,7 @@ void loop() {
     notify("READY\n");
   }
   if (discEvent) {
-    discEvent = false; cmdL = cmdR = 0; autoMode = false; ovRule = -1; ovTimed = false; uploading = false;
+    discEvent = false; cmdL = cmdR = 0; autoMode = false; testMode = false; ovRule = -1; ovTimed = false; uploading = false;
     Serial.println("Laptop disconnected - advertising again");
     BLEDevice::startAdvertising();
   }
@@ -608,6 +646,8 @@ void loop() {
   driveOutput();
   endKicks();
   sendDistances();
+  static unsigned long lastPins = 0;                 // test page: pin levels twice a second while the wheels turn
+  if (testMode && (curL || curR) && millis() - lastPins > 500) { lastPins = millis(); sendPins(); }
 
   // horn buzzer: n beeps, 220 ms on / 160 ms off, without stopping the loop
   if (buzzPin >= 0 && buzzLeft > 0 && millis() >= buzzAt) {
