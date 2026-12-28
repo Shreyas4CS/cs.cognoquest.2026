@@ -2,9 +2,9 @@
 /* =====================================================================
    TEST VEHICLE (home page → Test vehicle, #test) · no sign-in needed
    Checks Bluetooth, the ESP32, the motor driver and every wheel.
-   Full checks with the V4 vehicle code (aiv-2.3) and with the test code
-   (ino codes/CognoAIVision_MotorTest): they also report the real pin levels.
-   Older codes and the NAND code can still drive every wheel.
+   Vehicle codes: ino codes/CQ3_esp_gen (L298N) and ino codes/CQ3_esp_brain
+   (NAND-gate board). From aiv-2.3 they also report the real pin levels;
+   older codes can still drive every wheel.
    Drive lines go out raw: the Calibrate fixes are NOT used here, so you
    see what the wiring really does.
    ===================================================================== */
@@ -21,8 +21,11 @@ const MT_STEPS = [
 const MT_PAD = [['cl', 'Curve left', .35, 1, 'i-turnl'], ['f', 'Forward', 1, 1, 'i-arrowup'], ['cr', 'Curve right', 1, .35, 'i-turnr'],
   ['sl', 'Spin left', -1, 1, 'i-rot'], ['stop', 'Stop', 0, 0, 'i-stop'], ['sr', 'Spin right', 1, -1, 'i-rot'],
   ['lb', 'Left back', -1, 0, 'i-arrowdown'], ['b', 'Backward', -1, -1, 'i-arrowdown'], ['rb', 'Right back', 0, -1, 'i-arrowdown']];
-/* driver side of each wheel in the test code (the same as CQ3_esp_gen.ino, where SWAP_SIDES is true) */
-const MT_SIDE = {left:'ENB 25, IN3 27, IN4 26 and OUT3/OUT4', right:'ENA 13, IN1 12, IN2 14 and OUT1/OUT2'};
+/* driver side of each wheel on the two boards (the generic code has SWAP_SIDES true) */
+const MT_SIDE = {
+  gen:  {left:{en:['ENB', 25], io:[['IN3', 27, 3], ['IN4', 26, 4]], duty:5, out:['OUT3', 'OUT4']}, right:{en:['ENA', 13], io:[['IN1', 12, 0], ['IN2', 14, 1]], duty:2, out:['OUT1', 'OUT2']}},
+  brain:{left:{en:['ENA', 14], io:[['IN1', 13, 0]], duty:2, out:['OUT1', 'OUT2']}, right:{en:['ENB', 27], io:[['IN3', 26, 3]], duty:5, out:['OUT3', 'OUT4']}}
+};
 
 const MotorTest = {
   l:0, r:0, speed:60, both:false, hb:0, tick:0, was:false, pins:null, chk:null, info:null, ms:null, pingAt:0, log:[],
@@ -30,6 +33,7 @@ const MotorTest = {
   isTest(){ return /^test-/.test(BLE.fw || ''); },
   hasMode(){ const v = /^aiv-(\d+)\.(\d+)/.exec(BLE.fw || ''); return !!v && (+v[1] > 2 || (+v[1] === 2 && +v[2] >= 3)); },   // vehicle code with a test mode (T,1)
   full(){ return this.isTest() || this.hasMode(); },
+  board(){ return !this.full() ? null : this.pins?.[1] === -1 || (this.chk && !('12' in this.chk)) ? 'brain' : 'gen'; },   // the NAND board has no IN2 / IN4 pins
 
   /* ---- driving ---- */
   set(l, r){
@@ -89,13 +93,13 @@ const MotorTest = {
     if (++this.run.i >= MT_STEPS.length){ this.run = null; this.renderRun(); } else { this.renderRun(); this.stepT = setTimeout(() => this.run && this.play(), 350); }
   },
   advice(){
-    const R = this.res, out = [], t = this.full(), bad = a => MT_STEPS.filter(s => R[s.k] === a);
+    const R = this.res, out = [], t = MT_SIDE[this.board()], bad = a => MT_STEPS.filter(s => R[s.k] === a);
     if (bad('side').length) out.push('<b>Left and right are swapped.</b> Exchange the two motor plugs on the driver, or turn on <b>Swap left and right wheels</b> in Calibrate.');
     for (const s of ['left', 'right']){
-      const S1 = MT_STEPS.filter(x => x.s === s), n = S1.filter(x => R[x.k] === 'none').length, w = S1.some(x => R[x.k] === 'way'), pins = t ? MT_SIDE[s] : 'its EN and IN wires and its OUT pair';
+      const S1 = MT_STEPS.filter(x => x.s === s), n = S1.filter(x => R[x.k] === 'none').length, w = S1.some(x => R[x.k] === 'way'), m = t?.[s], pins = m ? `${[m.en, ...m.io].map(x => x[0] + ' ' + x[1]).join(', ')} and ${m.out.join('/')}` : 'its EN and IN wires and its OUT pair';
       if (n === 2) out.push(`<b>The ${s} motor never moves.</b> Check ${pins}, and the motor wires.`);
-      else if (n === 1) out.push(`<b>The ${s} motor moves one way only.</b> One IN wire is loose: check ${pins}.`);
-      if (w) out.push(`<b>The ${s} motor turns the wrong way.</b> Swap its two motor wires on the driver${t ? ` (${s === 'left' ? 'OUT3 ↔ OUT4' : 'OUT1 ↔ OUT2'})` : ''}.`);
+      else if (n === 1) out.push(`<b>The ${s} motor moves one way only.</b> One direction signal is missing: check ${pins}${this.board() === 'brain' ? ', and the NAND-gate board' : ''}.`);
+      if (w) out.push(`<b>The ${s} motor turns the wrong way.</b> Swap its two motor wires on the driver${m ? ` (${m.out.join(' ↔ ')})` : ''}.`);
     }
     if (['lf', 'lb', 'rf', 'rb'].every(k => R[k] === 'none')) out.unshift('<b>No motor moves.</b> Check the battery and switch, 12V and GND on the driver, and that the driver GND joins the ESP32 GND.');
     if (!out.length && MT_STEPS.some(s => R[s.k] !== 'ok')) out.push('<b>One wheel works alone but not together.</b> The battery is probably weak: charge it and test again.');
@@ -112,7 +116,7 @@ const MotorTest = {
     const h = '<ul class="mtst">' + row(c ? true : null, 'Bluetooth', c ? esc(BLE.name || 'Connected') : 'Not connected')
       + row(c && BLE.fw ? true : null, 'ESP32', c && BLE.fw ? `Answers · code ${esc(BLE.fw)}` : c ? 'Waiting for an answer…' : '—')
       + row(!c || this.ms === null ? null : this.ms >= 0, 'Reply time', !c || this.ms === null ? '—' : this.ms < 0 ? 'No reply' : this.ms + ' ms')
-      + row(!c || !stuck ? null : !stuck.length, 'Motor pins', !c ? '—' : !stuck ? (BLE.fw && !this.full() ? 'Not in this code' : '—') : stuck.length ? 'Stuck: GPIO ' + stuck.map(esc).join(', ') : 'All 6 pins OK')
+      + row(!c || !stuck ? null : !stuck.length, 'Motor pins', !c ? '—' : !stuck ? (BLE.fw && !this.full() ? 'Not in this code' : '—') : stuck.length ? 'Stuck: GPIO ' + stuck.map(esc).join(', ') : `All ${Object.keys(this.chk).length} pins OK`)
       + row(!c || !this.info ? null : !['LOWPOWER', 'CRASH'].includes(this.info.why), 'Last restart', c && this.info ? (WHY[this.info.why] || '—') : c && BLE.fw && !this.full() ? 'Not in this code' : '—') + '</ul>';
     const el = $('#mtStatus'); if (el.dataset.h !== h){ el.dataset.h = h; el.innerHTML = h; }
     $('#vTest').classList.toggle('off', !c);
@@ -126,9 +130,10 @@ const MotorTest = {
   },
   renderPins(){
     const P = this.pins, el = $('#mtPins');
-    if (!P){ el.innerHTML = `<p class="hint">${BLE.connected && BLE.fw && !this.full() ? 'Live pins need vehicle code V4 aiv-2.3 or the test code. Everything else here works.' : 'Connect the vehicle to see its pins live.'}</p>`; return; }
+    if (!P){ el.innerHTML = `<p class="hint">${BLE.connected && BLE.fw && !this.full() ? 'Live pins need vehicle code aiv-2.3. Everything else here works.' : 'Connect the vehicle to see its pins live.'}</p>`; return; }
     const io = (n, g, v) => `<div class="${v ? 'hi' : ''}"><small>${n} · GPIO ${g}</small><b>${v ? 'HIGH' : 'LOW'}</b></div>`, en = (n, g, v) => `<div class="${v ? 'hi' : ''}"><small>${n} · GPIO ${g}</small><b>${Math.round(v/2.55)}%</b></div>`;
-    el.innerHTML = `<h3>Left wheel</h3><div class="mtpg">${en('ENB', 25, P[5])}${io('IN3', 27, P[3])}${io('IN4', 26, P[4])}</div><h3>Right wheel</h3><div class="mtpg">${en('ENA', 13, P[2])}${io('IN1', 12, P[0])}${io('IN2', 14, P[1])}</div>`;
+    const B = MT_SIDE[this.board() || 'gen'];
+    el.innerHTML = ['left', 'right'].map(k => { const m = B[k]; return `<h3>${k === 'left' ? 'Left' : 'Right'} wheel</h3><div class="mtpg">${en(...m.en, P[m.duty])}${m.io.map(([n, g, i]) => io(n, g, P[i])).join('')}</div>`; }).join('');
   },
   renderRun(){
     const el = $('#mtRun'), R = this.res, run = this.run, done = !run && Object.keys(R).length === MT_STEPS.length;
