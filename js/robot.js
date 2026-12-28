@@ -43,6 +43,7 @@ const BLE = {
     else if (k === 'B') Rules.bump(+p[1]/10);
     else if (k === 'L') Rules.lift();
     else if (k === 'F') Rules.flip();
+    if (typeof MotorTest !== 'undefined') MotorTest.onLine(p);                 // home page → Test vehicle
   },
   /* Calibrate → "Fix the wheel directions": every drive line to the robot passes here, so the fix works
      everywhere (keys, conditions, Code mode, calibration tests). The page always thinks in "left wheel, right wheel". */

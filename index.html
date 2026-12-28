@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="css/arena.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/tutorials.css">
+<link rel="stylesheet" href="css/motor-test.css">
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"></div>
@@ -120,6 +121,7 @@
       <div class="ctas rv" style="--d:240ms">
         <button class="btn btn--grad btn--xl" id="hTeam"><svg class="i"><use href="#i-laptop"/></svg>Start as a team</button>
         <button class="btn btn--xl" id="hCam"><svg class="i"><use href="#i-phone"/></svg>I'm the vehicle camera</button>
+        <button class="btn btn--xl" id="hTest" title="Check the Bluetooth, ESP32 and motors"><svg class="i"><use href="#i-motor"/></svg>Test vehicle</button>
       </div>
       <div class="hstats rv" style="--d:320ms">
         <div><b class="grad-text" data-count="50">0</b><small>objects to learn</small></div><i></i>
@@ -567,6 +569,37 @@
   <div class="tplayer" id="tPlayer" hidden><div class="tpbox"><button class="tpx" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button><div class="tpv"></div><div class="tpt"></div></div></div>
 </div>
 
+<!-- ============================ TEST VEHICLE (no sign-in) ============================ -->
+<div id="vTest" hidden>
+  <header class="lnav tnav"><div>
+    <img data-logo alt="CognoSpace" id="mtLogo" title="Home" style="cursor:pointer">
+    <div class="acts" style="margin-left:auto"><button class="btn btn--sm btn--ghost" id="mtHome"><svg class="i"><use href="#i-home"/></svg>Home</button><button class="btn btn--sm" id="mtStop" title="Space key"><svg class="i"><use href="#i-stop"/></svg>Stop</button></div>
+  </div></header>
+  <main class="wrap mt">
+    <h1>Test vehicle</h1>
+    <p class="lead">Check the Bluetooth, the ESP32, the motor driver and every wheel.</p>
+    <div class="mtwarn"><svg class="i"><use href="#i-warn"/></svg><span><b>Lift the vehicle first</b>, so the wheels turn freely. Press <b>Space</b> any time to stop.</span></div>
+    <div class="mtg">
+      <div class="mtcol">
+        <section class="mtc"><h2>Connection</h2><div id="mtStatus"></div><button class="btn btn--grad" id="mtConn"></button></section>
+        <section class="mtc mtneed"><h2>Step-by-step test</h2><div id="mtRun"></div></section>
+        <section class="mtc"><h2>Motor driver pins</h2><div id="mtPins"></div></section>
+      </div>
+      <div class="mtcol">
+        <section class="mtc mtneed"><h2>Wheel sliders</h2>
+          <div class="mts"><label for="mtL">Left wheel <output id="mtLv">Stopped</output></label><input type="range" id="mtL" min="-100" max="100" step="1" value="0"><div class="mtends"><span>Backward</span><span>Stop</span><span>Forward</span></div></div>
+          <div class="mts"><label for="mtR">Right wheel <output id="mtRv">Stopped</output></label><input type="range" id="mtR" min="-100" max="100" step="1" value="0"><div class="mtends"><span>Backward</span><span>Stop</span><span>Forward</span></div></div>
+          <label class="mtboth"><input type="checkbox" id="mtBoth">Move both sliders together</label>
+          <p class="hint" style="margin:0">The wheel keeps turning until you slide back to the middle or press Stop.</p></section>
+        <section class="mtc mtneed"><h2>Hold to move</h2>
+          <div class="mtsp"><label for="mtSp">Speed <output id="mtSpv">60%</output></label><input type="range" id="mtSp" min="20" max="100" step="5" value="60"></div>
+          <div id="mtPad"></div></section>
+        <section class="mtc"><h2>Log</h2><pre id="mtLog">Nothing yet.</pre></section>
+      </div>
+    </div>
+  </main>
+</div>
+
 <div id="vAdmin" hidden>
   <div class="admlogin" id="admLogin"><div class="card" id="admCard">
     <img data-logo alt="CognoSpace">
@@ -695,6 +728,7 @@
 <script defer src="js/tutorials-config.js"></script>
 <script defer src="js/tutorials.js"></script>
 <script defer src="js/mission-mode.js"></script>
+<script defer src="js/motor-test.js"></script>
 <script defer src="js/app.js"></script>
 </body>
 </html>
