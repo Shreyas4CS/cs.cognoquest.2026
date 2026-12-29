@@ -1271,11 +1271,9 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
 }
 @media (min-width:1181px) and (max-width:1440px){
   .ahead>div{gap:.6rem}
-  #camChipTxt{display:none}                 /* the phone icon and the dot still show it; the name is in the tooltip */
   .hchip{padding:.5rem .6rem}
 }
 @media (min-width:1181px) and (max-width:1320px){
-  #bleChipTxt{display:none}
   .ahead .logo{height:30px}
   .stp{padding:.36rem .55rem .36rem .36rem}
 }
@@ -1286,7 +1284,6 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
   .sline{width:12px}
 }
 @media (min-width:761px) and (max-width:1180px){
-  #camChipTxt,#bleChipTxt{display:none}
   .ahead>div{gap:.5rem}
   .hchip{padding:.45rem .55rem}
 }

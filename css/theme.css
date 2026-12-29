@@ -136,7 +136,6 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
 @media (max-width:640px){.cfin{grid-template-columns:1fr 1fr;gap:2rem 1.2rem}.cfbrand{grid-column:1/-1}.abgrid{gap:.7rem}.abcard{padding:1rem}.cfoot{margin-top:4rem}}
 @media (max-width:480px){#hLaunch .i:last-child{display:none}}
 .cfby b{color:#fff}.cfby strong{color:#FFB156}
-@media (max-width:1640px){#camChip span:not(.dot){display:none}}
 
 /* ---- CognoSpace orange · black · white polish ---- */
 .kidsguide{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -237,13 +236,10 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
   .ahead>div{flex-wrap:nowrap}
   .ahead .logo,.ahead .stepper,.ahead .stp,.ahead .sline,.ahead .hright,.ahead .hright>*{flex:none}
   .ahead .stp b,.ahead .stp small{white-space:nowrap}
-  #bleChipTxt{max-width:170px;overflow:hidden;text-overflow:ellipsis}
   .ahead.fit1 .stp small{display:none}
   .ahead.fit1 .stp{padding:.38rem .7rem .38rem .4rem;gap:.45rem}
   .ahead.fit2>div{gap:.6rem;padding-left:.9rem;padding-right:.9rem}
   .ahead.fit2 .sline{width:12px}
-  .ahead.fit2 #camChipTxt{display:none}
-  .ahead.fit3 #bleChipTxt{display:none}
   .ahead.fit3 .hchip{padding:.5rem .6rem}
   .ahead.fit4 .stp:not(.on) b{display:none}
   .ahead.fit4 .stp:not(.on){padding:.36rem}
@@ -262,7 +258,6 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
   .ahead .htimer{padding:.3rem .4rem;font-size:.82rem}
 }
 @media (max-width:760px),(orientation:landscape) and (max-height:560px){
-  .hright:has(#hTimer:not([hidden])) #aAdmin{display:none}
   .stage:has(#stEmpty:not([hidden])) #cluster{display:none}      /* no camera yet: the dials would cover the camera buttons */
 }
 
@@ -317,8 +312,6 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
 .kfn span{font-size:.76rem;color:var(--muted);line-height:1.3}
 .csall{margin-top:.6rem;opacity:.85}
 nav a.ugpdf{color:var(--brand-d);font-weight:700}
-.ugbtn{display:inline-flex;align-items:center;text-decoration:none;color:var(--brand-d);background:#FFF1E2;border-color:#F6CFA6}
-.ugbtn:hover{background:var(--brand);color:#fff;border-color:var(--brand)}
 .cfend a.cfweb{color:#FFB156;font-weight:700;text-decoration:none}
 .cfend a.cfweb:hover{text-decoration:underline}
 
@@ -356,16 +349,34 @@ nav a.ugpdf{color:var(--brand-d);font-weight:700}
 #hornVolZ{display:none!important}   /* the buzzer has no volume */
 .cbuzz{display:flex;gap:.5rem;align-items:center}.cbuzz select{flex:1;min-width:0}
 
-/* zoom pop-up (camera bar) */
-.zwrap{position:relative;display:inline-flex}
-.zpop{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:40;width:250px;padding:.7rem .8rem;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -16px rgba(40,20,0,.35)}
-.zpop[hidden]{display:none}
-.zph{display:flex;align-items:baseline;gap:.45rem;margin-bottom:.35rem}.zph small{margin-left:auto;color:var(--muted);font-size:.72rem;font-weight:700}
-.zph .mono{color:var(--brand-d)}
-.zpop input[type=range]{width:100%;accent-color:var(--brand)}
-.zq{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.45rem}
-.zq button{all:unset;cursor:pointer;padding:.2rem .5rem;border-radius:8px;border:1px solid var(--line);font:700 .74rem/1.2 "JetBrains Mono",ui-monospace,monospace}
-.zq button:hover{border-color:var(--brand)}.zq button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+/* zoom and light: glass control on the picture (js/camera.js, CamAdj) */
+.ibtn.zoomv{width:auto;padding:0 .7rem 0 .6rem;gap:.35rem;display:inline-flex;align-items:center}
+.ibtn.zoomv b{font-size:.8rem;min-width:1.9em;text-align:left}
+.camadj{position:absolute;left:50%;top:54px;transform:translateX(-50%);z-index:7;width:min(380px,calc(100% - 24px));padding:.65rem .8rem .75rem;border-radius:20px;background:rgba(22,20,30,.78);border:1px solid rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 40px -14px rgba(0,0,0,.6);animation:adjIn .22s var(--ease)}
+.camadj[hidden]{display:none}
+@keyframes adjIn{from{opacity:0;transform:translate(-50%,-8px)}}
+.camadj button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;transition:background .15s}
+.camadj button:focus-visible{outline:2px solid #FFB156;outline-offset:2px}
+.adjh{display:flex;align-items:center;gap:.55rem}
+.adjh b{font-size:.88rem}.adjh .mono{font-size:1rem;color:#FFB156}
+.adjh button{margin-left:auto;width:30px;height:30px;border-radius:50%}
+.adjh button:hover{background:rgba(255,255,255,.16)}
+.camadj .i{width:16px;height:16px}
+.adjr{display:flex;align-items:center;gap:.7rem;margin:.3rem 0 .6rem}
+.adjr button{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.14);font:700 1.25rem/1 var(--f-b)}
+.adjr button:hover{background:rgba(255,255,255,.26)}
+.adjr button:disabled{opacity:.35;cursor:default}
+.adjr input{appearance:none;-webkit-appearance:none;flex:1;min-width:0;width:100%;height:24px;margin:0;background:none;cursor:pointer}
+.adjr input::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#F7941D var(--p,0%),rgba(255,255,255,.28) var(--p,0%))}
+.adjr input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.adjr input:focus-visible{outline:2px solid #FFB156;outline-offset:2px;border-radius:12px}
+.camadj[data-m="light"] input::-webkit-slider-runnable-track{background:linear-gradient(90deg,#4B4658,#A39BA0 50%,#FFE9B8)}
+.adjq{display:flex;gap:.35rem}
+.adjq button{flex:1;padding:.42rem .3rem;border-radius:12px;background:rgba(255,255,255,.1);font:700 .78rem/1.1 var(--f-b);text-align:center;white-space:nowrap}
+.adjq button:hover{background:rgba(255,255,255,.2)}
+.adjq button.on{background:var(--brand);color:#1D1C26}
+#adjN{display:block;margin-top:.55rem;font-size:.74rem;line-height:1.4;color:rgba(255,255,255,.8)}
+#adjN[hidden]{display:none}
 
 /* rotate-to-landscape warning (vehicle phone in portrait) */
 .rotwarn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;display:flex;align-items:center;gap:.9rem;max-width:min(440px,92%);padding:.85rem 1rem;border-radius:16px;background:rgba(14,12,24,.82);border:1px solid rgba(255,177,86,.45);color:#fff;backdrop-filter:blur(8px);box-shadow:0 18px 40px -14px rgba(0,0,0,.6);animation:rwIn .35s ease-out}

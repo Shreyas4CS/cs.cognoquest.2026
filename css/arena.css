@@ -291,7 +291,6 @@
 @media (max-width:1800px){.uchip .unm{display:none}.uchip{padding:.15rem}}
 #userOut{width:36px;height:36px;border-radius:11px}
 #userOut[hidden]{display:none}
-@media (min-width:1181px) and (max-width:1380px){.stp:not(.on) b{display:none}.stp:not(.on){padding:.36rem}}
 @media (max-width:900px){#userOut{display:none!important}}
 .uchip:hover{box-shadow:var(--sh1)}
 .uchip[hidden]{display:none}

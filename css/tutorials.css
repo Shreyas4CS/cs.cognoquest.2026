@@ -84,9 +84,6 @@
 .tman .tacts{flex-wrap:nowrap}
 @media (max-width:520px){.tman{flex-direction:column}.tcover{width:100%;aspect-ratio:auto;min-height:150px}}
 /* the Tutorials chip in the app's top bar */
-.ugbtn{gap:.35rem;text-decoration:none}
-.ugbtn .i{width:16px;height:16px}
-@media (max-width:1640px){.ugbtn span{display:none}}
 #vTut .tnav{background:#FFF8F1;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 1px 0 #F6DEC3}
 .tcover small{color:#fff!important;opacity:.85}
 

@@ -135,9 +135,8 @@ async function bleHelp(k){
   if (again) BLE.pair();
 }
 function renderBle(){
-  const c = BLE.connected; setTimeout(renderGyro, 0);
-  $('#bleChip').classList.toggle('on', c); $('#bleChipDot').dataset.s = c ? 'ok' : BLE.connecting ? 'busy' : '';
-  $('#bleChipTxt').textContent = c ? (BLE.name || BLE.dev?.name || 'Vehicle') : BLE.connecting ? 'Connecting…' : 'Vehicle';
+  setTimeout(renderGyro, 0);
+  if (typeof Edge !== 'undefined') Edge.status();                    // Tools panel: is the vehicle connected?
   if (Page.cur === 'mission' && Mission.state === 'idle') Mission.render();
   if (Page.cur === 'code') renderCode(); if (Page.cur === 'calib') renderCalib(); if (Page.cur === 'rules') renderObs(); renderDist(); renderStepper();
 }

@@ -21,6 +21,8 @@
 .edgei .i{width:21px;height:21px}
 .edgei b{display:block;font-size:.95rem}
 .edgei small{display:block;color:var(--muted);font-size:.78rem}
+.edgei>span{flex:1;min-width:0}
+.edgei small{overflow-wrap:anywhere}
 .edgei.on{background:var(--brand-s)}
 .edgei.on>i{background:var(--brand-d);color:#fff}
 #edge.open .edgeshade{opacity:1;pointer-events:auto}

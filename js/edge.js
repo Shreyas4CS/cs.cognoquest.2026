@@ -9,13 +9,19 @@
    To add a tool: add a line to EDGE_TOOLS.
      view = the screen it opens (View.set)   hash = its web address
      or  run:() => { … }  for a tool that does something else
+     when = show it only then   state = live status: {dot:'ok|busy|bad|', s:'text'}
    ===================================================================== */
 const EDGE_TOOLS = [
+  {id:'phone', t:'Vehicle camera', icon:'i-phone', when:() => View.cur === 'app',
+    run:() => Source.remote && Source.kind !== 'phone' ? Source.phone() : openPair(),
+    state:() => Source.remote ? Source.off ? {dot:'busy', s:'Paused, still connected'} : {dot:'ok', s:'Connected'} : {dot:Link.state === 'bad' ? 'bad' : '', s:'Not connected · tap to link the phone'}},
+  {id:'ble',   t:'Vehicle', icon:'i-bt', when:() => View.cur === 'app', run:() => bleToggle(),
+    state:() => BLE.connected ? {dot:'ok', s:'Connected' + (BLE.name || BLE.dev?.name ? ' · ' + (BLE.name || BLE.dev.name) : '')} : BLE.connecting ? {dot:'busy', s:'Connecting…'} : {dot:'', s:'Not connected · tap to connect'}},
   {id:'flash', t:'Flash code',     s:'Put a code on the ESP32', icon:'i-upload', view:'flash', hash:'flash'},
   {id:'test',  t:'Test vehicle',   s:'Check motors and Bluetooth', icon:'i-motor', view:'test', hash:'test'},
   {id:'tut',   t:'Tutorials',      s:'Videos and manuals', icon:'i-book', view:'tut', hash:'tutorials'},
   {id:'app',   t:'User mode',      s:'Collect, train and drive', icon:'i-robot', view:'app', hash:'app'},
-  {id:'cam',   t:'Vehicle camera', s:'Use this device as the camera', icon:'i-phone', view:'cam', hash:'cam'},
+  {id:'cam',   t:'Vehicle camera', s:'Use this device as the camera', icon:'i-phone', view:'cam', hash:'cam', when:() => View.cur !== 'app'},
   {id:'admin', t:'Admin mode',     s:'For organisers', icon:'i-shield', view:'admin', hash:'admin'},
   {id:'home',  t:'Home',           s:'Back to the first page', icon:'i-home', view:'home', hash:''}
 ];
@@ -37,8 +43,13 @@ const Edge = {
     else this.tuckT = setTimeout(() => { if (this.drag) this.wake(); else $('#edge').classList.add('tuck'); }, EDGE_TUCK);
   },
   render(){
-    $('#edgeList').innerHTML = EDGE_TOOLS.filter(x => !x.view || Device.can(x.view)).map(x => { const here = x.view && x.view === View.cur;
-      return `<button class="edgei ${here ? 'on' : ''}" data-edge-tool="${x.id}" ${here ? 'aria-current="page"' : ''}><i>${icon(x.icon)}</i><span><b>${x.t}</b><small>${here ? 'You are here' : x.s}</small></span></button>`; }).join('');
+    $('#edgeList').innerHTML = EDGE_TOOLS.filter(x => (!x.view || Device.can(x.view)) && (!x.when || x.when())).map(x => { const here = x.view && x.view === View.cur, st = x.state?.();
+      return `<button class="edgei ${here ? 'on' : ''}" data-edge-tool="${x.id}" ${here ? 'aria-current="page"' : ''}><i>${icon(x.icon)}</i><span><b>${x.t}</b><small>${here ? 'You are here' : st ? esc(st.s) : x.s}</small></span>${st ? `<em class="dot" data-s="${st.dot}"></em>` : ''}</button>`; }).join('');
+  },
+  /* the phone or the vehicle connected / disconnected: update the open panel, without rebuilding the buttons */
+  status(){
+    if (!this.open) return;
+    for (const x of EDGE_TOOLS){ const b = x.state && $(`[data-edge-tool="${x.id}"]`); if (b){ const st = x.state(); b.querySelector('small').textContent = st.s; b.querySelector('.dot').dataset.s = st.dot; } }
   },
   /* never leave a screen in the middle of something without asking */
   async mayLeave(){

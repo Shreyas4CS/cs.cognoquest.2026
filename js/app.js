@@ -203,11 +203,7 @@ $('#hCam').onclick = $('#phCam').onclick = () => go('cam', 'cam');
 $('#camNew').onclick = () => Cam.newCode();
 $('#camRetry').onclick = () => Cam.open().then(renderCamCode);
 $('#hAdmin').onclick = () => go('admin', 'admin');
-// Admin button in the team app and phone bars (asks first if that would interrupt something)
-$('#aAdmin').onclick = async () => {
-  if (Mission.scanning() && !(await modal({title:'Leave the mission?', danger:true, ok:'Go to admin', text:'A mission is running. Opening admin leaves this screen and the vehicle will stop.'}))) return;
-  Drive.stopAll(); go('admin', 'admin');
-};
+// Admin button in the phone bar (asks first if that would interrupt something)
 $('#camAdmin').onclick = async () => {
   if (Cam.joined && !(await modal({title:'Open admin on this phone?', ok:'Go to admin', text:'This phone is streaming to a laptop. Opening admin disconnects the vehicle camera.'}))) return;
   Cam.leave(); go('admin', 'admin');
@@ -225,8 +221,6 @@ $$('[data-ct]').forEach(b => b.onclick = () => Cam.tool(b.dataset.ct));
 // app header
 $('#aLogo').onclick = async () => { if (['search', 'reveal', 'run'].includes(Mission.state) && !(await modal({title:'Leave the mission?', text:'The timer keeps running while you are away.', ok:'Go home'}))) return; go('home'); };
 $('#stepper').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) Page.set(b.dataset.p); });
-$('#camChip').onclick = () => Source.remote && Source.kind !== 'phone' ? Source.phone() : openPair();
-$('#bleChip').onclick = bleToggle;
 $('#eraseBtn').onclick = async () => {
   if (['search', 'reveal', 'run'].includes(Mission.state)){ toast('Finish or end the mission first', 'warn'); return; }
   if (!(await modal({title:'Erase all data on this device?', danger:true, ok:'Erase everything', text:`This deletes <b>${Data.real().length} objects</b>, <b>${Data.total()} photos</b>, the trained model, your conditions, mission results and team settings from this browser. Organiser missions are kept. This cannot be undone.`}))) return;
@@ -244,7 +238,8 @@ $$('[data-v]').forEach(b => b.onclick = () => {
   else if (v === 'power') Source.power();
   else if (v === 'switch') Source.switchCam();
   else if (v === 'torch') Link.send({t:'torch'});
-  else if (v === 'zoom') Source.zoomStep();
+  else if (v === 'zoom') CamAdj.toggle('zoom');
+  else if (v === 'light') CamAdj.toggle('light');
   else if (v === 'wide'){ if (!Link.info?.wideOk){ toast(Source.kind === 'phone' ? 'This phone does not let the browser use an ultrawide lens' : 'Ultrawide needs the vehicle camera (phone)', 'warn'); return; } Link.send({t:'wide', v:!Link.info.wide}); }
   else if (v === 'focus') Source.focusStep();
   else if (v === 'horn') horn(1);
@@ -252,7 +247,7 @@ $$('[data-v]').forEach(b => b.onclick = () => {
 });
 // click the video to focus on that spot (cameras that allow it)
 $('#stage').addEventListener('click', e => {
-  if (Source.kind === 'none' || e.target.closest('button, a, input, .hud, .det')) return;
+  if (Source.kind === 'none' || e.target.closest('button, a, input, .hud, .det, .camadj')) return;
   const r = vid.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
   let x = (e.clientX - r.left)/r.width, y = (e.clientY - r.top)/r.height;
   if ((S.mirror ? -1 : 1)*(S.rot ? -1 : 1) < 0) x = 1 - x; if ((S.flip ? -1 : 1)*(S.rot ? -1 : 1) < 0) y = 1 - y;

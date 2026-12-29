@@ -513,7 +513,7 @@ ${CARDS.map((c, i) => { const m = MOTOR.exec(c.src); return `<tr><td>${i + 1}</t
    GUIDE 3 · CognoScript for kids (orange · black · white, CognoSpace logo)
    ===================================================================== */
 const LOGO = (fs.readFileSync(path.join(__dirname, '..', 'js', 'logo.js'), 'utf8').match(/"(data:image\/[^"]+)"/) || [])[1] || '';
-const FOOT = 'CognoQuest 3.0 · Designed and developed by R&D, CognoSpace · www.cognospace.in';
+const FOOT = 'CognoQuest 3.0 · Designed and developed by CognoSpace · www.cognospace.in';
 const KSTYLE = `
 @page{size:A4;margin:15mm 15mm 17mm;
   @bottom-left{content:"${FOOT}";font-family:"Nunito",sans-serif;font-size:8.5pt;font-weight:700;color:#A39BA0}
