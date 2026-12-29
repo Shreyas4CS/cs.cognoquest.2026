@@ -286,6 +286,8 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
   #vApp .side::-webkit-scrollbar-thumb:hover,#vApp .side ::-webkit-scrollbar-thumb:hover{background:#FFCF9C}
 }
 
+.blehelp{margin:.8rem 0 0;padding-left:1.2rem;display:grid;gap:.5rem;font-size:.92rem;line-height:1.5;text-align:left}
+
 /* ---------- vehicle camera pairing: QR + code box (laptop), big code (phone) ---------- */
 .pairq{text-align:center}.pairq small{display:block;margin-top:.4rem;color:var(--muted);font-size:.8rem}
 .pairs{list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:1.1rem;margin:0;padding:0;text-align:left}

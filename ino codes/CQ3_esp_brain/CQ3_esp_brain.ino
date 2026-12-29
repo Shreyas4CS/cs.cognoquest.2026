@@ -1,6 +1,6 @@
 /*
   =====================================================================
-   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.3  (block runner)
+   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.4  (block runner)
    by CognoSpace  ·  for CognoQuest
    BOARD: ESP32 NAND, with the NAND-gate motor PCB (4 motor pins)
    Works with the website: main app and Test vehicle page.
@@ -71,7 +71,7 @@
 
 // ---------- Settings ----------
 #define DEFAULT_NAME  "CognoAIV-Car-01"
-#define FW_VERSION    "aiv-2.3"
+#define FW_VERSION    "aiv-2.4"
 #define SVC_UUID      "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
 #define RX_UUID       "6e400002-b5a3-f393-e0a9-e50e24dcca9e"   // laptop -> ESP32
 #define TX_UUID       "6e400003-b5a3-f393-e0a9-e50e24dcca9e"   // ESP32 -> laptop
@@ -123,6 +123,8 @@ BLECharacteristic* pTx     = nullptr;
 volatile bool bleConnected = false;
 volatile bool connEvent    = false;
 volatile bool discEvent    = false;
+esp_bd_addr_t peerAddr;                                 // the connected laptop / tablet
+unsigned long tuneAt = 0, advAt = 0;                    // 0 = nothing planned
 
 struct Chunk { uint8_t len; char data[64]; };
 QueueHandle_t rxQueue;
@@ -504,7 +506,7 @@ void driveOutput() {
 // =====================================================================
 class ServerCB : public BLEServerCallbacks {
   void onConnect(BLEServer* s, esp_ble_gatts_cb_param_t* param) {
-    s->updateConnParams(param->connect.remote_bda, 6, 12, 0, 300);   // 7.5-15 ms = low delay
+    memcpy(peerAddr, param->connect.remote_bda, sizeof(peerAddr));   // the speed is set later (loop), not in the middle of connecting
     bleConnected = true; connEvent = true;
   }
   void onDisconnect(BLEServer* s) { bleConnected = false; discEvent = true; }
@@ -523,8 +525,14 @@ class RxCB : public BLECharacteristicCallbacks {
 void notify(const char* msg) {
   if (fromSerial) Serial.print(msg);
   if (!bleConnected || !pTx) return;
-  pTx->setValue((uint8_t*)msg, strlen(msg));
-  pTx->notify();
+  // Some Android tablets take only 20 letters per message: send long lines in pieces (the website joins them)
+  int len = strlen(msg), part = (int)pServer->getPeerMTU(pServer->getConnId()) - 3;
+  part = constrain(part, 20, 180);
+  for (int i = 0; i < len && bleConnected; i += part) {
+    if (i) delay(3);
+    pTx->setValue((uint8_t*)msg + i, min(part, len - i));
+    pTx->notify();
+  }
 }
 void bleSetup() {
   BLEDevice::init(bleName.c_str());
@@ -542,7 +550,7 @@ void bleSetup() {
   adv->addServiceUUID(SVC_UUID);
   adv->setScanResponse(true);
   adv->setMinInterval(0x20); adv->setMaxInterval(0x30);   // advertise every 20-30 ms = found quickly
-  adv->setMinPreferred(0x06); adv->setMaxPreferred(0x0C);
+  adv->setMinPreferred(0x0C); adv->setMaxPreferred(0x18);
   BLEDevice::startAdvertising();
 }
 
@@ -626,15 +634,17 @@ void loop() {
   while (Serial.available()) { fromSerial = true; feed(serialBuf, (char)Serial.read()); }
 
   if (connEvent) {
-    connEvent = false; lineBuf = ""; lastCmd = millis();
+    connEvent = false; lineBuf = ""; lastCmd = millis(); tuneAt = millis() + 3000; advAt = 0;
     Serial.println("Laptop connected");
     notify("READY\n");
   }
   if (discEvent) {
     discEvent = false; cmdL = cmdR = 0; autoMode = false; testMode = false; ovRule = -1; ovTimed = false; uploading = false;
     Serial.println("Laptop disconnected - advertising again");
-    BLEDevice::startAdvertising();
+    tuneAt = 0; advAt = millis() + 300;              // a short pause first, or the vehicle may stay hidden
   }
+  if (advAt && millis() >= advAt) { advAt = 0; if (!bleConnected) BLEDevice::startAdvertising(); }
+  if (tuneAt && millis() >= tuneAt) { tuneAt = 0; if (bleConnected) pServer->updateConnParams(peerAddr, 12, 24, 0, 400); }   // 15-30 ms = low delay
 
   // safety: the webpage repeats D every ~200 ms while the robot moves
   if (!fromSerial && (cmdL != 0 || cmdR != 0) && millis() - lastCmd > CMD_TIMEOUT_MS) {

@@ -4,32 +4,66 @@
    BLUETOOTH · Nordic UART to the ESP32:  D,<left>,<right>  (−100…100)  and  S
    ===================================================================== */
 const BLE = {
-  dev:null, rx:null, connected:false, connecting:false, busy:false, latest:null, q:[], inbuf:'',
+  dev:null, rx:null, tx:null, job:0, again:false, connected:false, connecting:false, busy:false, latest:null, q:[], inbuf:'',
   async pair(){
-    if (!navigator.bluetooth){ toast('Bluetooth needs Chrome or Edge on a laptop (or Android).', 'bad'); return; }
+    if (this.connecting && !this.again){ toast('Still connecting. Please wait a few seconds.'); return; }
+    if (!navigator.bluetooth){ bleHelp('no'); return; }
+    this.job++; this.connecting = this.again = false;                    // a new choice ends an old reconnect
+    let dev;
     try {
+      if (navigator.bluetooth.getAvailability && await Promise.race([navigator.bluetooth.getAvailability(), sleep(800)]) === false){ renderBle(); bleHelp('off'); return; }
       const filters = [{services:[SVC]}]; if (S.blePrefix.trim()) filters.unshift({namePrefix:S.blePrefix.trim()});
-      await this.connect(await navigator.bluetooth.requestDevice({filters, optionalServices:[SVC]}));
-    } catch (e) { if (e.name !== 'NotFoundError') toast('Vehicle connection failed: ' + e.message, 'bad'); this.connecting = false; renderBle(); }
+      dev = await navigator.bluetooth.requestDevice({filters, optionalServices:[SVC]});
+    } catch (e) { renderBle(); if (e.name === 'NotFoundError') bleHelp('list'); else { console.warn('BLE choose', e); bleHelp('blocked'); } return; }
+    if (this.dev && this.dev !== dev){ const old = this.dev; this.dev = null; this.connected = false; try { old.gatt.disconnect(); } catch {} }
+    try { await this.connect(dev); } catch (e) { if (e.message !== 'stopped') bleHelp('fail'); }
   },
-  async connect(dev){
-    this.dev = dev; this.connecting = true; renderBle();
-    if (!dev._cq){ dev._cq = true; dev.addEventListener('gattserverdisconnected', () => this.onDisc()); }
-    const svc = await (await dev.gatt.connect()).getPrimaryService(SVC);
-    this.rx = await svc.getCharacteristic(RXU);
+  /* the first try often fails on Windows and Android: clean up, wait a moment and try again */
+  async connect(dev, tries = 4){
+    const job = ++this.job; this.dev = dev; this.connecting = true; renderBle();
+    if (!dev._cq){ dev._cq = true; dev.addEventListener('gattserverdisconnected', () => { if (dev === this.dev) this.onDisc(); }); }
+    let last;
+    for (let i = 0; i < tries; i++){
+      if (i){ try { dev.gatt.disconnect(); } catch {} await sleep(500 + 500*i); }
+      if (job !== this.job) throw new Error('stopped');
+      let t = 0;
+      try {
+        const c = await Promise.race([this.open(dev), new Promise((_, no) => { t = setTimeout(() => no(new Error('timeout')), 12000); })]);
+        clearTimeout(t); if (job !== this.job) throw new Error('stopped');
+        if (!dev.gatt.connected) throw new Error('link lost');
+        this.ready(dev, c); return;
+      } catch (e) { clearTimeout(t); if (job !== this.job) throw new Error('stopped'); last = e; console.warn(`BLE connect, try ${i + 1}`, e); }
+    }
+    try { dev.gatt.disconnect(); } catch {}
+    this.connecting = false; renderBle(); throw last;
+  },
+  async open(dev){
+    const svc = await (await dev.gatt.connect()).getPrimaryService(SVC), rx = await svc.getCharacteristic(RXU), tx = await svc.getCharacteristic(TXU);
+    if (!tx._cq){ tx._cq = true; tx.addEventListener('characteristicvaluechanged', e => { if (this.tx === tx) this.onData(e.target.value); }); }
+    await tx.startNotifications(); return {rx, tx};
+  },
+  ready(dev, {rx, tx}){
+    this.rx = rx; this.tx = tx;
     this.fw = null; this.fwG = false; this.gyro = false; this.heading = null; this.inbuf = ''; this.canProg = false; this.canScan = false; this.canBuzz = false; Prog.autoScanned = false; Prog.scanDone(null, 'The vehicle disconnected'); this.name = dev.name || ''; Prog.robot = null; Prog.reading = null; Prog.dist = {}; Rules.autoSent = false;
-    try { const tx = await svc.getCharacteristic(TXU); if (!tx._cq){ tx._cq = true; tx.addEventListener('characteristicvaluechanged', e => this.onData(e.target.value)); } await tx.startNotifications(); } catch {}
-    this.connected = true; this.connecting = false; this.busy = false; this.latest = null; this.q = [];
-    toast('Vehicle connected over Bluetooth', 'ok'); renderBle(); this.send('S'); this.send('H');
+    this.connected = true; this.connecting = this.again = false; this.busy = false; this.latest = null; this.q = [];
+    toast('Vehicle connected over Bluetooth', 'ok'); renderBle(); this.send('S'); this.hello(0);
   },
-  onDisc(){ const was = this.connected; this.connected = false; this.rx = null; renderBle(); if (was && this.dev){ toast('Vehicle disconnected. Reconnecting…', 'warn'); this.reconnect(); } },
-  async reconnect(){ for (let i = 0; i < 6 && !this.connected && this.dev; i++){ await sleep(1500); try { await this.connect(this.dev); return; } catch { this.connecting = false; renderBle(); } } },
-  disconnect(){ const d = this.dev; this.dev = null; this.connected = false; try { d?.gatt?.disconnect(); } catch {} renderBle(); },
+  /* ask "who are you?" again until the vehicle answers: a lost first answer looked like old firmware */
+  hello(n){ clearTimeout(this.helloT); if (!this.connected || this.fw || n > 4) return; this.send('H'); this.helloT = setTimeout(() => this.hello(n + 1), 1500); },
+  onDisc(){ const was = this.connected; this.connected = false; this.rx = this.tx = null; clearTimeout(this.helloT); renderBle(); if (was && this.dev){ toast('Vehicle disconnected. Reconnecting…', 'warn'); this.reconnect(); } },
+  async reconnect(){
+    const dev = this.dev; this.again = true; await sleep(1000);
+    if (!this.again || dev !== this.dev || this.connected) return;
+    try { await this.connect(dev, 8); } catch (e) { if (e.message === 'stopped') return; this.again = false; toast('The vehicle did not come back. Check that it is on, then press Connect vehicle.', 'bad'); }
+  },
+  disconnect(){ const d = this.dev; this.job++; this.dev = null; this.connected = this.connecting = this.again = false; clearTimeout(this.helloT); try { d?.gatt?.disconnect(); } catch {} renderBle(); },
   /* lines from the robot: I (hello), Y (heading), TD (turn done), B (bump), L (lifted), F (flipped) */
   onData(v){
     this.inbuf += new TextDecoder().decode(v); let i;
     while ((i = this.inbuf.indexOf('\n')) >= 0){ const ln = this.inbuf.slice(0, i).trim(); this.inbuf = this.inbuf.slice(i + 1); if (ln) this.onLine(ln); }
     if (this.inbuf.length > 400) this.inbuf = '';
+    /* some Android tablets cut messages at 20 letters (vehicle code before aiv-2.4): use the start of the hello, it has the version */
+    clearTimeout(this.cutT); if (/^I,aiv-\d+\.\d+,/.test(this.inbuf)) this.cutT = setTimeout(() => { const ln = this.inbuf; if (!/^I,aiv-/.test(ln)) return; this.inbuf = ''; this.onLine(ln.split(',').slice(0, 2).join(',')); }, 250);
   },
   onLine(ln){
     const p = ln.split(','), k = p[0];
@@ -65,17 +99,41 @@ const BLE = {
     /* drive commands (D, S) wait for the robot's "got it": then the computer can never pile up old commands,
        so a key press reaches the wheels at once and a stop is never stuck behind seconds of old "go" lines.
        Big uploads (G lines) still go without waiting, they are not time critical. */
-    const sendOne = async (ch, sure) => {
-      const rx = this.rx; if (!rx) return;
-      const w = sure && rx.writeValueWithResponse && rx.properties?.write !== false ? rx.writeValueWithResponse(ch) : rx.writeValueWithoutResponse ? rx.writeValueWithoutResponse(ch) : rx.writeValue(ch);
-      w?.catch?.(() => {}); await Promise.race([w, sleep(400)]);                                  // never hang the queue on a bad link
+    const sendOne = async (ch, sure, tries) => {
+      for (let k = 1; ; k++){
+        const rx = this.rx; if (!rx) return;
+        try {
+          const w = sure && rx.writeValueWithResponse && rx.properties?.write !== false ? rx.writeValueWithResponse(ch) : rx.writeValueWithoutResponse ? rx.writeValueWithoutResponse(ch) : rx.writeValue(ch);
+          w?.catch?.(() => {}); await Promise.race([w, sleep(1500)]); return;                       // never hang the queue on a bad link
+        } catch (e) { if (k >= tries || !this.connected) throw e; await sleep(60*k); }              // Android: "operation already in progress" passes after a moment
+      }
     };
     const sure = /^[DS]/.test(msg);
-    try { const b = new TextEncoder().encode(msg); for (let i = 0; i < b.length; i += 20) await sendOne(b.slice(i, i + 20), sure); if (msg === 'S\n') this.retryS = 0; }
+    try { const b = new TextEncoder().encode(msg); for (let i = 0; i < b.length; i += 20) await sendOne(b.slice(i, i + 20), sure, msg[0] === 'D' ? 1 : 4); if (msg === 'S\n') this.retryS = 0; }
     catch (e) { console.warn('BLE write', e); if (msg === 'S\n' && !this.q.includes(msg) && (this.retryS = (this.retryS || 0) + 1) <= 2) this.q.unshift(msg); }   // a stop must arrive
     this.busy = false; if (this.q.length || this.latest) this.pump();
   }
 };
+/* plain help for every way a connection can fail */
+async function bleHelp(k){
+  const ua = navigator.userAgent, ios = /iPhone|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua), win = /Windows/.test(ua);
+  if (k === 'no'){
+    modal({title:'This browser cannot use Bluetooth', ok:'OK', cancel:'', text:
+      ios ? 'iPhone and iPad browsers cannot connect to the vehicle. Use an <b>Android tablet</b> or a <b>laptop</b> with Chrome.'
+      : !isSecureContext ? 'Open the website with <b>https://</b> at the start of the address.'
+      : 'Open this website in <b>Google Chrome</b> or <b>Microsoft Edge</b>. Firefox, Safari, and browsers inside WhatsApp or Instagram cannot do it.'});
+    return;
+  }
+  const L = [];
+  if (k === 'blocked') L.push('Click the icon left of the web address and <b>allow Bluetooth</b> for this website. On a school laptop, the IT team may have blocked it.');
+  L.push('The vehicle is <b>switched on</b> and its small light is <b>blinking</b>. If the light stays on, another laptop or tab is connected: disconnect it there.');
+  if (android){ L.push('<b>Bluetooth</b> and <b>Location</b> are both on in the tablet settings.'); L.push('Settings → Apps → Chrome → Permissions: allow <b>Nearby devices</b> and <b>Location</b>.'); }
+  else L.push(win ? '<b>Bluetooth is on</b> in Windows settings. Do not pair the vehicle there: if it is in the Windows list, remove it.' : '<b>Bluetooth is on</b> in the computer settings.');
+  L.push('Come <b>within 2 metres</b> of the vehicle.');
+  if (k === 'fail') L.push('Switch the vehicle <b>off and on</b>, turn Bluetooth off and on, then try again.');
+  const again = await modal({title:{off:'Bluetooth is off', list:'Vehicle not in the list?', fail:'Could not connect to the vehicle', blocked:'Bluetooth is blocked'}[k], text:'Check these, then try again:', extra:`<ul class="blehelp">${L.map(x => `<li>${x}</li>`).join('')}</ul>`, ok:'Try again', cancel:'Close'});
+  if (again) BLE.pair();
+}
 function renderBle(){
   const c = BLE.connected; setTimeout(renderGyro, 0);
   $('#bleChip').classList.toggle('on', c); $('#bleChipDot').dataset.s = c ? 'ok' : BLE.connecting ? 'busy' : '';
