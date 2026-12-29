@@ -8,6 +8,8 @@
    The gesture AI is a KNN on those points: it is ready the moment a
    gesture has 10+ samples, no training step needed. A hand it was not
    taught, or no hand at all, is "no gesture".
+   Speed: the hand tracker runs in the background (js/hand-worker.js) and
+   looks at every NEW camera picture once, always the latest one.
    Step 4 · Conditions: "WHEN you show the gesture …" (Rule Builder) and
      gesture("…") in Code mode. Gesture control switches keyboard driving
      OFF and opens a split view on the Mission page: vehicle camera on the
@@ -16,20 +18,40 @@
 const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const G_MIN = 10, G_GOOD = 60, G_MAX = 300;          // samples per gesture: to use it · good · most
 const G_DIM = 63;                                     // 21 points × (x, y, z)
+const G_HOLD = 150;                                   // ms a gesture stays when the hand is lost for a moment (blur), then it is gone
 const HAND_LINKS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
 const G_STRICT = [['Relaxed', .5], ['Normal', .6], ['Strict', .72]];
 Object.assign(S, {gCollect:false, gestureMode:false, gMirror:true, gFlip:false, gRot:false, gZoom:1, gSkel:true, gSteady:3, gStrict:1, ...S});
 S.gestureMode = false;                                 // no Gesture control switch any more: gestures drive inside a Gesture zone
 
-/* the hand, made the same size and place every time: wrist at 0, biggest reach 1 (depth counts half) */
-function handVec(lm){
+/* the hand, made the same size and place every time: wrist at 0, biggest reach 1 (depth counts half).
+   asp = width / height of the picture, so a tilted hand keeps its real shape */
+function handVec(lm, asp = 4/3){
   const w = lm[0]; let s = 0;
-  for (const q of lm) s = Math.max(s, Math.hypot(q.x - w.x, q.y - w.y));
+  for (const q of lm) s = Math.max(s, Math.hypot((q.x - w.x)*asp, q.y - w.y));
   s = s || 1; const v = new Float32Array(G_DIM);
-  lm.forEach((q, i) => { v[i*3] = (q.x - w.x)/s; v[i*3 + 1] = (q.y - w.y)/s; v[i*3 + 2] = (q.z - w.z)/s*.5; });
+  lm.forEach((q, i) => { v[i*3] = (q.x - w.x)*asp/s; v[i*3 + 1] = (q.y - w.y)/s; v[i*3 + 2] = (q.z - w.z)*asp/s*.5; });
   return v;
 }
-const gDist = (a, ao, b, bo) => { let d = 0; for (let j = 0; j < G_DIM; j++){ const x = a[ao + j] - b[bo + j]; d += x*x; } return Math.sqrt(d); };
+/* samples recorded before the shape was corrected (no "a" mark): correct them now, nobody has to record again */
+function sampleVec(s){
+  if (s.a) return s.v;
+  const l = []; for (let i = 0; i < G_DIM; i += 3) l.push({x:s.v[i], y:s.v[i + 1], z:s.v[i + 2]*2});
+  return handVec(l);
+}
+const gTurn = (v, a) => { const c = Math.cos(a), s = Math.sin(a), o = Float32Array.from(v); for (let i = 0; i < G_DIM; i += 3){ o[i] = v[i]*c - v[i + 1]*s; o[i + 1] = v[i]*s + v[i + 1]*c; } return o; };
+/* what the gesture AI compares: where the points are + how far each finger is stretched + the gaps between the finger tips */
+const G_FEAT = 72, G_TILT = 12*Math.PI/180;
+function handFeat(v){
+  const f = new Float32Array(G_FEAT), d = (i, j) => Math.hypot(v[i*3] - v[j*3], v[i*3 + 1] - v[j*3 + 1], (v[i*3 + 2] - v[j*3 + 2])*2);
+  for (let i = 3; i < G_DIM; i++) f[i - 3] = v[i]*(i % 3 === 2 ? .6 : 1);
+  const palm = (d(0, 5) + d(0, 9) + d(0, 17))/3 || 1; let k = 60;
+  for (const [t, m] of [[8, 5], [12, 9], [16, 13], [20, 17]]) f[k++] = .4*clamp(d(t, 0)/(d(m, 0) || 1), 0, 2.5);
+  f[k++] = .4*clamp(d(4, 17)/palm, 0, 2.5);
+  for (const [a, b] of [[4, 8], [8, 12], [12, 16], [16, 20]]) f[k++] = .24*clamp(d(a, b)/palm, 0, 2.5);
+  return f;
+}
+const gDist = (a, ao, b, bo) => { let d = 0; for (let j = 0; j < G_FEAT; j++){ const x = a[ao + j] - b[bo + j]; d += x*x; } return Math.sqrt(d); };
 
 /* =====================================================================
    LAPTOP CAMERA for gestures (its own stream, so it runs next to the vehicle camera)
@@ -40,7 +62,7 @@ const GCam = {
     if (this.on || this.starting) return; this.starting = true; GestUI.renderStage();
     try {
       const id = LS.get('gDev', null), vc = id ? {deviceId:{ideal:id}} : {facingMode:'user'};
-      this.stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{...vc, width:{ideal:640}, height:{ideal:480}}});
+      this.stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{...vc, width:{ideal:640}, height:{ideal:480}, frameRate:{ideal:30}}});
       this.devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
       const v = $('#gVideo'); v.srcObject = this.stream; v.play().catch(() => {});
       this.on = true; this.userOff = false; Gest.init(); Gest.loop();
@@ -68,9 +90,9 @@ const GCam = {
    ===================================================================== */
 const Gest = {
   list:[], sel:LS.get('gSel', null), M:null, acc:null, lm:null, loading:null, looping:false,
-  res:null, cur:null, conf:0, hand:false, pts:null, cand:{id:null, n:0}, unk:0, fps:0, frames:0, fpsT:0, lastTs:0,
+  res:null, cur:null, conf:0, hand:false, pts:null, fps:0, frames:0, fpsT:0, lastTs:0,
   rec:false, recKey:false, recN:0, lastRec:0, saveT:0, buildT:0,
-  cv:null, cx:null,
+  seenT:0, lookT:0, ruleT:0, hist:[],
   byId(id){ return this.list.find(g => g.id === id); },
   byName(n){ return this.list.find(g => norm(g.name) === norm(n)); },
   ready(){ return this.list.filter(g => g.samples.length >= G_MIN); },
@@ -100,29 +122,38 @@ const Gest = {
   build(){
     const L = this.ready(), n = L.reduce((a, g) => a + g.samples.length, 0);
     if (!L.length){ this.M = null; this.acc = null; return; }
-    const X = new Float32Array(n*G_DIM), ci = new Int16Array(n); let k = 0;
-    L.forEach((g, c) => g.samples.forEach(s => { X.set(s.v, k*G_DIM); ci[k++] = c; }));
-    const M = {ids:L.map(g => g.id), X, ci, n, thr:.6};
-    /* how far apart two samples of the SAME gesture usually are → beyond ~3.5× that, it is "a gesture it was not taught" */
-    const step = Math.max(1, Math.floor(n/400)), near = [];
-    for (let i = 0; i < n; i += step){ let b = Infinity; for (let j = 0; j < n; j++) if (j !== i && ci[j] === ci[i]){ const d = gDist(X, i*G_DIM, X, j*G_DIM); if (d < b) b = d; } if (isFinite(b)) near.push(b); }
-    near.sort((a, b) => a - b); const med = near.length ? near[Math.floor(near.length/2)] : .15;
-    M.thr = clamp(med*3.5, .18, 1.2); this.M = M;
-    /* self-check: every sample is guessed by the others (leave one out), like the hidden test photos in Step 5 */
-    if (L.length < 2){ this.acc = null; return; }
+    /* every sample counts three times: as recorded, and tilted a little to each side */
+    const N = n*3, X = new Float32Array(N*G_FEAT), ci = new Int16Array(N), at = new Float64Array(n); let k = 0;
+    L.forEach((g, c) => g.samples.forEach(s => {
+      const v = sampleVec(s); [0, -G_TILT, G_TILT].forEach((a, t) => { X.set(handFeat(a ? gTurn(v, a) : v), (k + t*n)*G_FEAT); ci[k + t*n] = c; });
+      at[k++] = s.at || 0;
+    }));
+    /* the limit per gesture: how far a hand may be from the samples. Wide enough for a normal hand,
+       never more than .65 of the way to the nearest other gesture. Further = "a gesture it was not taught" */
+    const C = L.length, step = Math.max(1, Math.floor(n/400)), same = L.map(() => []), other = L.map(() => []);
+    for (let i = 0; i < n; i += step){
+      let a = Infinity, b = Infinity;
+      for (let j = 0; j < n; j++) if (j !== i){ const d = gDist(X, i*G_FEAT, X, j*G_FEAT); if (ci[j] === ci[i]){ if (d < a) a = d; } else if (d < b) b = d; }
+      if (isFinite(a)) same[ci[i]].push(a); if (isFinite(b)) other[ci[i]].push(b);
+    }
+    const pct = (l, p) => l.sort((a, b) => a - b)[Math.floor((l.length - 1)*p)], thr = new Float32Array(C);
+    for (let c = 0; c < C; c++) thr[c] = Math.max(.18, Math.min(clamp((pct(same[c], .9) || 0)*3.5, .75, .9), (pct(other[c], .1) ?? Infinity)*.65));
+    this.M = {ids:L.map(g => g.id), X, ci, n:N, thr};
+    /* self-check: every sample is guessed by the others, without the ones recorded in the same second (they look the same) */
+    if (C < 2){ this.acc = null; return; }
     let ok = 0, tot = 0;
-    for (let i = 0; i < n; i += step){ const r = this.knn(X.subarray(i*G_DIM, i*G_DIM + G_DIM), i); tot++; if (r && r.c === ci[i]) ok++; }
+    for (let i = 0; i < n; i += step){ const r = this.knn(X.subarray(i*G_FEAT, (i + 1)*G_FEAT), j => { j %= n; return j === i || (ci[j] === ci[i] && Math.abs(at[j] - at[i]) < 500); }); if (!r) continue; tot++; if (r.c === ci[i]) ok++; }
     this.acc = tot ? ok/tot : null;
   },
-  knn(v, skip = -1){
+  knn(f, skip){
     const M = this.M; if (!M || !M.n) return null;
-    const C = M.ids.length, K = Math.min(5, M.n - (skip >= 0 ? 1 : 0)), minC = new Float32Array(C).fill(Infinity), top = [];
-    if (K < 1) return null;
+    const C = M.ids.length, K = 5, minC = new Float32Array(C).fill(Infinity), top = [];
     for (let i = 0; i < M.n; i++){
-      if (i === skip) continue;
-      const d = gDist(v, 0, M.X, i*G_DIM), c = M.ci[i]; if (d < minC[c]) minC[c] = d;
+      if (skip && skip(i)) continue;
+      const d = gDist(f, 0, M.X, i*G_FEAT), c = M.ci[i]; if (d < minC[c]) minC[c] = d;
       if (top.length < K){ top.push([d, c]); top.sort((a, b) => a[0] - b[0]); } else if (d < top[K - 1][0]){ top[K - 1] = [d, c]; top.sort((a, b) => a[0] - b[0]); }
     }
+    if (!top.length) return null;
     const vote = new Float32Array(C); let tot = 0;
     for (const [d, c] of top){ const w = 1/(d + .05); vote[c] += w; tot += w; }
     let c = 0; for (let j = 1; j < C; j++) if (vote[j] > vote[c]) c = j;
@@ -130,71 +161,113 @@ const Gest = {
   },
   classify(v){
     if (!this.M) return {g:null, why:this.list.length ? `Record ${G_MIN}+ samples of a gesture first` : 'No gestures yet · record some in Step 1', list:[]};
-    const r = this.knn(v); if (!r) return null;
-    const g = this.byId(this.M.ids[r.c]);
-    if (r.d0 > this.M.thr) return {g:null, why:'A hand it was not taught', list:r.list};
+    const r = this.knn(handFeat(v)); if (!r) return null;
+    const g = this.byId(this.M.ids[r.c]), thr = this.M.thr[r.c];
+    if (r.d0 > thr) return {g:null, why:'A hand it was not taught', list:r.list};
     if (r.p < .55) return {g:null, why:'Not sure which gesture', list:r.list};
-    const conf = clamp(r.p*(1.2 - .5*r.d0/this.M.thr), 0, 1);
+    const conf = clamp(r.p*(1.2 - .5*r.d0/thr), 0, 1);
     if (conf < G_STRICT[S.gStrict]?.[1]) return {g:null, why:'Not sure enough', conf, list:r.list};
     return {g, conf, list:r.list};
   },
 
   /* ---------- the hand tracker (MediaPipe) ---------- */
-  init(){
+  opt:{runningMode:'VIDEO', numHands:1, minHandDetectionConfidence:.5, minHandPresenceConfidence:.5, minTrackingConfidence:.4},
+  init(quiet){
     if (this.loading) return this.loading;
     this.loading = (async () => {
-      try {
-        const {FilesetResolver, HandLandmarker} = await import(VISION);
-        const vision = await FilesetResolver.forVisionTasks(WASM);
-        const o = d => ({baseOptions:{modelAssetPath:HAND_MODEL, delegate:d}, runningMode:'VIDEO', numHands:1, minHandDetectionConfidence:.5, minHandPresenceConfidence:.5, minTrackingConfidence:.5});
-        try { this.lm = await HandLandmarker.createFromOptions(vision, o('GPU')); } catch { this.lm = await HandLandmarker.createFromOptions(vision, o('CPU')); }
-      } catch (e) { console.error(e); this.loading = null; toast('Could not load the hand tracker. Check the internet connection, then try again.', 'bad'); }
+      try { this.lm = await this.inWorker().catch(e => { console.warn('Hand tracker: no background worker,', e); return this.inPage(); }); }
+      catch (e) { console.error(e); this.loading = null; if (!quiet || GCam.on) toast('Could not load the hand tracker. Check the internet connection, then try again.', 'bad'); }
       GestUI.renderStage();
     })();
     return this.loading;
   },
-  reset(){ this.res = null; this.cur = null; this.conf = 0; this.hand = false; this.pts = null; this.cand = {id:null, n:0}; this.unk = 0; GestUI.renderBadge(true); GestUI.draw(); },
-  async loop(){
-    if (this.looping) return; this.looping = true;
-    while (GCam.on){
-      const t0 = performance.now();
-      try { this.step(); } catch (e) { console.warn(e); }
-      const fast = typeof gestOn === 'function' && gestOn() && Page.cur === 'mission';   // a Gesture zone drives the vehicle: look twice as often
-      await sleep(Math.max(fast ? 4 : 8, (fast ? 33 : 66) - (performance.now() - t0)));   // ~30 looks a second in a zone, ~15 otherwise
-    }
-    this.looping = false; this.reset();
+  /* get the tracker ready before the camera is needed, so a Gesture zone starts at once */
+  warm(){ if (!this.lm && !this.loading && this.list.length) setTimeout(() => { if (View.cur === 'app') this.init(true); }, 1500); },
+  /* both give {look(video, crop) → the 21 points or null} */
+  inWorker(){
+    return new Promise((res, rej) => {
+      const w = new Worker('js/hand-worker.js'); let id = 0, wait = null;
+      w.onerror = e => { rej(new Error(e.message || 'worker')); };
+      w.onmessage = e => {
+        const m = e.data;
+        if (m.t === 'fail'){ w.terminate(); rej(new Error(m.why)); }
+        else if (m.t === 'ready') res({kind:'worker', look:async (v, c, ts) => {
+          const img = await createImageBitmap(v, c.x, c.y, c.w, c.h);
+          return new Promise((ok, no) => {
+            const my = ++id, t = setTimeout(() => { wait = null; w.terminate(); no(new Error('stuck')); }, 5000);
+            wait = r => { if (r.id !== my) return; clearTimeout(t); wait = null; r.err ? no(new Error(r.err)) : ok(r.pts); };
+            w.postMessage({t:'look', id:my, ts, img}, [img]);
+          });
+        }});
+        else if (m.t === 'hand') wait?.(m);
+      };
+      w.postMessage({t:'init', lib:VISION, wasm:WASM, model:HAND_MODEL, opt:this.opt});
+    });
   },
-  step(){
-    const v = $('#gVideo'), vw = v.videoWidth, vh = v.videoHeight;
-    if (!this.lm || !vw || v.readyState < 2){ GestUI.draw(); return; }
+  async inPage(){
+    const {FilesetResolver, HandLandmarker} = await import(VISION), vision = await FilesetResolver.forVisionTasks(WASM);
+    const o = d => ({baseOptions:{modelAssetPath:HAND_MODEL, delegate:d}, ...this.opt}); let lm;
+    try { lm = await HandLandmarker.createFromOptions(vision, o('GPU')); } catch { lm = await HandLandmarker.createFromOptions(vision, o('CPU')); }
+    const cv = document.createElement('canvas'), cx = cv.getContext('2d');
+    return {kind:'page', look:async (v, c, ts) => {
+      let src = v; if (c.x || c.y){ cv.width = c.w; cv.height = c.h; cx.drawImage(v, c.x, c.y, c.w, c.h, 0, 0, c.w, c.h); src = cv; }
+      return lm.detectForVideo(src, ts).landmarks?.[0] || null;
+    }};
+  },
+  reset(){ this.res = null; this.cur = null; this.conf = 0; this.hand = false; this.pts = null; this.hist = []; GestUI.renderBadge(true); GestUI.draw(); },
+  live(){ return gestOn() && Page.cur === 'mission'; },
+  /* wait for the next new camera picture (or 200 ms, when the camera sends nothing) */
+  nextFrame(v){
+    if (!v.requestVideoFrameCallback) return sleep(33).then(() => true);
+    return new Promise(ok => { const id = v.requestVideoFrameCallback(() => { clearTimeout(t); ok(true); }), t = setTimeout(() => { v.cancelVideoFrameCallback(id); ok(false); }, 200); });
+  },
+  async loop(){
+    if (this.looping) return; this.looping = true; const v = $('#gVideo'); this.lookT = performance.now();
+    /* no fresh look for a while (camera frozen, tab hidden): the gesture is gone, so the vehicle never drives on an old one */
+    const guard = setInterval(() => { if (this.cur && performance.now() - this.lookT > 500){ this.hand = false; this.pts = null; this.settle({g:null, why:'The laptop camera stopped', list:[]}, true); GestUI.draw(); GestUI.renderBadge(); } }, 100);
+    while (GCam.on){
+      try { if (await this.nextFrame(v)) await this.step(v); else if (!this.lm) GestUI.draw(); }
+      catch (e) {
+        console.warn(e);
+        if (e.message === 'stuck' && this.lm?.kind === 'worker'){ this.lm = null; this.loading = null; GestUI.renderStage(); try { this.lm = await this.inPage(); this.loading = Promise.resolve(); } catch (x){ console.error(x); toast('The hand tracker stopped. Turn the laptop camera off and on again.', 'bad'); } GestUI.renderStage(); }
+        await sleep(50);
+      }
+    }
+    clearInterval(guard); this.looping = false; this.reset();
+  },
+  async step(v){
+    const vw = v.videoWidth, vh = v.videoHeight;
+    if (!this.lm || !vw || v.readyState < 2) return;
     /* digital zoom: the AI looks at the middle of the picture, like the screen shows it */
-    const z = clamp(S.gZoom || 1, 1, 3), k = 480/Math.max(vw, vh), W = Math.round(vw*k), H = Math.round(vh*k);
-    if (!this.cv){ this.cv = document.createElement('canvas'); this.cx = this.cv.getContext('2d', {willReadFrequently:true}); }
-    if (this.cv.width !== W || this.cv.height !== H){ this.cv.width = W; this.cv.height = H; }
-    const cw = vw/z, ch = vh/z; this.cx.drawImage(v, (vw - cw)/2, (vh - ch)/2, cw, ch, 0, 0, W, H);
-    const ts = Math.max(this.lastTs + 1, Math.round(performance.now())); this.lastTs = ts;
-    const out = this.lm.detectForVideo(this.cv, ts), lm = out?.landmarks?.[0];
-    this.hand = !!lm;
-    this.pts = lm ? lm.map(p => ({x:(1 - 1/z)/2 + p.x/z, y:(1 - 1/z)/2 + p.y/z})) : null;   // back to the whole picture, for drawing
-    if (lm){
-      const vec = handVec(lm);
-      if (this.rec) this.record(vec, lm, W, H);
-      this.res = this.classify(vec);
-    } else this.res = {g:null, why:this.rec ? 'No hand seen · show it to the laptop camera' : 'No hand in view', list:[]};
-    /* steady: the same gesture a few looks in a row before it counts; 2 looks without it and it is gone */
-    const r = this.res, was = this.cur?.id || null, live = typeof gestOn === 'function' && gestOn() && Page.cur === 'mission';
+    const z = clamp(S.gZoom || 1, 1, 3), w = Math.round(vw/z), h = Math.round(vh/z), c = {x:Math.round((vw - w)/2), y:Math.round((vh - h)/2), w, h}, stream = GCam.stream;
+    const ts = this.lastTs = Math.max(this.lastTs + 1, Math.round(performance.now()));
+    const lm = await this.lm.look(v, c, ts);
+    if (!GCam.on || GCam.stream !== stream) return;                        // the camera was turned off or changed meanwhile
+    this.lookT = performance.now(); this.hand = !!lm;
+    this.pts = lm ? lm.map(p => ({x:(c.x + p.x*w)/vw, y:(c.y + p.y*h)/vh})) : null;   // back to the whole picture, for drawing
+    let r;
+    if (lm){ const vec = handVec(lm, w/h); if (this.rec) this.record(vec, v); r = this.classify(vec); }
+    else r = {g:null, why:this.rec ? 'No hand seen · show it to the laptop camera' : 'No hand in view', list:[]};
+    this.settle(r);
+    this.frames++; const now = performance.now();
+    if (now - this.fpsT > 1000){ this.fps = Math.round(this.frames*1000/(now - this.fpsT)); this.frames = 0; this.fpsT = now; const f = $('#gFps'); if (f) f.textContent = this.fps + ' fps'; }
+    GestUI.draw(); GestUI.renderBadge();
+    if (Page.cur === 'rules' && now - this.ruleT > 150){ this.ruleT = now; renderRuleLive(); }
+  },
+  /* steady: a gesture counts when it is in enough of the last looks (one miss is allowed); one blurry picture does not end it */
+  settle(r, lost){
+    this.res = r; const was = this.cur?.id || null, live = this.live(), now = performance.now(), id = r?.g?.id || null;
     const need = live ? Math.min(2, clamp(S.gSteady || 3, 1, 8)) : clamp(S.gSteady || 3, 1, 8);   // in a zone: 2 looks (~70 ms) is enough
-    if (r?.g){ this.unk = 0; this.cand = this.cand.id === r.g.id ? {id:r.g.id, n:this.cand.n + 1} : {id:r.g.id, n:1}; if (this.cand.n >= need){ this.cur = r.g; this.conf = r.conf; } else if (this.cur?.id === r.g.id) this.conf = r.conf; }
-    else { this.cand = {id:null, n:0}; if (++this.unk >= 2){ this.cur = null; this.conf = 0; } }
+    this.hist.push(id); if (this.hist.length > (need > 1 ? need + 1 : 1)) this.hist.shift();
+    if (id && id === was){ this.conf = r.conf; this.seenT = now; }
+    else if (id && this.hist.filter(x => x === id).length >= need){ this.cur = r.g; this.conf = r.conf; this.seenT = now; }
+    else if (was && (lost || now - this.seenT > G_HOLD)){ this.cur = null; this.conf = 0; }
+    if (lost) this.hist = [];
     /* the gesture changed: tell the rules and the code now, not at their next 100 ms tick */
     if (live && (this.cur?.id || null) !== was){
       try { if (Rules.active()) Rules.time(); } catch (e){ console.warn(e); }
       try { if (CodeMode.on()) CodeMode.tick(); } catch (e){ console.warn(e); }
     }
-    this.frames++; const now = performance.now();
-    if (now - this.fpsT > 1000){ this.fps = Math.round(this.frames*1000/(now - this.fpsT)); this.frames = 0; this.fpsT = now; const f = $('#gFps'); if (f) f.textContent = this.fps + ' fps'; }
-    GestUI.draw(); GestUI.renderBadge();
-    if (Page.cur === 'rules') renderRuleLive();
   },
 
   /* ---------- recording (Step 1, Gesture switch on) ---------- */
@@ -210,17 +283,17 @@ const Gest = {
     const g = this.byId(this.sel); if (g && this.recN) toast(`${g.name}: +${this.recN} samples`, 'ok');
     this.changed(); GestUI.renderStage(); GestUI.renderGallery(); renderMode();
   },
-  record(vec, lm, W, H){
+  record(vec, v){
     const g = this.byId(this.sel), now = performance.now(); if (!g || now - this.lastRec < 110) return;
     if (g.samples.length >= G_MAX){ this.stopRec(); return; }
     this.lastRec = now;
     /* a small picture of the hand for the gallery */
-    let x0 = 1, y0 = 1, x1 = 0, y1 = 0; for (const p of lm){ x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+    const W = v.videoWidth, H = v.videoHeight; let x0 = 1, y0 = 1, x1 = 0, y1 = 0; for (const p of this.pts){ x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
     const s = clamp(Math.max((x1 - x0)*W, (y1 - y0)*H)*1.35, 40, Math.min(W, H)), cx = (x0 + x1)/2*W, cy = (y0 + y1)/2*H;
     const t = document.createElement('canvas'); t.width = t.height = 72; const tx = t.getContext('2d');
     if (S.gMirror){ tx.translate(72, 0); tx.scale(-1, 1); }
-    tx.drawImage(this.cv, clamp(cx - s/2, 0, W - s), clamp(cy - s/2, 0, H - s), s, s, 0, 0, 72, 72);
-    const smp = {id:uid(), at:Date.now(), v:Array.from(vec, x => Math.round(x*1e4)/1e4), url:t.toDataURL('image/jpeg', .7)};
+    tx.drawImage(v, clamp(cx - s/2, 0, W - s), clamp(cy - s/2, 0, H - s), s, s, 0, 0, 72, 72);
+    const smp = {id:uid(), at:Date.now(), a:1, v:Array.from(vec, x => Math.round(x*1e4)/1e4), url:t.toDataURL('image/jpeg', .7)};
     g.samples.push(smp); this.recN++;
     GestUI.addGalleryItem(smp, true); GestUI.renderSelCount();
   },
@@ -238,6 +311,7 @@ const GestUI = {
     const on = this.splitOn(), grid = $('#vApp .agrid'), solo = on && Page.cur === 'collect';   // Collect: only the laptop camera, no split
     grid.classList.toggle('split', on && !solo); $('#gStage').hidden = !on; $('#gTools').hidden = !on;
     $('#stage').hidden = solo; $('#vApp .toolbar:not(.gtools)').hidden = solo;
+    Gest.warm();
     if (on && !GCam.on && !GCam.starting && !GCam.userOff) GCam.start();
     if (!on && GCam.on) GCam.stop();
     this.renderStage(); this.renderModeBtns();
@@ -344,7 +418,7 @@ const GestUI = {
       <div class="capzone"><button class="capbtn" id="gRecBtn" title="Hold to record (or hold C)" aria-label="Hold to record"></button>
         <div class="capinfo grow"><b id="gCount">0</b><small id="gHint"></small><div class="meter"><i id="gMeter"></i></div></div>
         <button class="btn btn--sm btn--ghost" id="gClear">Clear samples</button></div>
-      <div class="aiopts"><p class="hint">${icon('i-sparkle')}<span>Hold <b>Record</b> and show <b>${esc(g.name)}</b> to the <b>laptop camera</b>. Move your hand closer and farther, tilt it a little. Record in <b>2 or 3 sessions</b>, ${G_GOOD}+ samples. A hand it was not taught means <b>no gesture</b>: the vehicle stays still.</span></p></div>
+      <div class="aiopts"><p class="hint">${icon('i-sparkle')}<span>Hold <b>Record</b> and show <b>${esc(g.name)}</b> to the <b>laptop camera</b>. Move your hand closer and farther, tilt it a little. If you will use <b>both hands</b>, or another person will drive, record those too. Record in <b>2 or 3 sessions</b>, ${G_GOOD}+ samples. A hand it was not taught means <b>no gesture</b>: the vehicle stays still.</span></p></div>
       <div class="gallery" id="gGal"></div>`;
     this.renderGallery(); this.renderSelCount();
   },
