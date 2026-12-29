@@ -1,6 +1,6 @@
 /*
   =====================================================================
-   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.4  (block runner)
+   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.5  (block runner)
    by CognoSpace  ·  for CognoQuest
    BOARD: ESP32 NAND, with the NAND-gate motor PCB (4 motor pins)
    Works with the website: main app and Test vehicle page.
@@ -71,7 +71,7 @@
 
 // ---------- Settings ----------
 #define DEFAULT_NAME  "CognoAIV-Car-01"
-#define FW_VERSION    "aiv-2.4"
+#define FW_VERSION    "aiv-2.5"
 #define SVC_UUID      "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
 #define RX_UUID       "6e400002-b5a3-f393-e0a9-e50e24dcca9e"   // laptop -> ESP32
 #define TX_UUID       "6e400003-b5a3-f393-e0a9-e50e24dcca9e"   // ESP32 -> laptop
@@ -88,7 +88,9 @@
 #define PWM_RES  8           // 0-255
 #define MIN_PWM  110         // lowest PWM that still turns the wheels on the floor
 #define KICK_PWM 255         // short full-power start so the wheels don't stall
-#define KICK_MS  60
+#define RAMP_MS  60          // power rises to KICK_PWM in this time: a sudden start pulls the battery down and can restart the ESP32 (Bluetooth drops)
+#define KICK_MS  30          // then full power for this long
+#define REST_MS  60          // motor off for this long before it turns the other way
 
 #define CMD_TIMEOUT_MS 800   // no drive command for this long -> stop (safety)
 
@@ -130,9 +132,9 @@ struct Chunk { uint8_t len; char data[64]; };
 QueueHandle_t rxQueue;
 
 // ---------- Motors ----------
-struct Motor { uint8_t dir, en, ch; bool invert; int speed; unsigned long kickUntil; };
-Motor mL = {IN1, ENA, 0, INVERT_LEFT,  0, 0};
-Motor mR = {IN3, ENB, 1, INVERT_RIGHT, 0, 0};
+struct Motor { uint8_t dir, en, ch; bool invert; int speed; bool starting; unsigned long startAt, offAt; };
+Motor mL = {IN1, ENA, 0, INVERT_LEFT,  0, false, 0, 0};
+Motor mR = {IN3, ENB, 1, INVERT_RIGHT, 0, false, 0, 0};
 
 String lineBuf, serialBuf;
 unsigned long lastCmd = 0;
@@ -181,27 +183,38 @@ void pwmWrite(uint8_t ch, uint8_t pin, int duty) {
 }
 int dutyFor(int speed) { return map(abs(speed), 0, 100, MIN_PWM, 255); }
 
+// soft start: rest (only when reversing) -> power rises -> short full power -> asked speed
+void stepMotor(Motor& m) {
+  if (!m.starting) return;
+  long t = (long)(millis() - m.startAt);
+  if (t < 0) return;                             // still resting, the motor is off
+  digitalWrite(m.dir, m.speed > 0 ? HIGH : LOW); // the NAND gate drives the opposite pin
+  if (t < RAMP_MS)                pwmWrite(m.ch, m.en, map(t, 0, RAMP_MS, MIN_PWM, KICK_PWM));
+  else if (t < RAMP_MS + KICK_MS) pwmWrite(m.ch, m.en, KICK_PWM);
+  else { m.starting = false; pwmWrite(m.ch, m.en, dutyFor(m.speed)); }
+}
 void applyMotor(Motor& m, int speed) {           // speed -100..100
   if (m.invert) speed = -speed;
   if (abs(speed) < 5) {
     pwmWrite(m.ch, m.en, 0);                     // stop = enable off (one direction pin can't stop the motor)
-    m.speed = 0; m.kickUntil = 0;
+    if (m.speed != 0) m.offAt = millis();
+    m.speed = 0; m.starting = false;
     return;
   }
-  bool starting = (m.speed == 0) || ((m.speed > 0) != (speed > 0));   // from stop or reversing
-  digitalWrite(m.dir, speed > 0 ? HIGH : LOW);   // the NAND gate drives the opposite pin
-  if (starting) { m.kickUntil = millis() + KICK_MS; pwmWrite(m.ch, m.en, KICK_PWM); }
-  else if (millis() >= m.kickUntil) pwmWrite(m.ch, m.en, dutyFor(speed));
+  bool fromStop = m.speed == 0, reversing = !fromStop && ((m.speed > 0) != (speed > 0));
   m.speed = speed;
+  if (fromStop || reversing) {
+    unsigned long now = millis();
+    if (reversing) { pwmWrite(m.ch, m.en, 0); m.offAt = now; }
+    bool turns = (digitalRead(m.dir) == HIGH) != (speed > 0);         // the other way than last time
+    unsigned long rested = now - m.offAt;
+    m.startAt = now + (turns && rested < REST_MS ? REST_MS - rested : 0);
+    m.starting = true;
+  }
+  if (m.starting) stepMotor(m);
+  else pwmWrite(m.ch, m.en, dutyFor(speed));
 }
-void endKicks() {
-  Motor* ms[2] = {&mL, &mR};
-  for (Motor* m : ms)
-    if (m->kickUntil && millis() >= m->kickUntil) {
-      m->kickUntil = 0;
-      if (m->speed != 0) pwmWrite(m->ch, m->en, dutyFor(m->speed));
-    }
-}
+void stepMotors() { stepMotor(mL); stepMotor(mR); }
 // ---- test page: real pin levels, stuck pins, why the ESP32 restarted ----
 void sendPins() {
   char b[40]; snprintf(b, sizeof(b), "V,%d,-1,%d,%d,-1,%d\n", digitalRead(IN1), pwmDuty[0], digitalRead(IN3), pwmDuty[1]); notify(b);
@@ -644,7 +657,7 @@ void loop() {
     tuneAt = 0; advAt = millis() + 300;              // a short pause first, or the vehicle may stay hidden
   }
   if (advAt && millis() >= advAt) { advAt = 0; if (!bleConnected) BLEDevice::startAdvertising(); }
-  if (tuneAt && millis() >= tuneAt) { tuneAt = 0; if (bleConnected) pServer->updateConnParams(peerAddr, 12, 24, 0, 400); }   // 15-30 ms = low delay
+  if (tuneAt && millis() >= tuneAt) { tuneAt = 0; if (bleConnected) pServer->updateConnParams(peerAddr, 12, 24, 0, 600); }   // 15-30 ms = low delay; 6 s without radio before the link is dropped (the wheels still stop after 0.8 s)
 
   // safety: the webpage repeats D every ~200 ms while the robot moves
   if (!fromSerial && (cmdL != 0 || cmdR != 0) && millis() - lastCmd > CMD_TIMEOUT_MS) {
@@ -655,7 +668,7 @@ void loop() {
   checkRules();
   if (cmdL == 0 && cmdR == 0) { ovRule = -1; ovTimed = false; }   // the driver stopped = stop
   driveOutput();
-  endKicks();
+  stepMotors();
   sendDistances();
   static unsigned long lastPins = 0;                 // test page: pin levels twice a second while the wheels turn
   if (testMode && (curL || curR) && millis() - lastPins > 500) { lastPins = millis(); sendPins(); }

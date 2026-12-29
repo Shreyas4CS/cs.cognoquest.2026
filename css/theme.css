@@ -151,6 +151,9 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
 #vCam:has(#camJoin:not([hidden])) .cam-bottom{visibility:hidden}
 .lnav nav a{white-space:nowrap}
 @media (max-width:1000px){.lnav nav{display:none}.lnav .acts{margin-left:auto}}
+/* seven links in the home bar: less space on small laptops, so it stays on one line */
+@media (min-width:1001px) and (max-width:1260px){.lnav>div{gap:.8rem}.lnav nav a{padding:.5rem .5rem}}
+@media (min-width:1001px) and (max-width:1120px){#vHome .lnav .acts .hide-sm{display:none}}
 @media (max-width:480px){
   .lnav>div{padding:.6rem .8rem;gap:.5rem}
   .lnav img{height:29px}
