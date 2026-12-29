@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="css/tutorials.css">
 <link rel="stylesheet" href="css/motor-test.css">
 <link rel="stylesheet" href="css/flash.css">
+<link rel="stylesheet" href="css/edge.css">
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"></div>
@@ -105,6 +106,13 @@
   <symbol id="i-arrowup" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
   <symbol id="i-arrowdown" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
 </svg>
+
+<!-- ============================ EDGE PANEL (every screen) ============================ -->
+<div id="edge">
+  <div class="edgeshade" id="edgeShade"></div>
+  <button id="edgeTab" title="Tools (drag up or down to move)" aria-label="Open tools" aria-expanded="false" aria-controls="edgePanel"><span><svg class="i"><use href="#i-next"/></svg></span></button>
+  <aside class="edgepanel" id="edgePanel" aria-label="Tools"><div class="edgehead"><b>Tools</b><button class="ibtn" id="edgeX" aria-label="Close tools"><svg class="i"><use href="#i-x"/></svg></button></div><div id="edgeList"></div></aside>
+</div>
 
 <!-- ============================ LANDING ============================ -->
 <div id="vHome">
@@ -227,8 +235,6 @@
       <div class="kitem rv" style="--c:var(--sky);--cs:var(--sky-s)"><span class="ki"><svg class="i"><use href="#i-chip"/></svg></span><b>ESP32</b><small>Bluetooth brain</small></div>
       <div class="kitem rv" style="--d:80ms;--c:var(--red);--cs:var(--red-s)"><span class="ki"><svg class="i"><use href="#i-motor"/></svg></span><b>Motor driver</b><small>2 DC motors, PWM</small></div>
       <div class="kitem rv" style="--d:160ms;--c:var(--brand);--cs:var(--brand-s)"><span class="ki"><svg class="i"><use href="#i-robot"/></svg></span><b>Chassis</b><small>Same for every team</small></div>
-      <div class="kitem rv" style="--d:240ms;--c:var(--violet);--cs:var(--violet-s)"><span class="ki"><svg class="i"><use href="#i-phone"/></svg></span><b>Phone</b><small>Vehicle camera on Wi-Fi</small></div>
-      <div class="kitem rv" style="--d:320ms;--c:var(--mint);--cs:var(--mint-s)"><span class="ki"><svg class="i"><use href="#i-laptop"/></svg></span><b>Laptop</b><small>AI + keyboard driving</small></div>
     </div>
   </section>
 
@@ -773,5 +779,6 @@
 <script defer src="js/flash-config.js"></script>
 <script defer src="js/flash.js"></script>
 <script defer src="js/app.js"></script>
+<script defer src="js/edge.js"></script>
 </body>
 </html>

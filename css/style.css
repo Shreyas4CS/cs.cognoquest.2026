@@ -184,7 +184,7 @@ kbd{font-family:var(--f-m);font-size:.72rem;font-weight:700;background:#fff;bord
 .win .wi{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--cs);color:var(--c);flex:none}
 .win b{font-family:var(--f-d);font-size:1.05rem}
 .win p{color:var(--muted);font-size:.88rem}
-.kit{display:grid;grid-template-columns:repeat(5,1fr);gap:.9rem}
+.kit{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem;max-width:920px;margin-inline:auto}
 .kitem{background:#fff;border:1.5px solid var(--line);border-radius:22px;padding:1.2rem 1rem;text-align:center;box-shadow:var(--sh1);transition:.3s}
 .kitem:hover{transform:translateY(-5px) rotate(-1deg);box-shadow:var(--sh2)}
 .kitem .ki{width:58px;height:58px;margin:0 auto .8rem;border-radius:18px;display:grid;place-items:center;background:var(--cs);color:var(--c)}
@@ -659,7 +659,7 @@ details.more[open]>summary .i{transform:rotate(180deg)}
   .lnav nav{display:none}
   
   .hchip span{display:none}
-  .kit{grid-template-columns:repeat(2,1fr)}
+  .kit{grid-template-columns:repeat(2,1fr)} .kitem:last-child{grid-column:1/-1}
   .fgrid,.pair{grid-template-columns:1fr}
   .drive{grid-template-columns:1fr;justify-items:center}
   .amain{padding:1rem}
