@@ -12,7 +12,7 @@
    The version on the card is read from the file itself. */
 window.CQ_FIRMWARE = [
   {id:'brain', title:'ESP32 NAND', sub:'Vehicles with the NAND motor board', file:'firmware/esp32-nand/firmware.bin', icon:'i-chip'},
-  {id:'gen',   title:'ESP32 Dev Module', sub:'Vehicles with a normal L298N motor driver', file:'firmware/esp32-dev-module/firmware.bin', icon:'i-motor'}
+  {id:'gen',   title:'ESP32 Dev Module', sub:'Vehicles with an L298N motor driver', file:'firmware/esp32-dev-module/firmware.bin', icon:'i-motor'}
 ];
 /* start-up files a new ESP32 needs next to the code (ESP32 Dev Module, Huge APP) */
 window.CQ_FIRMWARE_BOOT = [[0x1000, 'firmware/boot/bootloader.bin'], [0x8000, 'firmware/boot/partitions.bin'], [0xe000, 'firmware/boot/boot_app0.bin']];
