@@ -57,6 +57,7 @@ function renderNext(){
 const View = {
   cur:'home',
   set(v){
+    if (!Device.can(v)){ v = 'home'; history.replaceState(null, '', location.pathname + location.search); }   // js/device.js
     this.cur = v;
     for (const [k, id] of [['home', '#vHome'], ['cam', '#vCam'], ['app', '#vApp'], ['admin', '#vAdmin'], ['tut', '#vTut'], ['test', '#vTest'], ['flash', '#vFlash']]) $(id).hidden = k !== v;
     document.body.style.overflow = v === 'cam' ? 'hidden' : '';
@@ -198,7 +199,7 @@ function renderPts(sel){
    ===================================================================== */
 // landing
 $('#hTeam').onclick = $('#hTeam2').onclick = $('#hLaunch').onclick = () => go('app', 'app');
-$('#hCam').onclick = () => go('cam', 'cam');
+$('#hCam').onclick = $('#phCam').onclick = () => go('cam', 'cam');
 $('#camNew').onclick = () => Cam.newCode();
 $('#camRetry').onclick = () => Cam.open().then(renderCamCode);
 $('#hAdmin').onclick = () => go('admin', 'admin');

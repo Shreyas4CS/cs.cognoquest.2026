@@ -5,6 +5,7 @@
    It hides by itself: the open panel after EDGE_HIDE, the tab shrinks to a
    thin line after EDGE_TUCK (still works: tap or point at it).
    Drag the tab up or down to move it; the place is saved on this device.
+   Vehicle camera is not listed on laptops; phones have no edge panel (js/device.js).
    To add a tool: add a line to EDGE_TOOLS.
      view = the screen it opens (View.set)   hash = its web address
      or  run:() => { … }  for a tool that does something else
@@ -36,7 +37,7 @@ const Edge = {
     else this.tuckT = setTimeout(() => { if (this.drag) this.wake(); else $('#edge').classList.add('tuck'); }, EDGE_TUCK);
   },
   render(){
-    $('#edgeList').innerHTML = EDGE_TOOLS.map(x => { const here = x.view && x.view === View.cur;
+    $('#edgeList').innerHTML = EDGE_TOOLS.filter(x => !x.view || Device.can(x.view)).map(x => { const here = x.view && x.view === View.cur;
       return `<button class="edgei ${here ? 'on' : ''}" data-edge-tool="${x.id}" ${here ? 'aria-current="page"' : ''}><i>${icon(x.icon)}</i><span><b>${x.t}</b><small>${here ? 'You are here' : x.s}</small></span></button>`; }).join('');
   },
   /* never leave a screen in the middle of something without asking */

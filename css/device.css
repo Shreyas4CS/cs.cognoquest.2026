@@ -1,0 +1,8 @@
+/* DEVICE · js/device.js: phones only see the vehicle camera, laptops never see it */
+#phHome{display:none}
+.is-laptop #hCam{display:none}
+.is-phone #edge,.is-phone #vHome>:not(#phHome),.is-phone #camAdmin,.is-phone #camJoinAdmin,.is-phone #camJoinHome{display:none!important}
+.is-phone #phHome{display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:max(1.2rem,env(safe-area-inset-top)) max(1.2rem,env(safe-area-inset-right)) max(1.2rem,env(safe-area-inset-bottom)) max(1.2rem,env(safe-area-inset-left))}
+#phHome>div{display:grid;gap:2rem;justify-items:center;width:min(380px,100%)}
+#phHome img{height:46px}
+#phHome .btn{width:100%;min-height:72px;font-size:1.12rem}
