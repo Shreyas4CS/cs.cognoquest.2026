@@ -1209,9 +1209,6 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
   .agrid.nocam #pCode{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);align-content:start;align-items:start;gap:1rem 1.2rem;max-width:none;width:100%;margin:0 auto}
   .agrid.nocam #pCode>*{min-width:0}
   .agrid.nocam #pCode>.phead,.agrid.nocam #pCode>#cRobot,.agrid.nocam #pCode>.nextcta{grid-column:1/-1}
-  .agrid.nocam #pCode>:nth-child(3){grid-column:1;grid-row:span 2}
-  .agrid.nocam #pCode>:nth-child(n+4):not(.nextcta){grid-column:2}
-  .agrid.nocam #pCode>:nth-child(4){position:sticky;top:0;z-index:5}
   .agrid.nocam .bprog{min-height:420px}
   .agrid.nocam #pRules,.agrid.nocam #pTrain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:1rem 1.2rem;max-width:none;width:100%;margin:0 auto}
   .agrid.nocam #pRules>.phead,.agrid.nocam #pTrain>.phead,.agrid.nocam #pRules>.nextcta,.agrid.nocam #pTrain>.nextcta{grid-column:1/-1}
@@ -1328,7 +1325,7 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
 .cpins span{font-family:var(--f-m);font-size:.74rem;padding:.2rem .5rem;border-radius:8px;background:var(--bg2,#FFF8F1);color:var(--muted)}
 .csens{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) 36px;gap:.45rem;align-items:end;padding:.5rem;border:1px solid var(--line);border-radius:12px;margin-bottom:.45rem}
 .csens>label{display:flex;flex-direction:column;gap:.15rem;font-size:.68rem;font-weight:800;color:var(--muted);letter-spacing:.04em}
-.csetup .hint{display:flex;align-items:center;gap:.35rem}.csetup .hint .i{width:15px;height:15px;color:#0EA5B7}
+.csetup .hint .i{vertical-align:-2px;margin-right:.35rem;width:15px;height:15px;color:#0EA5B7}
 @media (max-width:560px){.cmdh{display:none}.cmdr{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) 36px}.cmda{display:none}}
 
 /* ===== Collect: compact object list + compact selected card, photos / AI options fold away ===== */

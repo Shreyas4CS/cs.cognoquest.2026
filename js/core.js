@@ -5,7 +5,7 @@
    Views:  landing · team app (Collect → Train → Mission) · vehicle camera (phone) · admin
    ===================================================================== */
 const APP = 'Cogno AI-Vision Mission';
-const PEER_PREFIX = 'cogno-aiv-';
+const PEER_PREFIX = 'cogno-aiv3-';                       // new way of pairing: pages opened before the update cannot mix in
 const SVC = '6e400001-b5a3-f393-e0a9-e50e24dcca9e', RXU = '6e400002-b5a3-f393-e0a9-e50e24dcca9e', TXU = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const MAX_PICS = 200, MIN_PICS = 5, GOOD_PICS = 30;
 const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';

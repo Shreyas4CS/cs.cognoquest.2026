@@ -66,7 +66,7 @@ const View = {
     if (typeof MotorTest !== 'undefined'){ if (v === 'test') MotorTest.enter(); else MotorTest.leave(); }
     if (typeof Flash !== 'undefined'){ if (v === 'flash') Flash.enter(); else Flash.leave(); }
     if (typeof Gate !== 'undefined') Gate.check();
-    if (v !== 'cam' && Cam.joined) Cam.leave();
+    if (v === 'cam') Cam.start(); else if (Cam.joined) Cam.leave();
     if (v !== 'app' && typeof GCam !== 'undefined'){ Gest.stopRec(); GCam.stop(); }
     if (v !== 'app'){ Drive.stopAll(); if (Source.local){ Source.stopLocal(); if (Source.kind === 'laptop') Source.show('none'); } }
     window.scrollTo(0, 0);
@@ -198,10 +198,9 @@ function renderPts(sel){
    ===================================================================== */
 // landing
 $('#hTeam').onclick = $('#hTeam2').onclick = $('#hLaunch').onclick = () => go('app', 'app');
-$('#hCam').onclick = () => { go('cam', 'cam'); clearCamCode(); };
-function clearCamCode(){ $('#camCode').value = ''; }                      // always asked: an old code could join another team's laptop
-$('#camScanBtn').onclick = () => Cam.scan();
-$('#camScanX').onclick = () => Cam.stopScan();
+$('#hCam').onclick = () => go('cam', 'cam');
+$('#camNew').onclick = () => Cam.newCode();
+$('#camRetry').onclick = () => Cam.open().then(renderCamCode);
 $('#hAdmin').onclick = () => go('admin', 'admin');
 // Admin button in the team app and phone bars (asks first if that would interrupt something)
 $('#aAdmin').onclick = async () => {
@@ -221,14 +220,11 @@ const mq = [['i-cam', 'Collect photos'], ['i-brain', 'Train in the browser'], ['
 $('#marq').innerHTML = [...mq, ...mq].map(([i, t]) => `<span>${icon(i)}${t}</span>`).join('');
 // phone
 $('#camHome').onclick = () => go('home');
-$('#camJoinBtn').onclick = () => Cam.join($('#camCode').value);
-$('#camCode').addEventListener('keydown', e => { if (e.key === 'Enter') Cam.join($('#camCode').value); });
-$('#camCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); });
 $$('[data-ct]').forEach(b => b.onclick = () => Cam.tool(b.dataset.ct));
 // app header
 $('#aLogo').onclick = async () => { if (['search', 'reveal', 'run'].includes(Mission.state) && !(await modal({title:'Leave the mission?', text:'The timer keeps running while you are away.', ok:'Go home'}))) return; go('home'); };
 $('#stepper').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) Page.set(b.dataset.p); });
-$('#camChip').onclick = () => Source.remote ? Source.phone() : openPair();
+$('#camChip').onclick = () => Source.remote && Source.kind !== 'phone' ? Source.phone() : openPair();
 $('#bleChip').onclick = bleToggle;
 $('#eraseBtn').onclick = async () => {
   if (['search', 'reveal', 'run'].includes(Mission.state)){ toast('Finish or end the mission first', 'warn'); return; }
@@ -402,9 +398,8 @@ $('#rClear').onclick = async () => { if (await modal({title:'Clear all results o
   routeHash(); addEventListener('hashchange', routeHash);
 })();
 function routeHash(){
-  const h = location.hash, m = /^#cam=([A-Za-z]{4})/.exec(h);
-  if (m){ View.set('cam'); $('#camCode').value = m[1].toUpperCase(); Cam.join(m[1]); }
-  else if (h === '#cam'){ View.set('cam'); clearCamCode(); }
+  const h = location.hash;
+  if (/^#cam(=|$)/.test(h)) View.set('cam');
   else if (h === '#app') View.set('app');
   else if (h === '#admin') View.set('admin');
   else if (h === '#tutorials') View.set('tut');

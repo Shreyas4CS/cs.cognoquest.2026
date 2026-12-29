@@ -148,7 +148,7 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
 
 /* ---------- phones, upright and sideways: nothing runs off the edge ---------- */
 .camscan b,.camscan .btn{position:relative;z-index:1}
-#vCam:has(#camScan:not([hidden])) .cam-bottom{visibility:hidden}
+#vCam:has(#camJoin:not([hidden])) .cam-bottom{visibility:hidden}
 .lnav nav a{white-space:nowrap}
 @media (max-width:1000px){.lnav nav{display:none}.lnav .acts{margin-left:auto}}
 @media (max-width:480px){
@@ -265,14 +265,41 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
 
 /* ---------- card size bar (js/sizer.js): ▲ shorter · drag · ▼ taller ---------- */
 .panel{position:relative}
-.psz{display:flex;align-items:center;justify-content:center;gap:.4rem;height:16px;margin-top:.2rem;opacity:.35;transition:opacity .2s;user-select:none}
-.panel:hover>.psz,.panel.sized>.psz{opacity:1}
-.panel.sized>.psz{position:sticky;bottom:0;background:linear-gradient(transparent,#fff 45%);height:20px;z-index:3}
+.psz{position:absolute;left:0;right:0;bottom:1px;display:flex;align-items:center;justify-content:center;gap:.4rem;height:14px;opacity:0;transition:opacity .2s;user-select:none;z-index:3}
+.psz[hidden]{display:none}
+.panel:hover>.psz,.panel:focus-within>.psz,.panel.sized>.psz{opacity:1}
+@media (hover:none){.psz{opacity:.6}}
+.panel.sized>.psz{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);height:20px}
 .psz button{all:unset;cursor:pointer;font-size:.6rem;line-height:1;padding:2px 6px;border-radius:6px;color:var(--brand-d)}
 .psz button:hover{background:var(--bg2)}
 .psz .grip{width:46px;height:5px;border-radius:9px;background:#FFCF9C;cursor:ns-resize;touch-action:none}
 .psz .grip:hover{background:var(--brand)}
 @media print{.psz{display:none}}
+
+/* ---------- one calm scrollbar everywhere: slim, round, no arrow buttons ---------- */
+@supports selector(::-webkit-scrollbar){
+  #vApp .side,#vApp .side *{scrollbar-width:auto!important;scrollbar-color:auto!important}
+  #vApp .side::-webkit-scrollbar,#vApp .side ::-webkit-scrollbar{width:7px;height:7px}
+  #vApp .side::-webkit-scrollbar-button,#vApp .side ::-webkit-scrollbar-button{display:none;width:0;height:0}
+  #vApp .side::-webkit-scrollbar-track,#vApp .side ::-webkit-scrollbar-track{background:transparent;margin:12px 0}
+  #vApp .side::-webkit-scrollbar-thumb,#vApp .side ::-webkit-scrollbar-thumb{background:#F3DDC2;border-radius:9px}
+  #vApp .side::-webkit-scrollbar-thumb:hover,#vApp .side ::-webkit-scrollbar-thumb:hover{background:#FFCF9C}
+}
+
+/* ---------- vehicle camera pairing: QR + code box (laptop), big code (phone) ---------- */
+.pairq{text-align:center}.pairq small{display:block;margin-top:.4rem;color:var(--muted);font-size:.8rem}
+.pairs{list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:1.1rem;margin:0;padding:0;text-align:left}
+.pairs li{counter-increment:s;display:flex;gap:.7rem}
+.pairs li::before{content:counter(s);width:26px;height:26px;border-radius:9px;background:var(--bg2);color:var(--brand-d);font-weight:800;font-size:.85rem;display:grid;place-items:center;flex:none}
+.pairs small{display:block;color:var(--muted);font-size:.86rem;margin-top:.15rem}
+.pairs .codeedit{justify-content:flex-start;flex-wrap:nowrap}
+.pairmsg{min-height:1.4em;margin:.5rem 0 0;font-size:.86rem;font-weight:600;color:var(--muted)}
+.pairmsg[data-k=bad]{color:var(--red)}
+.pairmsg[data-k=warn]{color:var(--brand-d)}
+.camcode{font-family:var(--f-m);font-weight:700;font-size:clamp(3rem,17vw,4.4rem);line-height:1.1;letter-spacing:.16em;padding:.7rem 0 .7rem .16em;border-radius:20px;background:var(--bg2);color:var(--ink)}
+.join .camwait{margin:.8rem 0;font-weight:600}
+.camwait[data-k=bad]{color:var(--red)!important}
+.jbtns{gap:.5rem;justify-content:center;flex-wrap:wrap}
 
 /* ---------- Functions tab: easy cards for kids ---------- */
 .kfg{margin:.2rem 0 .9rem}
@@ -353,6 +380,7 @@ nav a.ugpdf{color:var(--brand-d);font-weight:700}
 
 /* ---------- Road line (js/road-line.js) ---------- */
 .lnpanel>summary{list-style:none;cursor:pointer}
+.lnpanel:not([open])>summary{padding-bottom:1rem}
 .lnpanel>summary::-webkit-details-marker{display:none}
 .lnpanel>summary h2::after{content:"▾";margin-left:.4rem;font-size:.8em;color:var(--muted);transition:transform .2s}
 .lnpanel[open]>summary h2::after{transform:rotate(180deg)}

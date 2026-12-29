@@ -297,19 +297,15 @@
     </div>
     <button type="button" class="cam-status open" id="camStat" title="Connection details"><span class="dot" id="camDot"></span><span class="cs-t"><b id="camState">Not connected</b><small id="camSub">Enter the code from the laptop</small></span><span class="cs-ms" id="camRtt"></span></button>
   </div>
-  <div class="camscan" id="camScan" hidden><div class="sframe"><i></i><i></i><i></i><i></i><span class="sline2"></span></div><b>Point at the QR on the laptop screen</b><button class="btn" id="camScanX">Cancel</button></div>
   <div class="join" id="camJoin"><div class="card"><div class="jinfo">
     <img data-logo alt="CognoSpace">
-    <div class="phoneart"><svg class="i"><use href="#i-phone"/></svg></div>
     <h2>Vehicle camera</h2>
-    <div class="wifireq"><svg class="i"><use href="#i-wifi"/></svg><span>Works on <b>any Wi-Fi or mobile data</b>. The same Wi-Fi as the laptop gives the sharpest, fastest video.</span></div>
+    <p>On the laptop press <b>Vehicle cam</b> and type this code</p>
     </div><div class="jacts">
-    <button class="btn btn--grad btn--lg btn--block" id="camScanBtn"><svg class="i"><use href="#i-qr"/></svg>Scan laptop QR</button>
-    <p class="hint" style="margin:.7rem 0 0">On the laptop: press <b>Vehicle cam</b> and enter your team's code. Then scan the QR here, or type the same code.</p>
-    <details class="more" id="camType" style="margin-top:.6rem" open><summary><svg class="i"><use href="#i-chev"/></svg>Enter the code</summary>
-      <input class="inp codein" id="camCode" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" style="margin-top:.5rem">
-      <button class="btn btn--dark btn--block" id="camJoinBtn" style="margin-top:.6rem"><svg class="i"><use href="#i-link"/></svg>Start streaming</button></details>
-    <div class="row" style="gap:.5rem;justify-content:center;margin-top:.8rem"><button class="btn btn--ghost btn--sm" id="camJoinHome"><svg class="i"><use href="#i-home"/></svg>Home</button><button class="btn btn--ghost btn--sm" id="camJoinAdmin"><svg class="i"><use href="#i-lock"/></svg>Admin</button></div>
+    <div class="camcode" id="camCodeBig" aria-live="polite">····</div>
+    <p class="camwait" id="camWait" role="status"></p>
+    <button class="btn btn--dark btn--block" id="camRetry" hidden><svg class="i"><use href="#i-cam"/></svg>Try camera again</button>
+    <div class="row jbtns"><button class="btn btn--sm" id="camNew">New code</button><button class="btn btn--ghost btn--sm" id="camJoinHome"><svg class="i"><use href="#i-home"/></svg>Home</button><button class="btn btn--ghost btn--sm" id="camJoinAdmin"><svg class="i"><use href="#i-lock"/></svg>Admin</button></div>
   </div></div></div>
 </div>
 
@@ -441,7 +437,7 @@
 
     <!-- ===== 3 CONDITIONS ===== -->
     <aside class="side" id="pRules" hidden>
-      <div class="phead"><div><span class="k">Step 4</span><h1>Rule builder</h1><p>When the AI sees something, the vehicle does what you tell it. Build each condition like a sentence: <b>WHEN</b> it sees… <b>DO</b>…</p></div><div class="csmode" id="csMode" role="tablist"><button data-m="rules"><svg class="i"><use href="#i-rules"/></svg>Conditions</button><button data-m="code"><svg class="i"><use href="#i-code"/></svg>Text code</button><button data-m="mix"><svg class="i"><use href="#i-sparkle"/></svg>All together</button></div><a class="btn btn--sm kidsguide" role="button" tabindex="0" data-pdf="docs/manuals/CognoScript-Kids-Guide.pdf" data-pdft="CognoScript for kids" title="Open the CognoScript guide for kids (PDF)"><svg class="i"><use href="#i-print"/></svg>Coding guide (PDF)</a><a class="btn btn--sm kidsguide" role="button" tabindex="0" data-pdf="docs/manuals/CognoQuest-User-Guide.pdf" data-pdft="How to use CognoQuest Studio" title="How to use the website (PDF)"><svg class="i"><use href="#i-book"/></svg>User guide</a><span class="tag violet" id="rTag">0 conditions</span></div>
+      <div class="phead"><div><span class="k">Step 4</span><h1>Rule builder</h1><p><b>WHEN</b> the AI sees something, <b>DO</b> this.</p></div><div class="csmode" id="csMode" role="tablist"><button data-m="rules"><svg class="i"><use href="#i-rules"/></svg>Conditions</button><button data-m="code"><svg class="i"><use href="#i-code"/></svg>Text code</button><button data-m="mix"><svg class="i"><use href="#i-sparkle"/></svg>All together</button></div><a class="btn btn--sm kidsguide" role="button" tabindex="0" data-pdf="docs/manuals/CognoScript-Kids-Guide.pdf" data-pdft="CognoScript for kids" title="Open the CognoScript guide for kids (PDF)"><svg class="i"><use href="#i-print"/></svg>Coding guide (PDF)</a><a class="btn btn--sm kidsguide" role="button" tabindex="0" data-pdf="docs/manuals/CognoQuest-User-Guide.pdf" data-pdft="How to use CognoQuest Studio" title="How to use the website (PDF)"><svg class="i"><use href="#i-book"/></svg>User guide</a><span class="tag violet" id="rTag">0 conditions</span></div>
       <div class="pcol rmain">
       <div class="panel cedit" id="rEdit" hidden></div>
        <div class="panel csedit" id="csEdit">
@@ -466,9 +462,12 @@
     <aside class="side" id="pCode" hidden>
       <div class="phead"><div><span class="k">Step 2</span><h1>Vehicle setup</h1><p>Set up your vehicle: choose what each key does, add sensors and the buzzer, then send it over Bluetooth. The vehicle remembers them, even after you switch it off.</p></div><span class="tag violet" id="cTag">Not uploaded</span></div>
       <div class="panel" id="cRobot"></div>
+      <div class="pcol">
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-key"/></svg>Manual control keys</h2><div class="r"><button class="btn btn--sm btn--ghost" id="cReset">Reset</button></div></div><div class="pb"><div class="cmdl" id="cKeys"></div><div class="cmdadd" id="cPal"></div></div></div>
+      </div><div class="pcol">
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-gear"/></svg>Vehicle setup</h2></div><div class="pb csetup" id="cProg"></div></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Sensors live</h2></div><div class="pb" id="cLive"></div></div>
+      </div>
       <button class="nextcta" id="toTrain3"></button>
     </aside>
 
