@@ -45,6 +45,20 @@ function flInspect(u8){
   return {kind:'app', chip:FL_CHIP[dv.getUint16(12, true)] || '', ver:ver()};
 }
 
+/* a merged (4 MB) file is mostly empty. Send only the filled part, and leave out the empty settings area (nvs), so the
+   vehicle keeps its name, sensors and rules. Everything between the first and the last code stays exactly as in the file. */
+function flSplit(u8){
+  const S = 4096, blank = (a, b) => { for (let i = a; i < b; i++) if (u8[i] !== 0xFF) return false; return true; };
+  let from = 0, to = u8.length; while (from + S < to && blank(from, from + S)) from += S;
+  while (to > from + S){ const a = Math.floor((to - 1)/S)*S; if (!blank(a, to)) break; to = a; }
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), out = [];
+  for (let o = 0x8000; o < 0x8C00 && u8[o] === 0xAA && u8[o + 1] === 0x50; o += 32){
+    const at = dv.getUint32(o + 4, true), end = at + dv.getUint32(o + 8, true);
+    if (u8[o + 2] === 1 && u8[o + 3] === 2 && at > from && end < to && at%S === 0 && end%S === 0 && blank(at, end)){ out.push({address:from, u8:u8.subarray(from, at)}); from = end; }
+  }
+  out.push({address:from, u8:u8.subarray(from, to)}); return out;
+}
+
 const Flash = {
   pick:null, own:null, vers:{}, cache:{},
   port:null, transport:null, esp:null, chip:'', mac:'', connected:false, busy:'', cancel:false, touched:false, result:null, pct:0, stage:'',
@@ -99,9 +113,30 @@ const Flash = {
     const c = this.chosen(), u8 = this.pick === 'own' ? c.u8 : await this.file(c.file), inf = flInspect(u8); if (inf.err) throw new Error(inf.err);
     const on = FL_CHIP_OF(this.chip);
     if (inf.chip && on && inf.chip !== on) throw new Error(`This code is for an ${inf.chip}, but the board is an ${on}.`);
-    if (inf.kind === 'full') return [{address:0, u8}];
+    if (inf.kind === 'full') return flSplit(u8);
     const boot = $('#flBoot').checked && (!on || on === 'ESP32') ? await Promise.all((window.CQ_FIRMWARE_BOOT || []).map(async ([address, f]) => ({address, u8:await this.file(f)}))) : [];
     return [...boot, {address:0x10000, u8}];
+  },
+  /* the checksum answer of some boards is nonsense (all f or all 0) although the code was written. Ask again, then check
+     the memory in small pieces: that also shows where it is wrong. Used by writeFlash in place of its own single question. */
+  checker(esp, parts){
+    const ask = Object.getPrototypeOf(esp).flashMd5sum, one = async (a, n) => { this.stopCheck(); return String(await ask.call(esp, a, n)).toLowerCase(); }, junk = h => !/^[0-9a-f]{32}$/.test(h) || /^(f+|0+)$/.test(h);
+    const sure = async (a, n) => { let h = ''; for (let i = 0; i < 3; i++){ if (i) await sleep(250); try { h = await one(a, n); } catch (e) { if (e.cancelled) throw e; h = ''; } if (!junk(h)) break; } return h; };
+    esp.flashMd5sum = async (addr, len) => {
+      const h = await sure(addr, len); if (!junk(h)) return h;
+      const p = parts.find(x => x.address === addr); if (!p) return h;
+      this.note('The checksum answer was not usable. Checking in small pieces…'); this.stage = 'Checking the code…'; this.paint();
+      const N = 65536, data = new Uint8Array(len).fill(0xFF); data.set(p.u8); let silent = 0;
+      for (let o = 0; o < len; o += N){
+        const n = Math.min(N, len - o), got = await sure(addr + o, n);
+        if (got === flMd5(flStr(data.subarray(o, o + n)))) continue;
+        this.note(`Wrong at 0x${(addr + o).toString(16)}: ${junk(got) ? 'no usable answer' : got}`);
+        if (!junk(got)) return got;
+        if (++silent >= 2) throw new Error('flash memory silent');
+      }
+      if (silent) throw new Error('flash memory silent');
+      this.note('All pieces are correct.'); return flMd5(flStr(data));
+    };
   },
   async upload(){
     if (this.busy || this.locked() || !this.chosen()) return;
@@ -117,9 +152,13 @@ const Flash = {
       this.stage = 'Getting the code ready…'; this.paint();
       const parts = await this.parts(), size = parts.reduce((n, p) => n + p.u8.length, 0); this.stopCheck(); if (erase && !this.esp.IS_STUB) throw new Error('The ESP32 could not be erased. Unplug it, plug it in and upload again.');
       this.stage = erase ? 'Erasing the ESP32… (up to a minute)' : 'Uploading…'; if (erase) this.touched = true; this.paint();
-      let before = 0, last = 0;
-      await this.esp.writeFlash({fileArray:parts.map(p => ({data:flStr(p.u8), address:p.address})), flashSize:'keep', flashMode:'keep', flashFreq:'keep', eraseAll:erase, compress:true, calculateMD5Hash:flMd5,
-        reportProgress:(i, done, total) => { this.touched = true; this.stopCheck(); if (i !== last){ before += parts[last].u8.length; last = i; } this.stage = 'Uploading…'; this.pct = Math.min(99, Math.round(100*(before + parts[i].u8.length*(total ? done/total : 1))/size)); this.paint(); }});
+      try { await flTimeout(this.esp.flashId(), 3000, 'flash id'); } catch {}          // writes the maker and size of the memory chip in the monitor
+      this.checker(this.esp, parts);
+      const write = async all => { let before = 0, last = 0;
+        await this.esp.writeFlash({fileArray:parts.map(p => ({data:flStr(p.u8), address:p.address})), flashSize:'keep', flashMode:'keep', flashFreq:'keep', eraseAll:all, compress:true, calculateMD5Hash:flMd5,
+          reportProgress:(i, done, total) => { this.touched = true; this.stopCheck(); if (i !== last){ before += parts[last].u8.length; last = i; } this.stage = 'Uploading…'; this.pct = Math.min(99, Math.round(100*(before + parts[i].u8.length*(total ? done/total : 1))/size)); this.paint(); }}); };
+      try { await write(erase); }
+      catch (e) { if (e?.cancelled || !/MD5/i.test(e?.message || '')) throw e; this.note('The code did not match. Uploading once more…'); this.pct = 0; await write(false); }
       this.stage = 'Restarting the vehicle…'; this.pct = 100; this.paint();
       try { await this.esp.after(); } catch {}
       this.result = {t:'Code uploaded and checked', d:`${esc(c.title || c.name)}${c.ver || this.vers[c.id] ? ' · ' + esc(c.ver || this.vers[c.id]) : ''} · ${Math.round((performance.now() - t0)/1000)} s`, done:true};
@@ -139,7 +178,8 @@ const Flash = {
     const d = /already open|Failed to open/i.test(m) ? 'Another program is using this port. Close the Arduino IDE serial monitor (and other browser tabs), unplug the ESP32, plug it in and try again.'
       : /boot mode|Failed to connect|No serial data|Couldn.t sync/i.test(m) ? 'The ESP32 did not answer. Hold the BOOT button on the board, press Upload again, and let go when the bar moves. Also try another USB cable.'
       : /library/i.test(m) ? 'The upload tool could not load. Check the internet and refresh the page.'
-      : /MD5/i.test(m) ? 'The code on the ESP32 does not match the file. Upload again, with another USB cable if you can.'
+      : /memory silent/i.test(m) ? 'The memory of the ESP32 does not answer correctly. Take the ESP32 off the motor board, connect only the USB cable and upload again. If it still fails, try another ESP32: this one may be damaged.'
+      : /MD5/i.test(m) ? 'The ESP32 did not keep the code, also not on the second try. Take it off the motor board, connect only the USB cable and upload again. If it still fails, try another ESP32: the memory of this one may be damaged.'
       : /packet|noise|corrupt|timed? ?out/i.test(m) ? 'The connection broke. Upload again. If it keeps happening, use a shorter USB cable.'
       : /lost|disconnected|NetworkError|not open/i.test(m) ? 'The ESP32 was unplugged. Plug it in and upload again.' : m;
     this.result = {bad:true, t:this.touched ? 'Upload failed' : 'Could not upload', d:d + (this.touched ? ' The vehicle will not work until the upload is finished.' : '')};

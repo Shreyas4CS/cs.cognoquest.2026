@@ -6,7 +6,7 @@
      2. Sketch → Export Compiled Binary.
      3. Rename  build/…/<name>.ino.bin  to  firmware.bin  and copy it over the old one in the board's folder:
         ESP32 Motor Board → firmware/esp32-nand/firmware.bin · ESP32 Dev Module → firmware/esp32-dev-module/firmware.bin
-        (the plain .ino.bin, not merged / bootloader / partitions).
+        (the .ino.bin or the .ino.merged.bin, not bootloader / partitions).
    To add a board: make a new folder in  firmware , put its firmware.bin inside and add a line here.
    firmware/boot  holds the start-up files for every board: leave it as it is.
    The version on the card is read from the file itself. */
