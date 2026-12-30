@@ -52,32 +52,37 @@ function findLine(data, W, H, y0, y1, col, rgb){
   let all = 0;
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++){ const p = (j*SY*W + i*SX)*4, [h, s, v] = rgbHsv(data[p], data[p + 1], data[p + 2]); if (ok(h, s, v)){ M[j*nx + i] = 1; all++; } }
   if (all > nx*ny*.6 || all < nx*.25) return null;                   // the whole picture is that colour, or almost nothing is
-  const MIN = .3, cx = nx/2;
+  const MIN = .34, cx = nx/2;
+  /* tape has road right above and right below it. A wheel, a shadow or a dark object goes on in the same colour: share of road in one row */
+  const road = (j, sl, a, b) => { let n = 0, free = 0; for (let i = a; i <= b; i++){ const q = Math.round(j + (i - cx)*sl); if (q < 0 || q >= ny) continue; n++; if (!M[q*nx + i]) free++; } return n < (b - a + 1)*.5 ? null : free/n; };
   let pick = null;
   for (const [deg, tg] of LINE_SLOPES){
     const sl = tg*SX/SY;                                             // rows moved per column
     const rows = [];
     for (let j = -Math.ceil(Math.abs(sl)*cx); j < ny + Math.ceil(Math.abs(sl)*cx); j++){
-      let run = 0, best = 0, gap = 0, seen = 0;
+      let run = 0, best = 0, gap = 0, seen = 0, end = 0;
       for (let i = 0; i < nx; i++){
         const r = Math.round(j + (i - cx)*sl); if (r < 0 || r >= ny){ run = 0; gap = 0; continue; }
         seen++;
-        if (M[r*nx + i]){ run += 1 + gap; gap = 0; if (run > best) best = run; }
+        if (M[r*nx + i]){ run += 1 + gap; gap = 0; if (run > best){ best = run; end = i; } }
         else if (run && gap < 3) gap++;                              // small holes (glare, dirt) are allowed
         else { run = 0; gap = 0; }
       }
-      rows.push({j, cov:seen > nx*.5 ? best/nx : 0});
+      rows.push({j, cov:seen > nx*.5 ? best/nx : 0, a:end - best + 1, b:end});
     }
     /* a line: a few neighbouring rows, each with one long run across the road */
     let cur = null, miss = 0; const bands = [];
     for (const r of rows){
-      if (r.cov >= MIN){ if (!cur) cur = {top:r.j, bot:r.j, cov:0, n:0}; cur.bot = r.j; cur.cov += r.cov; cur.n++; miss = 0; }
+      if (r.cov >= MIN){ if (!cur) cur = {top:r.j, bot:r.j, cov:0, n:0, best:0}; if (r.cov > cur.best){ cur.best = r.cov; cur.a = r.a; cur.b = r.b; } cur.bot = r.j; cur.cov += r.cov; cur.n++; miss = 0; }
       else if (cur && ++miss > 1){ bands.push(cur); cur = null; miss = 0; }
     }
     if (cur) bands.push(cur);
     for (const b of bands){
       const th = (b.bot - b.top + 1)*SY*Math.cos(deg*Math.PI/180)/H;
       if (b.n < 2 || th < .012 || th > .22) continue;
+      if (b.best*W < th*H*4) continue;                               // long and thin, not a block
+      const m = 2 + Math.round((b.bot - b.top + 1)*.25), up = road(b.top - m, sl, b.a, b.b), dn = road(b.bot + m, sl, b.a, b.b);
+      if ((up === null && dn === null) || (up !== null && up < .7) || (dn !== null && dn < .7)) continue;
       const c = {deg, top:y0 + b.top*SY, bot:y0 + (b.bot + 1)*SY, cov:b.cov/b.n};
       /* the nearest line (lowest in the picture) wins; for the same line, the slope that fits it best */
       if (!pick || c.bot > pick.bot + H*.04 || (Math.abs(c.bot - pick.bot) <= H*.04 && c.cov > pick.cov)) pick = c;
@@ -111,14 +116,16 @@ const Line = {
     try { b = findLine(ctx.getImageData(0, y0, W, y1 - y0).data, W, H, y0, y1, S.lineCol, S.lineRGB); } catch (e) { b = null; }
     this.band = b ? {...b, t:now} : (this.band && now - this.band.t < 250 ? this.band : null);   // keep it for a moment (one missed frame)
     const inZone = !!b && b.y >= S.lineAt;
+    /* a real line comes closer from further away. Something dark that is just there (the vehicle's own wheels) never does */
+    if (b && b.y < S.lineAt - .03){ this.came = true; } if (b) this.seenT = now; else if (now - (this.seenT || 0) > 1500) this.came = false;
     if (inZone){ this.inN++; this.outT = now; }
     else { this.inN = 0; if (now - this.outT > 450) this.armed = true; }
-    if (this.inN >= 2 && this.armed && now > this.cool) this.hit(now);
+    if (this.inN >= 2 && this.came && this.armed && now > this.cool) this.hit(now);
     if (this.pend && now >= this.pend){ this.pend = 0; this.ev = {name:'', c:null, t:now, n:++this.n}; this.last = this.ev; renderLine(); }
   },
   /* the vehicle reached a line: which sign is it for? the newest sign seen in the last few seconds */
   hit(now){
-    this.armed = false; this.cool = now + 1500; this.hitAt = now;
+    this.armed = this.came = false; this.cool = now + 1500; this.hitAt = now;
     let best = null;
     for (const m of this.mem.values()) if (now - m.t <= S.lineMem*1000 && (this.block.get(m.c.id) || 0) <= now && (!best || m.t > best.t)) best = m;
     if (best) this.emit(best.c, now); else this.pend = now + 1200;  // no sign yet: the first sign in the next 1.2 s
@@ -132,7 +139,7 @@ const Line = {
   },
   /* for Text code: at_line() / at_line("stop") are true for 1 s after the line */
   frame(now = performance.now()){ return {any:now - this.hitAt < 1000, label:this.ev && now - this.ev.t < 1000 ? this.ev.name : ''}; },
-  reset(){ this.band = null; this.inN = 0; this.armed = true; this.cool = 0; this.ev = null; this.pend = 0; this.mem.clear(); this.block.clear(); },
+  reset(){ this.band = null; this.came = false; this.inN = 0; this.armed = true; this.cool = 0; this.ev = null; this.pend = 0; this.mem.clear(); this.block.clear(); },
   /* draw the trigger line and the line found, on the camera picture */
   draw(x, rc, k){
     if (!this.want() || !(this.used() || this.picking)) return;
