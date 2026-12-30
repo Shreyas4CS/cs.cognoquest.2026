@@ -50,13 +50,13 @@ const BLE = {
   },
   /* ask "who are you?" again until the vehicle answers: a lost first answer looked like old firmware */
   hello(n){ clearTimeout(this.helloT); if (!this.connected || this.fw || n > 4) return; this.send('H'); this.helloT = setTimeout(() => this.hello(n + 1), 1500); },
-  onDisc(){ this.sigReset(); const was = this.connected; this.connected = false; this.rx = this.tx = null; clearTimeout(this.helloT); renderBle(); if (was && this.dev){ toast('Vehicle disconnected. Reconnecting…', 'warn'); this.reconnect(); } },
+  onDisc(){ this.sigReset(); const was = this.connected; if (was) this.dropAt = performance.now(); this.connected = false; this.rx = this.tx = null; clearTimeout(this.helloT); renderBle(); if (was && this.dev){ toast('Vehicle disconnected. Reconnecting…', 'warn'); this.reconnect(); } },
   async reconnect(){
     const dev = this.dev; this.again = true; await sleep(1000);
     if (!this.again || dev !== this.dev || this.connected) return;
     try { await this.connect(dev, 8); } catch (e) { if (e.message === 'stopped') return; this.again = false; toast('The vehicle did not come back. Check that it is on, then press Connect vehicle.', 'bad'); }
   },
-  disconnect(){ this.sigReset(); const d = this.dev; this.job++; this.dev = null; this.connected = this.connecting = this.again = false; clearTimeout(this.helloT); try { d?.gatt?.disconnect(); } catch {} renderBle(); },
+  disconnect(){ this.sigReset(); this.dropAt = 0; const d = this.dev; this.job++; this.dev = null; this.connected = this.connecting = this.again = false; clearTimeout(this.helloT); try { d?.gatt?.disconnect(); } catch {} renderBle(); },
   /* lines from the robot: I (hello), Y (heading), TD (turn done), B (bump), L (lifted), F (flipped) */
   onData(v){
     this.inbuf += new TextDecoder().decode(v); let i;
@@ -72,6 +72,7 @@ const BLE = {
     else if (k === 'U') Prog.onDist(p.slice(1));
     else if (k === 'X') Prog.onScan(p);
     else if (k === 'Q') this.onSig(+p[1]);
+    else if (k === 'W') this.onWhy(+p[1], p[2], +p[3]);
     else if (k === 'O') Prog.onObstacle(p);
     else if (k === 'Y'){ this.heading = (+p[1] || 0)/10; renderGyro(); }
     else if (k === 'TD') Rules.turnDone(p[1]);
@@ -79,6 +80,16 @@ const BLE = {
     else if (k === 'L') Rules.lift();
     else if (k === 'F') Rules.flip();
     if (typeof MotorTest !== 'undefined') MotorTest.onLine(p);                 // home page → Test vehicle
+  },
+  /* the vehicle came back after it went away: say why (vehicle code aiv-2.7). It was on for a shorter time than it was away = it restarted */
+  onWhy(up, why, drop){
+    if (!this.dropAt || !Number.isFinite(drop)) return;
+    const away = (performance.now() - this.dropAt)/1000; this.dropAt = 0;
+    const t = up <= away + 8 ? why === 'LOWPOWER' ? 'The vehicle restarted: its power dropped for a moment. Charge the battery and check the power wires.'
+        : why === 'CRASH' ? 'The vehicle restarted because of an error in its code. Please tell the organisers.'
+        : why === 'POWER' ? 'The vehicle was without power for a moment. Check the battery, the switch and the power wires.' : 'The vehicle restarted.'
+      : drop === 8 ? 'The Bluetooth signal was lost. Stay closer to the vehicle.' : `The laptop closed the Bluetooth connection (code ${drop}).`;
+    console.info('Vehicle came back', {up, why, drop, away}); toast(t, 'warn');
   },
   /* ---- signal strength = how far away the vehicle is. A browser cannot measure it, so the vehicle (aiv-2.6)
      measures it and sends Q,<rssi>. lv 4 very near · 3 near · 2 far · 1 too far · 0 not known. Walls, people and

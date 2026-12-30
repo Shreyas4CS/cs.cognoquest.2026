@@ -1,6 +1,6 @@
 /*
   =====================================================================
-   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.6  (block runner)
+   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.7  (block runner)
    by CognoSpace  ·  for CognoQuest
    BOARD: ESP32 DEV MODULE + L298N motor driver (6 motor pins)
    Works with the website: main app and Test vehicle page.
@@ -51,6 +51,8 @@
      K,<key>,<move>                   key map (kept for the webpage)
    The robot sends:
      M,<left>,<right>     wheel speeds changed
+     W,<seconds on>,<why it started>,<why Bluetooth dropped last time, 0 = first connection>   after H and T,1
+     Q,<rssi>             Bluetooth signal, about 1.5x a second
      U,F=<cm>,R=<cm>...   distances, 0 = nothing seen (about 7x a second)
      O,<rule#>,<sensor>,<cm>,<action>   an obstacle rule started
   =====================================================================
@@ -68,7 +70,7 @@
 
 // ---------- Settings ----------
 #define DEFAULT_NAME  "CognoAIV-Car-01"
-#define FW_VERSION    "aiv-2.6"
+#define FW_VERSION    "aiv-2.7"
 #define SVC_UUID      "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
 #define RX_UUID       "6e400002-b5a3-f393-e0a9-e50e24dcca9e"   // laptop -> ESP32
 #define TX_UUID       "6e400003-b5a3-f393-e0a9-e50e24dcca9e"   // ESP32 -> laptop
@@ -87,7 +89,9 @@
 #define PWM_RES  8           // 0-255
 #define MIN_PWM  110         // lowest PWM that still turns the wheels on the floor
 #define KICK_PWM 255         // short full-power start so the wheels don't stall
-#define KICK_MS  60
+#define RAMP_MS  120         // power rises to KICK_PWM in this time: a sudden start pulls the battery down and can restart the ESP32 (Bluetooth drops)
+#define KICK_MS  30          // then full power for this long
+#define REST_MS  60          // motor off for this long before it turns the other way
 
 #define CMD_TIMEOUT_MS 800   // no drive command for this long -> stop (safety)
 
@@ -122,6 +126,9 @@ BLECharacteristic* pTx     = nullptr;
 volatile bool bleConnected = false;
 volatile bool connEvent    = false;
 volatile bool discEvent    = false;
+volatile bool congested    = false;                    // the radio is full: skip live values until it is free again
+volatile unsigned long congestAt = 0;
+volatile int  lastDrop     = 0;                         // why the last connection ended: 8 = signal lost, 19 = closed by the laptop
 esp_bd_addr_t peerAddr;                                 // the connected laptop / tablet
 volatile int  rssi = 0;                                // Bluetooth signal of the laptop (-40 = very near ... -95 = nearly lost), 0 = not measured yet
 unsigned long tuneAt = 0, advAt = 0;                    // 0 = nothing planned
@@ -130,9 +137,9 @@ struct Chunk { uint8_t len; char data[64]; };
 QueueHandle_t rxQueue;
 
 // ---------- Motors ----------
-struct Motor { uint8_t a, b, en, ch; bool invert; int speed; unsigned long kickUntil; };
-Motor mL = {IN1, IN2, ENA, 0, INVERT_LEFT,  0, 0};
-Motor mR = {IN3, IN4, ENB, 1, INVERT_RIGHT, 0, 0};
+struct Motor { uint8_t a, b, en, ch; bool invert; int speed; bool starting; int lastDir; unsigned long startAt, offAt; };
+Motor mL = {IN1, IN2, ENA, 0, INVERT_LEFT,  0, false, 0, 0, 0};
+Motor mR = {IN3, IN4, ENB, 1, INVERT_RIGHT, 0, false, 0, 0, 0};
 
 String lineBuf, serialBuf;
 unsigned long lastCmd = 0;
@@ -157,6 +164,7 @@ String upBuf; int upLines = 0; bool uploading = false;
 bool restartSoon = false; unsigned long restartAt = 0;
 
 void notify(const char* msg);
+bool radioBusy();
 void notifyS(const String& s) { notify(s.c_str()); }
 
 // =====================================================================
@@ -181,29 +189,41 @@ void pwmWrite(uint8_t ch, uint8_t pin, int duty) {
 }
 int dutyFor(int speed) { return map(abs(speed), 0, 100, MIN_PWM, 255); }
 
+// soft start: rest (only when reversing) -> power rises -> short full power -> asked speed
+void stepMotor(Motor& m) {
+  if (!m.starting) return;
+  long t = (long)(millis() - m.startAt);
+  if (t < 0) return;                             // still resting, the motor is off
+  digitalWrite(m.a, m.speed > 0 ? HIGH : LOW);
+  digitalWrite(m.b, m.speed > 0 ? LOW : HIGH);
+  m.lastDir = m.speed > 0 ? 1 : -1;
+  if (t < RAMP_MS)                pwmWrite(m.ch, m.en, map(t, 0, RAMP_MS, MIN_PWM, KICK_PWM));
+  else if (t < RAMP_MS + KICK_MS) pwmWrite(m.ch, m.en, KICK_PWM);
+  else { m.starting = false; pwmWrite(m.ch, m.en, dutyFor(m.speed)); }
+}
+void motorOff(Motor& m) { pwmWrite(m.ch, m.en, 0); digitalWrite(m.a, LOW); digitalWrite(m.b, LOW); }
 void applyMotor(Motor& m, int speed) {           // speed -100..100
   if (m.invert) speed = -speed;
   if (abs(speed) < 5) {
-    digitalWrite(m.a, LOW); digitalWrite(m.b, LOW);
-    pwmWrite(m.ch, m.en, 0);
-    m.speed = 0; m.kickUntil = 0;
+    motorOff(m);
+    if (m.speed != 0) m.offAt = millis();
+    m.speed = 0; m.starting = false;
     return;
   }
-  bool starting = (m.speed == 0) || ((m.speed > 0) != (speed > 0));   // from stop or reversing
-  digitalWrite(m.a, speed > 0 ? HIGH : LOW);
-  digitalWrite(m.b, speed > 0 ? LOW : HIGH);
-  if (starting) { m.kickUntil = millis() + KICK_MS; pwmWrite(m.ch, m.en, KICK_PWM); }
-  else if (millis() >= m.kickUntil) pwmWrite(m.ch, m.en, dutyFor(speed));
+  bool fromStop = m.speed == 0, reversing = !fromStop && ((m.speed > 0) != (speed > 0));
   m.speed = speed;
+  if (fromStop || reversing) {
+    unsigned long now = millis();
+    if (reversing) { motorOff(m); m.offAt = now; }
+    bool turns = m.lastDir != 0 && (m.lastDir > 0) != (speed > 0);    // the other way than last time
+    unsigned long rested = now - m.offAt;
+    m.startAt = now + (turns && rested < REST_MS ? REST_MS - rested : 0);
+    m.starting = true;
+  }
+  if (m.starting) stepMotor(m);
+  else pwmWrite(m.ch, m.en, dutyFor(speed));
 }
-void endKicks() {
-  Motor* ms[2] = {&mL, &mR};
-  for (Motor* m : ms)
-    if (m->kickUntil && millis() >= m->kickUntil) {
-      m->kickUntil = 0;
-      if (m->speed != 0) pwmWrite(m->ch, m->en, dutyFor(m->speed));
-    }
-}
+void stepMotors() { stepMotor(mL); stepMotor(mR); }
 // ---- test page: real pin levels, stuck pins, why the ESP32 restarted ----
 void sendPins() {
   char b[40]; snprintf(b, sizeof(b), "V,%d,%d,%d,%d,%d,%d\n", digitalRead(IN1), digitalRead(IN2), pwmDuty[0], digitalRead(IN3), digitalRead(IN4), pwmDuty[1]); notify(b);
@@ -227,13 +247,16 @@ const char* resetReason() {
     default: return "OTHER";
   }
 }
+void sendWhy() {                                  // the website shows why the vehicle went away
+  char b[48]; snprintf(b, sizeof(b), "W,%lu,%s,%d\n", millis() / 1000, resetReason(), (int)lastDrop); notify(b);
+}
 void wheels(int left, int right) {
   left = constrain(left, -100, 100); right = constrain(right, -100, 100);
   if (left == curL && right == curR) return;
   curL = left; curR = right;
   if (SWAP_SIDES) { applyMotor(mL, right); applyMotor(mR, left); }
   else            { applyMotor(mL, left);  applyMotor(mR, right); }
-  char b[24]; snprintf(b, sizeof(b), "M,%d,%d\n", left, right); notify(b);
+  char b[24]; snprintf(b, sizeof(b), "M,%d,%d\n", left, right); if (!radioBusy()) notify(b);
   if (testMode) sendPins();
 }
 
@@ -363,7 +386,7 @@ void readOneSensor() {
   }
 }
 void sendDistances() {
-  if (!bleConnected || millis() - lastDistSend < DIST_SEND_MS) return;
+  if (!bleConnected || radioBusy() || millis() - lastDistSend < DIST_SEND_MS) return;
   String m = "U"; bool any = false;
   for (int i = 0; i < MAX_SENSORS; i++) if (sensors[i].on) { m += ","; m += sensors[i].id; m += "="; m += sensors[i].cm; any = true; }
   if (!any) return;
@@ -509,9 +532,9 @@ void driveOutput() {
 class ServerCB : public BLEServerCallbacks {
   void onConnect(BLEServer* s, esp_ble_gatts_cb_param_t* param) {
     memcpy(peerAddr, param->connect.remote_bda, sizeof(peerAddr));   // the speed is set later (loop), not in the middle of connecting
-    bleConnected = true; connEvent = true;
+    congested = false; bleConnected = true; connEvent = true;
   }
-  void onDisconnect(BLEServer* s) { bleConnected = false; discEvent = true; }
+  void onDisconnect(BLEServer* s, esp_ble_gatts_cb_param_t* param) { bleConnected = false; congested = false; lastDrop = param->disconnect.reason; discEvent = true; }
 };
 class RxCB : public BLECharacteristicCallbacks {
   void onWrite(BLECharacteristic* c) {
@@ -526,6 +549,14 @@ class RxCB : public BLECharacteristicCallbacks {
 };
 void onGap(esp_gap_ble_cb_event_t e, esp_ble_gap_cb_param_t* p) {   // answer of esp_ble_gap_read_rssi
   if (e == ESP_GAP_BLE_READ_RSSI_COMPLETE_EVT && p->read_rssi_cmpl.status == ESP_BT_STATUS_SUCCESS) rssi = p->read_rssi_cmpl.rssi;
+}
+void onGatts(esp_gatts_cb_event_t e, esp_gatt_if_t, esp_ble_gatts_cb_param_t* p) {
+  if (e == ESP_GATTS_CONGEST_EVT) { congested = p->congest.congested; congestAt = millis(); }
+}
+// live values (distances, wheel speeds, signal) are sent again soon: on a weak link they must not pile up and fill the memory
+bool radioBusy() {
+  if (congested && millis() - congestAt > 3000) congested = false;   // never stay silent for ever
+  return congested;
 }
 void notify(const char* msg) {
   if (fromSerial) Serial.print(msg);
@@ -542,6 +573,7 @@ void notify(const char* msg) {
 void bleSetup() {
   BLEDevice::init(bleName.c_str());
   BLEDevice::setCustomGapHandler(onGap);
+  BLEDevice::setCustomGattsHandler(onGatts);
   BLEDevice::setPower(ESP_PWR_LVL_P9);
   BLEDevice::setMTU(185);
   pServer = BLEDevice::createServer();
@@ -601,11 +633,11 @@ void handleLine(String s) {
   }
   else if (k == 'S') { cmdL = cmdR = 0; ovRule = -1; ovTimed = false; lastHit = -1; lastCmd = millis(); }
   else if (k == 'P') { lastCmd = millis(); notify("PONG\n"); }
-  else if (k == 'H') { notifyS("I," FW_VERSION "," + bleName + "\n"); }
+  else if (k == 'H') { notifyS("I," FW_VERSION "," + bleName + "\n"); delay(4); sendWhy(); }
   else if (k == 'A') { autoMode = s.length() > 2 && s[2] == '1'; }
   else if (k == 'T') {
     testMode = s.length() > 2 && s[2] == '1'; cmdL = cmdR = 0;
-    if (testMode) { notifyS(pinReport); delay(4); notifyS(String("W,") + millis() / 1000 + "," + resetReason() + "\n"); delay(4); sendPins(); }
+    if (testMode) { notifyS(pinReport); delay(4); sendWhy(); delay(4); sendPins(); }
   }
   else if (k == 'X') scanSensors();
   else if (k == 'Z') { int b = s.length() > 2 ? s.substring(2).toInt() : 1; if (buzzPin >= 0) { buzzLeft = constrain(b, 1, 5) * 2; buzzAt = 0; } }   // Z,n = honk n times
@@ -628,7 +660,7 @@ void setup() {
   wheels(0, 0);
   loadProgram();
   rxQueue = xQueueCreate(64, sizeof(Chunk));
-  bleSetup();
+  bleSetup(); advAt = millis() + 10000;
   Serial.print("Cogno AI-Vision robot " FW_VERSION " ready - BLE: "); Serial.println(bleName.c_str());
   Serial.println("Test: D,60,60 forward | S stop | G? show program   [Serial Monitor: Newline]");
 }
@@ -646,11 +678,11 @@ void loop() {
   }
   if (discEvent) {
     discEvent = false; cmdL = cmdR = 0; autoMode = false; testMode = false; ovRule = -1; ovTimed = false; uploading = false;
-    Serial.println("Laptop disconnected - advertising again");
+    Serial.printf("Laptop disconnected (reason %d) - advertising again\n", (int)lastDrop);
     tuneAt = 0; advAt = millis() + 300;              // a short pause first, or the vehicle may stay hidden
   }
-  if (advAt && millis() >= advAt) { advAt = 0; if (!bleConnected) BLEDevice::startAdvertising(); }
-  if (tuneAt && millis() >= tuneAt) { tuneAt = 0; if (bleConnected) pServer->updateConnParams(peerAddr, 12, 24, 0, 400); }   // 15-30 ms = low delay
+  if (advAt && millis() >= advAt) { advAt = 0; if (!bleConnected) { BLEDevice::startAdvertising(); advAt = millis() + 10000; } }   // again every 10 s: one failed start must not hide the vehicle
+  if (tuneAt && millis() >= tuneAt) { tuneAt = 0; if (bleConnected) pServer->updateConnParams(peerAddr, 12, 24, 0, 600); }   // 15-30 ms = low delay; 6 s without radio before the link is dropped (the wheels still stop after 0.8 s)
 
   // safety: the webpage repeats D every ~200 ms while the robot moves
   if (!fromSerial && (cmdL != 0 || cmdR != 0) && millis() - lastCmd > CMD_TIMEOUT_MS) {
@@ -661,12 +693,12 @@ void loop() {
   checkRules();
   if (cmdL == 0 && cmdR == 0) { ovRule = -1; ovTimed = false; }   // the driver stopped = stop
   driveOutput();
-  endKicks();
+  stepMotors();
   sendDistances();
   static unsigned long lastSig = 0;                  // signal strength for the website, about 1.5 times a second
   if (bleConnected && millis() - lastSig > 700) {
     lastSig = millis();
-    if (rssi < 0) { char b[12]; snprintf(b, sizeof(b), "Q,%d\n", (int)rssi); notify(b); }
+    if (rssi < 0 && !radioBusy()) { char b[12]; snprintf(b, sizeof(b), "Q,%d\n", (int)rssi); notify(b); }
     esp_ble_gap_read_rssi(peerAddr);
   }
   static unsigned long lastPins = 0;                 // test page: pin levels twice a second while the wheels turn
