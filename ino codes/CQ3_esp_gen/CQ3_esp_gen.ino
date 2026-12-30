@@ -147,7 +147,6 @@ String pinReport;                  // pin check made at start
 // obstacle override
 int  ovRule = -1;                 // rule whose move is running now (STOP / LEFT / RIGHT / BACK)
 int  ovL = 0, ovR = 0;
-int  sgnL = 1, sgnR = 1;          // -1 = this wheel turns the other way (website: Calibrate, command B); the obstacle rules use it
 unsigned long ovUntil = 0;
 bool ovTimed = false;
 int  slowCap = 100;
@@ -457,7 +456,7 @@ void scanSensors() {
 // the Back sensor when it reverses. Spinning on the spot is always allowed,
 // so the robot can turn away from a wall.
 bool movingToward(char id, int l, int r) {
-  int fwd = l * sgnL + r * sgnR;
+  int fwd = l + r;
   if (id == 'B') return fwd < -10;
   return fwd > 10;
 }
@@ -496,7 +495,7 @@ void checkRules() {
 }
 void driveOutput() {
   int l = cmdL, r = cmdR;
-  if (ovRule >= 0) { l = ovL * sgnL; r = ovR * sgnR; }
+  if (ovRule >= 0) { l = ovL; r = ovR; }
   else if (slowCap < 100) {
     int m = max(abs(l), abs(r));
     if (m > slowCap) { l = l * slowCap / m; r = r * slowCap / m; }
@@ -608,10 +607,6 @@ void handleLine(String s) {
     testMode = s.length() > 2 && s[2] == '1'; cmdL = cmdR = 0;
     if (testMode) { notifyS(pinReport); delay(4); notifyS(String("W,") + millis() / 1000 + "," + resetReason() + "\n"); delay(4); sendPins(); }
   }
-  else if (k == 'B') {                              // B,1,0 = the left wheel turns the other way (the website already turns its own D lines around)
-    int c = s.indexOf(',', 2); if (s.length() < 5 || c < 0) return;
-    sgnL = s[2] == '1' ? -1 : 1; sgnR = s[c + 1] == '1' ? -1 : 1;
-  }
   else if (k == 'X') scanSensors();
   else if (k == 'Z') { int b = s.length() > 2 ? s.substring(2).toInt() : 1; if (buzzPin >= 0) { buzzLeft = constrain(b, 1, 5) * 2; buzzAt = 0; } }   // Z,n = honk n times
   else if (k == 'G') handleProgramLine(s);
@@ -645,7 +640,7 @@ void loop() {
   while (Serial.available()) { fromSerial = true; feed(serialBuf, (char)Serial.read()); }
 
   if (connEvent) {
-    connEvent = false; rssi = 0; sgnL = sgnR = 1; lineBuf = ""; lastCmd = millis(); tuneAt = millis() + 3000; advAt = 0;
+    connEvent = false; rssi = 0; lineBuf = ""; lastCmd = millis(); tuneAt = millis() + 3000; advAt = 0;
     Serial.println("Laptop connected");
     notify("READY\n");
   }

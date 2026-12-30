@@ -249,6 +249,7 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
   .ahead.fit5 .logo{height:28px}
   .ahead.fit6 .stp b{display:none}
   .ahead.fit6 .stp{padding:.3rem}
+  .ahead.fit6 .hchip:not(.htimer){padding:.45rem .4rem;gap:.3rem}
   .ahead.fit6>div{gap:.4rem;padding-left:.6rem;padding-right:.6rem}
 }
 /* phones: logo + buttons stay on one row, also while the mission clock runs */

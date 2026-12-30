@@ -67,7 +67,7 @@ const BLE = {
   },
   onLine(ln){
     const p = ln.split(','), k = p[0];
-    if (k === 'I'){ this.fw = p[1] || '?'; this.name = p[2] || this.name; this.fwG = false; this.canProg = /^aiv-([2-9]|\d\d)/.test(this.fw); const fv = /^aiv-(\d+)\.(\d+)/.exec(this.fw); this.canScan = !!fv && (+fv[1] > 2 || (+fv[1] === 2 && +fv[2] >= 1)); this.canBuzz = !!fv && (+fv[1] > 2 || (+fv[1] === 2 && +fv[2] >= 2)); this.canSig = !!fv && (+fv[1] > 2 || (+fv[1] === 2 && +fv[2] >= 6)); if (this.canProg) this.send('G?'); this.sendDir(); renderBle(); renderCode(); renderObs(); Rules.renderBar(); }
+    if (k === 'I'){ this.fw = p[1] || '?'; this.name = p[2] || this.name; this.fwG = false; this.canProg = /^aiv-([2-9]|\d\d)/.test(this.fw); const fv = /^aiv-(\d+)\.(\d+)/.exec(this.fw); this.canScan = !!fv && (+fv[1] > 2 || (+fv[1] === 2 && +fv[2] >= 1)); this.canBuzz = !!fv && (+fv[1] > 2 || (+fv[1] === 2 && +fv[2] >= 2)); this.canSig = !!fv && (+fv[1] > 2 || (+fv[1] === 2 && +fv[2] >= 6)); if (this.canProg) this.send('G?'); renderBle(); renderCode(); renderObs(); Rules.renderBar(); }
     else if (k === 'G') Prog.onLine(p);
     else if (k === 'U') Prog.onDist(p.slice(1));
     else if (k === 'X') Prog.onScan(p);
@@ -95,18 +95,15 @@ const BLE = {
     renderSig();
   },
   metres(){ const m = 10**((-59 - this.rssi)/25); return m < 1 ? 'less than 1 m' : m > 12 ? 'more than 12 m' : `about ${Math.round(m)} m`; },
-  /* the vehicle's own obstacle rules need to know which motor outputs turn the other way: B,<left output>,<right output> */
-  sendDir(){ if (!this.connected || !this.canSig) return; const [l, r] = this.signs(); this.send(`B,${l < 0 ? 1 : 0},${r < 0 ? 1 : 0}`); },
-  signs(){ const f = S.swapFB ? -1 : 1, l = S.invL ? -f : f, r = S.invR ? -f : f; return S.swapLR ? [r, l] : [l, r]; },
   /* Calibrate → "Fix the wheel directions": every drive line to the robot passes here, so the fix works
      everywhere (keys, conditions, Code mode, calibration tests). The page always thinks in "left wheel, right wheel". */
   fixD(s){
     const pl = S.pwmL ?? 100, pr = S.pwmR ?? 100;
-    if (!/^D,/.test(s) || !(S.swapLR || S.swapFB || S.invL || S.invR || pl !== 100 || pr !== 100)) return s;
+    if (!/^D,/.test(s) || !(S.swapLR || S.invL || S.invR || pl !== 100 || pr !== 100)) return s;
     let [, l, r] = s.split(','); l = +l; r = +r;
     l = Math.round(clamp(l*pl/100, -100, 100)); r = Math.round(clamp(r*pr/100, -100, 100));   // Tuning: power of each side of the motor driver
-    if (S.swapLR) [l, r] = [r, l];
-    const [a, b] = this.signs(); return `D,${l*a || 0},${r*b || 0}`;
+    if (S.invL) l = -l; if (S.invR) r = -r; if (S.swapLR) [l, r] = [r, l];
+    return `D,${l},${r}`;
   },
   setLatest(s){ this.latest = this.fixD(s) + '\n'; this.pump(); },
   send(s){ s = this.fixD(s); this.q.push(s + '\n'); if (this.q.length > 20) this.q.splice(0, this.q.length - 20); this.pump(); },
