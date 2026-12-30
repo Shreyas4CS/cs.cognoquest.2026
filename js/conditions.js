@@ -480,7 +480,7 @@ const Rules = {
       else if (gestOn()){ const g = typeof Gest !== 'undefined' && GCam.on ? Gest.cur : null, ng = this.on().filter(isG).length;
         cls = 'gest'; head = `${icon('i-hand')}<b>${z?.k === 'gzone' ? 'GESTURE ZONE · ' + esc(z.label) : 'GESTURE CONTROL'}</b><span>your hand drives · keyboard off</span>`;
         right = g ? `<span class="gnow" style="--c:${g.color}">${icon('i-hand')}${esc(g.name)}</span>` : `<span class="gnow">${typeof GCam !== 'undefined' && GCam.on ? 'no gesture' : 'laptop camera off'}</span>`;
-        sub = ng ? `${ng} gesture condition${ng > 1 ? 's' : ''} · show a gesture to the laptop camera · <kbd>Space</kbd> stops` : 'No gesture conditions yet: add them in <b>Step 4 · Rule builder</b> (WHEN → a gesture)'; if (z?.k === 'gzone') sub = zEnd() + zIn(); }
+        sub = ng ? `${ng} gesture condition${ng > 1 ? 's' : ''} · show a gesture to the laptop camera · <kbd>Space</kbd> stops` : 'No gesture conditions yet: add a <b>Gesture zone</b> in <b>Step 4 · Rule builder</b> and put gesture rules inside it'; if (z?.k === 'gzone') sub = zEnd() + zIn(); }
       else sub = n ? `${n} condition${n > 1 ? 's' : ''} watching` : 'No conditions';
     }
     if (q?.cur?.kind === 'wait' || q?.cur?.kind === 'rep') sub = (sub ? sub + ' · ' : '') + `${esc(q.label)}: ${q.cur.kind === 'wait' ? (q.cur.w ? 'waiting' : `waiting ${Math.ceil(Math.max(0, (q.cur.until - now)/1000))} s`) : 'repeating'}`;
@@ -622,7 +622,7 @@ function renderRuleEdit(){
     <div class="ph"><h2>${icon(F.id ? 'i-edit' : 'i-plus')}${F.id ? 'Edit condition' : 'New condition'}</h2><div class="r"><button class="ibtn" id="rfClose" title="Close" aria-label="Close">${icon('i-x')}</button></div></div>
     <div class="pb">
       <div class="cblk"><div class="clab"><span class="kw when">WHEN</span>
-          <div class="seg3 csrc"><button data-src="ai" class="${isAI(F) ? 'on' : ''}">${icon('i-eye')}the AI sees…</button><button data-src="us" class="${isUS(F) ? 'on' : ''}">${icon('i-sonar')}ultrasonic sensor</button><button data-src="start" class="${F.src === 'start' ? 'on' : ''}">${icon('i-flag')}mission starts</button><button data-src="timer" class="${F.src === 'timer' ? 'on' : ''}">${icon('i-clock')}time passes</button><button data-src="gesture" class="${isG(F) ? 'on' : ''}">${icon('i-hand')}a hand gesture</button></div></div>
+          <div class="seg3 csrc"><button data-src="ai" class="${isAI(F) ? 'on' : ''}">${icon('i-eye')}the AI sees…</button><button data-src="us" class="${isUS(F) ? 'on' : ''}">${icon('i-sonar')}ultrasonic sensor</button><button data-src="start" class="${F.src === 'start' ? 'on' : ''}">${icon('i-flag')}mission starts</button><button data-src="timer" class="${F.src === 'timer' ? 'on' : ''}">${icon('i-clock')}time passes</button>${isG(F) ? `<button data-src="gesture" class="on">${icon('i-hand')}a hand gesture</button>` : ''}</div></div>
         ${isUS(F) ? usPick(F, '') : F.src === 'start' ? `<p class="hint">Runs once, the moment the mission clock starts. E.g. say “Go team!”, then boost for 3 s.</p>`
           : F.src === 'timer' ? `<div class="cusrow"><div class="seg3"><button data-every="0" class="${F.every ? '' : 'on'}">once, after</button><button data-every="1" class="${F.every ? 'on' : ''}">every</button></div>${numIn('', 'at', F.at, LIMITS.at, 's')}<small class="hint">of the mission clock. E.g. every 30 s, honk. After 90 s, speed up.</small></div>`
           : isG(F) ? gestPick(F)
