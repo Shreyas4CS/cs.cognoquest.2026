@@ -98,7 +98,7 @@ const MotorTest = {
     for (const s of ['left', 'right']){
       const S1 = MT_STEPS.filter(x => x.s === s), n = S1.filter(x => R[x.k] === 'none').length, w = S1.some(x => R[x.k] === 'way'), m = t?.[s], pins = m ? `${[m.en, ...m.io].map(x => x[0] + ' ' + x[1]).join(', ')} and ${m.out.join('/')}` : 'its EN and IN wires and its OUT pair';
       if (n === 2) out.push(`<b>The ${s} motor never moves.</b> Check ${pins}, and the motor wires.`);
-      else if (n === 1) out.push(`<b>The ${s} motor moves one way only.</b> One direction signal is missing: check ${pins}${this.board() === 'brain' ? ', and the NAND-gate board' : ''}.`);
+      else if (n === 1) out.push(`<b>The ${s} motor moves one way only.</b> One direction signal is missing: check ${pins}${this.board() === 'brain' ? ', and the motor board' : ''}.`);
       if (w) out.push(`<b>The ${s} motor turns the wrong way.</b> Swap its two motor wires on the driver${m ? ` (${m.out.join(' ↔ ')})` : ''}.`);
     }
     if (['lf', 'lb', 'rf', 'rb'].every(k => R[k] === 'none')) out.unshift('<b>No motor moves.</b> Check the battery and switch, 12V and GND on the driver, and that the driver GND joins the ESP32 GND.');

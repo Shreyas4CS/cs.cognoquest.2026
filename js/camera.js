@@ -156,7 +156,10 @@ function renderSource(){
   const res = on && vid.videoHeight ? ` · ${vid.videoHeight}p` : '';
   $('#pSrc').innerHTML = icon(k === 'laptop' ? 'i-laptop' : k === 'phone' ? 'i-phone' : 'i-cam') + `<span>${k === 'phone' ? 'Vehicle camera' + res : k === 'laptop' ? 'Laptop camera' + res : 'No camera'}</span>`;
   $$('#srcSeg button').forEach(b => b.classList.toggle('on', b.dataset.src === (on ? k : Source.want)));
-  if (typeof Edge !== 'undefined') Edge.status();                    // Tools panel: is the vehicle camera linked?
+  const ph = !!Source.remote, paused = ph && Source.off;                 // top bar: is the vehicle camera linked?
+  $('#camChip').classList.toggle('on', ph && !paused); $('#camChipDot').dataset.s = paused ? 'busy' : ph ? 'ok' : Link.state === 'bad' ? 'bad' : '';
+  $('#camChipTxt').textContent = paused ? 'Camera paused' : ph ? 'Camera live' : 'Camera';
+  $('#camChip').title = paused ? 'The vehicle camera is paused, still connected' : ph ? 'Vehicle camera (phone) is connected' : 'Connect the phone on the vehicle';
   $('[data-v="torch"]').disabled = k !== 'phone'; $('[data-v="torch"]').classList.toggle('on', !!Link.info?.torch);
   $('[data-v="switch"]').disabled = !on;
   const rs = $('#lapRes'); if (rs){ rs.closest('.resz').hidden = k === 'none'; const au = rs.querySelector('[value=auto]'); au.hidden = au.disabled = k !== 'phone';

@@ -219,6 +219,8 @@ $('#marq').innerHTML = [...mq, ...mq].map(([i, t]) => `<span>${icon(i)}${t}</spa
 $('#camHome').onclick = () => go('home');
 $$('[data-ct]').forEach(b => b.onclick = () => Cam.tool(b.dataset.ct));
 // app header
+$('#camChip').onclick = () => Source.remote && Source.kind !== 'phone' ? Source.phone() : openPair();
+$('#bleChip').onclick = bleToggle;
 $('#aLogo').onclick = async () => { if (['search', 'reveal', 'run'].includes(Mission.state) && !(await modal({title:'Leave the mission?', text:'The timer keeps running while you are away.', ok:'Go home'}))) return; go('home'); };
 $('#stepper').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) Page.set(b.dataset.p); });
 $('#eraseBtn').onclick = async () => {

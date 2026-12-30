@@ -240,6 +240,8 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
   .ahead.fit1 .stp{padding:.38rem .7rem .38rem .4rem;gap:.45rem}
   .ahead.fit2>div{gap:.6rem;padding-left:.9rem;padding-right:.9rem}
   .ahead.fit2 .sline{width:12px}
+  .ahead.fit2 #camChipTxt{display:none}
+  .ahead.fit3 #bleChipTxt{display:none}
   .ahead.fit3 .hchip{padding:.5rem .6rem}
   .ahead.fit4 .stp:not(.on) b{display:none}
   .ahead.fit4 .stp:not(.on){padding:.36rem}
@@ -255,6 +257,7 @@ body:has(#vHome:not([hidden])) .bgfx::before{content:"";position:absolute;width:
   .ahead .logo{height:24px}
   .ahead .hright{gap:.25rem}
   .ahead .hright .ibtn,.ahead .hright .hchip:not(.htimer){width:32px;height:32px;padding:0;justify-content:center}
+  .ahead .hright #bleChip.on{width:auto;padding:0 .4rem}
   .ahead .htimer{padding:.3rem .4rem;font-size:.82rem}
 }
 @media (max-width:760px),(orientation:landscape) and (max-height:560px){

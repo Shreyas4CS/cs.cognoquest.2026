@@ -229,10 +229,35 @@ kbd{font-family:var(--f-m);font-size:.72rem;font-weight:700;background:#fff;bord
 .sline i{position:absolute;inset:0;background:var(--mint);transform:scaleX(0);transform-origin:left;transition:transform .5s}
 .sline.done i{transform:none}
 .hright{display:flex;gap:.45rem;align-items:center}
-.hchip{display:inline-flex;align-items:center;gap:.45rem;font-size:.8rem;font-weight:800;padding:.5rem .75rem;border-radius:12px;background:#fff;border:1.5px solid var(--line);white-space:nowrap;transition:.2s}
+.hchip{display:inline-flex;align-items:center;gap:.45rem;font-size:.8rem;font-weight:800;padding:.5rem .75rem;border-radius:12px;background:#fff;border:1.5px solid var(--line);white-space:nowrap;transition:background .2s,border-color .2s,color .2s,box-shadow .2s}   /* not the size: app.js measures it */
 .hchip:hover{box-shadow:var(--sh1)}
 .hchip .i{width:16px;height:16px}
 .hchip.on{border-color:#A6EBD0;background:var(--mint-s);color:var(--mint-d)}
+#bleChipTxt{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+/* signal bars of the vehicle: more bars = nearer. js/robot.js renderSig sets data-l 0-4 */
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:14px;flex:none}
+.sig[hidden]{display:none}
+.sig b{width:3.5px;border-radius:2px;background:currentColor;opacity:.22;transition:opacity .3s}
+.sig b:nth-child(1){height:5px}.sig b:nth-child(2){height:8px}.sig b:nth-child(3){height:11px}.sig b:nth-child(4){height:14px}
+.sig[data-l="1"] b:nth-child(-n+1),.sig[data-l="2"] b:nth-child(-n+2),.sig[data-l="3"] b:nth-child(-n+3),.sig[data-l="4"] b{opacity:1;animation:sigUp 1.8s infinite}
+.sig b:nth-child(2){animation-delay:.12s!important}.sig b:nth-child(3){animation-delay:.24s!important}.sig b:nth-child(4){animation-delay:.36s!important}
+.sig[data-l="0"] b{animation:blink 1.2s infinite}
+@keyframes sigUp{0%,40%,100%{transform:none}20%{transform:translateY(-2px)}}
+.hchip.on[data-l="2"]{border-color:#FFD98A;background:#FFF6DF;color:#8A5A00}
+.hchip.on[data-l="1"]{border-color:#FFB3B3;background:#FFECEC;color:#B42318;animation:blink 1.2s infinite}
+/* vehicle window: the vehicle stands further away when the signal is weaker */
+.sigbox{--c:var(--mint-d);text-align:center;display:grid;gap:.25rem;margin-top:.4rem}
+.sigbox[data-l="0"]{--c:#8A8FA3}.sigbox[data-l="2"]{--c:#B77900}.sigbox[data-l="1"]{--c:#D92D20}
+.sigway{position:relative;height:92px;margin-bottom:.4rem;border-radius:16px;background:color-mix(in srgb,var(--c) 9%,#fff);color:var(--c);overflow:hidden;transition:background .4s}
+.sigme,.sigcar{position:absolute;top:50%;width:46px;height:46px;margin-top:-23px;border-radius:14px;display:grid;place-items:center;background:#fff;box-shadow:var(--sh1);z-index:1}
+.sigme .i,.sigcar .i{width:26px;height:26px}
+.sigme{left:14px}
+.sigcar{left:calc(96px + (100% - 156px)*var(--far,.5));transition:left .7s ease}
+.sigwaves b{position:absolute;left:37px;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;border:1px solid var(--c);opacity:0;animation:sigWave 2.4s linear infinite}
+.sigwaves b:nth-child(2){animation-delay:.8s}.sigwaves b:nth-child(3){animation-delay:1.6s}
+@keyframes sigWave{0%{transform:scale(.7);opacity:.8}100%{transform:scale(9);opacity:0}}
+.sigbox>b{font-size:1.1rem;color:var(--c)}
+@media (prefers-reduced-motion:reduce){.sig b,.hchip.on[data-l="1"],.sigwaves b{animation:none!important}.sigwaves b{opacity:.4}}
 .htimer{font-family:var(--f-m);font-size:1rem;background:var(--ink);color:#fff;border-color:var(--ink)}
 .htimer.low{background:var(--red);border-color:var(--red);animation:blink 1s infinite}
 
@@ -544,7 +569,7 @@ details.more[open]>summary .i{transform:rotate(180deg)}
 .newm .i{width:32px;height:32px;margin:0 auto .4rem;display:block}
 .editor{display:grid;grid-template-columns:1.2fr 1fr;gap:1.1rem;align-items:start}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
-.toggle{position:relative;width:46px;height:26px;border-radius:26px;background:var(--line);transition:.2s;flex:none}
+.toggle{position:relative;display:inline-block;width:46px;height:26px;border-radius:26px;background:#CDBFB3;transition:.2s;flex:none}
 .toggle::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.25s cubic-bezier(.3,1.4,.5,1)}
 .toggle.on{background:var(--mint)}
 .toggle.on::after{transform:translateX(20px)}

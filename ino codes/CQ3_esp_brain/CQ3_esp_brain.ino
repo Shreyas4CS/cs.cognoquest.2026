@@ -1,6 +1,6 @@
 /*
   =====================================================================
-   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.5  (block runner)
+   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.6  (block runner)
    by CognoSpace  ·  for CognoQuest
    BOARD: ESP32 NAND, with the NAND-gate motor PCB (4 motor pins)
    Works with the website: main app and Test vehicle page.
@@ -71,7 +71,7 @@
 
 // ---------- Settings ----------
 #define DEFAULT_NAME  "CognoAIV-Car-01"
-#define FW_VERSION    "aiv-2.5"
+#define FW_VERSION    "aiv-2.6"
 #define SVC_UUID      "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
 #define RX_UUID       "6e400002-b5a3-f393-e0a9-e50e24dcca9e"   // laptop -> ESP32
 #define TX_UUID       "6e400003-b5a3-f393-e0a9-e50e24dcca9e"   // ESP32 -> laptop
@@ -126,6 +126,7 @@ volatile bool bleConnected = false;
 volatile bool connEvent    = false;
 volatile bool discEvent    = false;
 esp_bd_addr_t peerAddr;                                 // the connected laptop / tablet
+volatile int  rssi = 0;                                // Bluetooth signal of the laptop (-40 = very near ... -95 = nearly lost), 0 = not measured yet
 unsigned long tuneAt = 0, advAt = 0;                    // 0 = nothing planned
 
 struct Chunk { uint8_t len; char data[64]; };
@@ -149,6 +150,7 @@ String pinReport;                  // pin check made at start
 // obstacle override
 int  ovRule = -1;                 // rule whose move is running now (STOP / LEFT / RIGHT / BACK)
 int  ovL = 0, ovR = 0;
+int  sgnL = 1, sgnR = 1;          // -1 = this wheel turns the other way (website: Calibrate, command B); the obstacle rules use it
 unsigned long ovUntil = 0;
 bool ovTimed = false;
 int  slowCap = 100;
@@ -467,7 +469,7 @@ void scanSensors() {
 // the Back sensor when it reverses. Spinning on the spot is always allowed,
 // so the robot can turn away from a wall.
 bool movingToward(char id, int l, int r) {
-  int fwd = l + r;
+  int fwd = l * sgnL + r * sgnR;
   if (id == 'B') return fwd < -10;
   return fwd > 10;
 }
@@ -506,7 +508,7 @@ void checkRules() {
 }
 void driveOutput() {
   int l = cmdL, r = cmdR;
-  if (ovRule >= 0) { l = ovL; r = ovR; }
+  if (ovRule >= 0) { l = ovL * sgnL; r = ovR * sgnR; }
   else if (slowCap < 100) {
     int m = max(abs(l), abs(r));
     if (m > slowCap) { l = l * slowCap / m; r = r * slowCap / m; }
@@ -535,6 +537,9 @@ class RxCB : public BLECharacteristicCallbacks {
     }
   }
 };
+void onGap(esp_gap_ble_cb_event_t e, esp_ble_gap_cb_param_t* p) {   // answer of esp_ble_gap_read_rssi
+  if (e == ESP_GAP_BLE_READ_RSSI_COMPLETE_EVT && p->read_rssi_cmpl.status == ESP_BT_STATUS_SUCCESS) rssi = p->read_rssi_cmpl.rssi;
+}
 void notify(const char* msg) {
   if (fromSerial) Serial.print(msg);
   if (!bleConnected || !pTx) return;
@@ -549,6 +554,7 @@ void notify(const char* msg) {
 }
 void bleSetup() {
   BLEDevice::init(bleName.c_str());
+  BLEDevice::setCustomGapHandler(onGap);
   BLEDevice::setPower(ESP_PWR_LVL_P9);
   BLEDevice::setMTU(185);
   pServer = BLEDevice::createServer();
@@ -614,6 +620,10 @@ void handleLine(String s) {
     testMode = s.length() > 2 && s[2] == '1'; cmdL = cmdR = 0;
     if (testMode) { notifyS(pinReport); delay(4); notifyS(String("W,") + millis() / 1000 + "," + resetReason() + "\n"); delay(4); sendPins(); }
   }
+  else if (k == 'B') {                              // B,1,0 = the left wheel turns the other way (the website already turns its own D lines around)
+    int c = s.indexOf(',', 2); if (s.length() < 5 || c < 0) return;
+    sgnL = s[2] == '1' ? -1 : 1; sgnR = s[c + 1] == '1' ? -1 : 1;
+  }
   else if (k == 'X') scanSensors();
   else if (k == 'Z') { int b = s.length() > 2 ? s.substring(2).toInt() : 1; if (buzzPin >= 0) { buzzLeft = constrain(b, 1, 5) * 2; buzzAt = 0; } }   // Z,n = honk n times
   else if (k == 'G') handleProgramLine(s);
@@ -647,7 +657,7 @@ void loop() {
   while (Serial.available()) { fromSerial = true; feed(serialBuf, (char)Serial.read()); }
 
   if (connEvent) {
-    connEvent = false; lineBuf = ""; lastCmd = millis(); tuneAt = millis() + 3000; advAt = 0;
+    connEvent = false; rssi = 0; sgnL = sgnR = 1; lineBuf = ""; lastCmd = millis(); tuneAt = millis() + 3000; advAt = 0;
     Serial.println("Laptop connected");
     notify("READY\n");
   }
@@ -670,6 +680,12 @@ void loop() {
   driveOutput();
   stepMotors();
   sendDistances();
+  static unsigned long lastSig = 0;                  // signal strength for the website, about 1.5 times a second
+  if (bleConnected && millis() - lastSig > 700) {
+    lastSig = millis();
+    if (rssi < 0) { char b[12]; snprintf(b, sizeof(b), "Q,%d\n", (int)rssi); notify(b); }
+    esp_ble_gap_read_rssi(peerAddr);
+  }
   static unsigned long lastPins = 0;                 // test page: pin levels twice a second while the wheels turn
   if (testMode && (curL || curR) && millis() - lastPins > 500) { lastPins = millis(); sendPins(); }
 

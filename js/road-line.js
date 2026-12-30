@@ -186,7 +186,7 @@ function renderLine(force){
     ${Line.picking ? `<p class="hint cwarn">Tap the tape on the camera picture.</p>` : ''}
     <label class="field lnfield">Act when the line is <output class="mono">${S.lineAt >= .85 ? 'very near' : S.lineAt >= .7 ? 'near' : S.lineAt >= .58 ? 'medium' : 'far'}</output><input type="range" id="lnAt" min=".5" max=".92" step=".02" value="${S.lineAt}"><small class="hint">The orange <b>ACT HERE</b> line on the camera. Lower = closer to the vehicle.</small></label>
     <label class="field lnfield">Remember the sign for <output class="mono">${S.lineMem} s</output><input type="range" id="lnMem" min="2" max="8" step="1" value="${S.lineMem}"><small class="hint">The sign must be seen this long before the line at most.</small></label>
-    <label class="tgl" style="margin:.2rem 0 .5rem">Show the line on the camera<span class="toggle ${S.lineShow ? 'on' : ''}" id="lnShow" role="switch"></span></label>
+    <label class="tgrow" style="margin:.4rem 0 .7rem;cursor:pointer">Show the line on the camera<button type="button" class="toggle ${S.lineShow ? 'on' : ''}" id="lnShow" role="switch" aria-checked="${!!S.lineShow}"></button></label>
     <div class="lnlive" id="lnLive">${lnLive()}</div>`;
   $$('#lnBody input[type=range]').forEach(r => typeof setRange === 'function' && setRange(r));
 }

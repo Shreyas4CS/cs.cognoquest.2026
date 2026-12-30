@@ -44,19 +44,19 @@ const BLE = {
   },
   ready(dev, {rx, tx}){
     this.rx = rx; this.tx = tx;
-    this.fw = null; this.fwG = false; this.gyro = false; this.heading = null; this.inbuf = ''; this.canProg = false; this.canScan = false; this.canBuzz = false; Prog.autoScanned = false; Prog.scanDone(null, 'The vehicle disconnected'); this.name = dev.name || ''; Prog.robot = null; Prog.reading = null; Prog.dist = {}; Rules.autoSent = false;
+    this.sigReset(); this.canSig = false; this.fw = null; this.fwG = false; this.gyro = false; this.heading = null; this.inbuf = ''; this.canProg = false; this.canScan = false; this.canBuzz = false; Prog.autoScanned = false; Prog.scanDone(null, 'The vehicle disconnected'); this.name = dev.name || ''; Prog.robot = null; Prog.reading = null; Prog.dist = {}; Rules.autoSent = false;
     this.connected = true; this.connecting = this.again = false; this.busy = false; this.latest = null; this.q = [];
     toast('Vehicle connected over Bluetooth', 'ok'); renderBle(); this.send('S'); this.hello(0);
   },
   /* ask "who are you?" again until the vehicle answers: a lost first answer looked like old firmware */
   hello(n){ clearTimeout(this.helloT); if (!this.connected || this.fw || n > 4) return; this.send('H'); this.helloT = setTimeout(() => this.hello(n + 1), 1500); },
-  onDisc(){ const was = this.connected; this.connected = false; this.rx = this.tx = null; clearTimeout(this.helloT); renderBle(); if (was && this.dev){ toast('Vehicle disconnected. Reconnecting…', 'warn'); this.reconnect(); } },
+  onDisc(){ this.sigReset(); const was = this.connected; this.connected = false; this.rx = this.tx = null; clearTimeout(this.helloT); renderBle(); if (was && this.dev){ toast('Vehicle disconnected. Reconnecting…', 'warn'); this.reconnect(); } },
   async reconnect(){
     const dev = this.dev; this.again = true; await sleep(1000);
     if (!this.again || dev !== this.dev || this.connected) return;
     try { await this.connect(dev, 8); } catch (e) { if (e.message === 'stopped') return; this.again = false; toast('The vehicle did not come back. Check that it is on, then press Connect vehicle.', 'bad'); }
   },
-  disconnect(){ const d = this.dev; this.job++; this.dev = null; this.connected = this.connecting = this.again = false; clearTimeout(this.helloT); try { d?.gatt?.disconnect(); } catch {} renderBle(); },
+  disconnect(){ this.sigReset(); const d = this.dev; this.job++; this.dev = null; this.connected = this.connecting = this.again = false; clearTimeout(this.helloT); try { d?.gatt?.disconnect(); } catch {} renderBle(); },
   /* lines from the robot: I (hello), Y (heading), TD (turn done), B (bump), L (lifted), F (flipped) */
   onData(v){
     this.inbuf += new TextDecoder().decode(v); let i;
@@ -67,10 +67,11 @@ const BLE = {
   },
   onLine(ln){
     const p = ln.split(','), k = p[0];
-    if (k === 'I'){ this.fw = p[1] || '?'; this.name = p[2] || this.name; this.fwG = false; this.canProg = /^aiv-([2-9]|\d\d)/.test(this.fw); const fv = /^aiv-(\d+)\.(\d+)/.exec(this.fw); this.canScan = !!fv && (+fv[1] > 2 || (+fv[1] === 2 && +fv[2] >= 1)); this.canBuzz = !!fv && (+fv[1] > 2 || (+fv[1] === 2 && +fv[2] >= 2)); if (this.canProg) this.send('G?'); renderBle(); renderCode(); renderObs(); Rules.renderBar(); }
+    if (k === 'I'){ this.fw = p[1] || '?'; this.name = p[2] || this.name; this.fwG = false; this.canProg = /^aiv-([2-9]|\d\d)/.test(this.fw); const fv = /^aiv-(\d+)\.(\d+)/.exec(this.fw); this.canScan = !!fv && (+fv[1] > 2 || (+fv[1] === 2 && +fv[2] >= 1)); this.canBuzz = !!fv && (+fv[1] > 2 || (+fv[1] === 2 && +fv[2] >= 2)); this.canSig = !!fv && (+fv[1] > 2 || (+fv[1] === 2 && +fv[2] >= 6)); if (this.canProg) this.send('G?'); this.sendDir(); renderBle(); renderCode(); renderObs(); Rules.renderBar(); }
     else if (k === 'G') Prog.onLine(p);
     else if (k === 'U') Prog.onDist(p.slice(1));
     else if (k === 'X') Prog.onScan(p);
+    else if (k === 'Q') this.onSig(+p[1]);
     else if (k === 'O') Prog.onObstacle(p);
     else if (k === 'Y'){ this.heading = (+p[1] || 0)/10; renderGyro(); }
     else if (k === 'TD') Rules.turnDone(p[1]);
@@ -79,15 +80,33 @@ const BLE = {
     else if (k === 'F') Rules.flip();
     if (typeof MotorTest !== 'undefined') MotorTest.onLine(p);                 // home page → Test vehicle
   },
+  /* ---- signal strength = how far away the vehicle is. A browser cannot measure it, so the vehicle (aiv-2.6)
+     measures it and sends Q,<rssi>. lv 4 very near · 3 near · 2 far · 1 too far · 0 not known. Walls, people and
+     the metal of the vehicle weaken the signal too, so the metres are only a rough guide. ---- */
+  rssi:null, lv:0, sigT:0, farAt:0,
+  sigReset(){ clearTimeout(this.sigT); this.rssi = null; this.lv = 0; renderSig(); },
+  onSig(v){
+    if (!this.connected || !(v < 0 && v > -128)) return;
+    this.rssi = this.rssi === null ? v : this.rssi + (v - this.rssi)*.35;                    // smooth: single values jump a lot
+    const at = [-85, -76, -65], lim = at.map((x, i) => x + (this.lv > i + 1 ? -2 : this.lv ? 2 : 0));   // 2 dB of slack, so the bars do not flicker
+    const was = this.lv; this.lv = 1 + lim.filter(x => this.rssi >= x).length;
+    clearTimeout(this.sigT); this.sigT = setTimeout(() => this.sigReset(), 6000);
+    if (this.lv === 1 && was !== 1 && performance.now() - this.farAt > 20000){ this.farAt = performance.now(); toast('The vehicle is too far away. Move closer to it.', 'warn'); }
+    renderSig();
+  },
+  metres(){ const m = 10**((-59 - this.rssi)/25); return m < 1 ? 'less than 1 m' : m > 12 ? 'more than 12 m' : `about ${Math.round(m)} m`; },
+  /* the vehicle's own obstacle rules need to know which motor outputs turn the other way: B,<left output>,<right output> */
+  sendDir(){ if (!this.connected || !this.canSig) return; const [l, r] = this.signs(); this.send(`B,${l < 0 ? 1 : 0},${r < 0 ? 1 : 0}`); },
+  signs(){ const f = S.swapFB ? -1 : 1, l = S.invL ? -f : f, r = S.invR ? -f : f; return S.swapLR ? [r, l] : [l, r]; },
   /* Calibrate → "Fix the wheel directions": every drive line to the robot passes here, so the fix works
      everywhere (keys, conditions, Code mode, calibration tests). The page always thinks in "left wheel, right wheel". */
   fixD(s){
     const pl = S.pwmL ?? 100, pr = S.pwmR ?? 100;
-    if (!/^D,/.test(s) || !(S.swapLR || S.invL || S.invR || pl !== 100 || pr !== 100)) return s;
+    if (!/^D,/.test(s) || !(S.swapLR || S.swapFB || S.invL || S.invR || pl !== 100 || pr !== 100)) return s;
     let [, l, r] = s.split(','); l = +l; r = +r;
     l = Math.round(clamp(l*pl/100, -100, 100)); r = Math.round(clamp(r*pr/100, -100, 100));   // Tuning: power of each side of the motor driver
-    if (S.invL) l = -l; if (S.invR) r = -r; if (S.swapLR) [l, r] = [r, l];
-    return `D,${l},${r}`;
+    if (S.swapLR) [l, r] = [r, l];
+    const [a, b] = this.signs(); return `D,${l*a || 0},${r*b || 0}`;
   },
   setLatest(s){ this.latest = this.fixD(s) + '\n'; this.pump(); },
   send(s){ s = this.fixD(s); this.q.push(s + '\n'); if (this.q.length > 20) this.q.splice(0, this.q.length - 20); this.pump(); },
@@ -136,12 +155,29 @@ async function bleHelp(k){
 }
 function renderBle(){
   setTimeout(renderGyro, 0);
-  if (typeof Edge !== 'undefined') Edge.status();                    // Tools panel: is the vehicle connected?
+  const c = BLE.connected, nm = BLE.name || BLE.dev?.name || 'Vehicle';   // top bar: is the vehicle connected?
+  $('#bleChip').classList.toggle('on', c); $('#bleChipDot').dataset.s = c ? 'ok' : BLE.connecting || BLE.again ? 'busy' : '';
+  $('#bleChipTxt').textContent = c ? nm : BLE.connecting || BLE.again ? 'Connecting…' : 'Vehicle';
+  renderSig();
   if (Page.cur === 'mission' && Mission.state === 'idle') Mission.render();
   if (Page.cur === 'code') renderCode(); if (Page.cur === 'calib') renderCalib(); if (Page.cur === 'rules') renderObs(); renderDist(); renderStepper();
 }
+/* the signal bars in the top bar, and the bigger picture in the vehicle window */
+const SIG = [{t:'Measuring…', d:'Waiting for the signal of the vehicle.'}, {t:'Too far', d:'Move closer to the vehicle, or it may disconnect.'}, {t:'Far', d:'It still works. Move a little closer for a safer connection.'}, {t:'Near', d:'Good signal.'}, {t:'Very near', d:'Best signal.'}];
+function renderSig(){
+  const c = BLE.connected, lv = BLE.lv, known = c && lv > 0, bars = $('#bleSig'); bars.hidden = !c || !(BLE.canSig || known); bars.dataset.l = $('#bleChip').dataset.l = c ? lv : '';
+  $('#bleChip').title = !c ? 'Connect the vehicle over Bluetooth' : `${BLE.name || 'Vehicle'} is connected` + (known ? ` · ${SIG[lv].t}, ${BLE.metres()}` : '');
+  const box = $('#sigBox'); if (!box) return;
+  const old = c && BLE.fw && !BLE.canSig;
+  box.dataset.l = c ? lv : 0; box.style.setProperty('--far', known ? clamp((-45 - BLE.rssi)/50, 0, 1).toFixed(2) : .5);
+  $('#sigT').textContent = !c ? 'Disconnected' : old ? 'Connected' : SIG[lv].t + (known ? ` · ${BLE.metres()}` : '');
+  $('#sigD').textContent = !c ? 'The vehicle is not connected any more.' : old ? 'To see how far the vehicle is, put the newest code on it: Tools → Flash code.' : SIG[lv].d;
+}
 async function bleToggle(){
-  if (BLE.connected){ if (await modal({title:'Disconnect the vehicle?', text:'The vehicle stops. You can reconnect any time.', ok:'Disconnect', danger:true})){ Drive.stopAll(); BLE.disconnect(); } }
+  if (BLE.connected){
+    const extra = `<div class="sigbox" id="sigBox" data-l="0"><div class="sigway"><span class="sigme">${icon('i-laptop')}</span><i class="sigwaves"><b></b><b></b><b></b></i><span class="sigcar">${icon('i-robot')}</span></div><b id="sigT"></b><small id="sigD"></small><small class="hint">The distance is a rough guess from the signal. Walls and people make it weaker.</small></div>`;
+    if (await modal({title:`${esc(BLE.name || 'Vehicle')} is connected`, text:'', extra, ok:'Disconnect', cancel:'Keep connected', danger:true, onOpen:renderSig})){ Drive.stopAll(); BLE.disconnect(); }
+  }
   else BLE.pair();
 }
 
