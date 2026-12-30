@@ -1,6 +1,6 @@
 /*
   =====================================================================
-   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.7  (block runner)
+   COGNO AI-VISION MISSION  -  Robot firmware  aiv-2.8  (block runner)
    by CognoSpace  ·  for CognoQuest
    BOARD: ESP32 NAND, with the NAND-gate motor PCB (4 motor pins)
    Works with the website: main app and Test vehicle page.
@@ -73,7 +73,7 @@
 
 // ---------- Settings ----------
 #define DEFAULT_NAME  "CognoAIV-Car-01"
-#define FW_VERSION    "aiv-2.7"
+#define FW_VERSION    "aiv-2.8"
 #define SVC_UUID      "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
 #define RX_UUID       "6e400002-b5a3-f393-e0a9-e50e24dcca9e"   // laptop -> ESP32
 #define TX_UUID       "6e400003-b5a3-f393-e0a9-e50e24dcca9e"   // ESP32 -> laptop
@@ -89,10 +89,6 @@
 #define PWM_FREQ 1000
 #define PWM_RES  8           // 0-255
 #define MIN_PWM  110         // lowest PWM that still turns the wheels on the floor
-#define KICK_PWM 255         // short full-power start so the wheels don't stall
-#define RAMP_MS  120         // power rises to KICK_PWM in this time: a sudden start pulls the battery down and can restart the ESP32 (Bluetooth drops)
-#define KICK_MS  30          // then full power for this long
-#define REST_MS  60          // motor off for this long before it turns the other way
 
 #define CMD_TIMEOUT_MS 800   // no drive command for this long -> stop (safety)
 
@@ -138,9 +134,9 @@ struct Chunk { uint8_t len; char data[64]; };
 QueueHandle_t rxQueue;
 
 // ---------- Motors ----------
-struct Motor { uint8_t dir, en, ch; bool invert; int speed; bool starting; unsigned long startAt, offAt; };
-Motor mL = {IN1, ENA, 0, INVERT_LEFT,  0, false, 0, 0};
-Motor mR = {IN3, ENB, 1, INVERT_RIGHT, 0, false, 0, 0};
+struct Motor { uint8_t dir, en, ch; bool invert; int speed; };
+Motor mL = {IN1, ENA, 0, INVERT_LEFT,  0};
+Motor mR = {IN3, ENB, 1, INVERT_RIGHT, 0};
 
 String lineBuf, serialBuf;
 unsigned long lastCmd = 0;
@@ -190,38 +186,17 @@ void pwmWrite(uint8_t ch, uint8_t pin, int duty) {
 }
 int dutyFor(int speed) { return map(abs(speed), 0, 100, MIN_PWM, 255); }
 
-// soft start: rest (only when reversing) -> power rises -> short full power -> asked speed
-void stepMotor(Motor& m) {
-  if (!m.starting) return;
-  long t = (long)(millis() - m.startAt);
-  if (t < 0) return;                             // still resting, the motor is off
-  digitalWrite(m.dir, m.speed > 0 ? HIGH : LOW); // the NAND gate drives the opposite pin
-  if (t < RAMP_MS)                pwmWrite(m.ch, m.en, map(t, 0, RAMP_MS, MIN_PWM, KICK_PWM));
-  else if (t < RAMP_MS + KICK_MS) pwmWrite(m.ch, m.en, KICK_PWM);
-  else { m.starting = false; pwmWrite(m.ch, m.en, dutyFor(m.speed)); }
-}
+// Simple and direct, like the vehicle test code: set the direction pin, then the power. The NAND gate drives the opposite pin.
+//   forward  IN1 HIGH, IN3 LOW     backward  IN1 LOW,  IN3 HIGH
+//   left     IN1 LOW,  IN3 LOW     right     IN1 HIGH, IN3 HIGH
 void applyMotor(Motor& m, int speed) {           // speed -100..100
   if (m.invert) speed = -speed;
-  if (abs(speed) < 5) {
-    pwmWrite(m.ch, m.en, 0);                     // stop = enable off (one direction pin can't stop the motor)
-    if (m.speed != 0) m.offAt = millis();
-    m.speed = 0; m.starting = false;
-    return;
-  }
-  bool fromStop = m.speed == 0, reversing = !fromStop && ((m.speed > 0) != (speed > 0));
+  if (abs(speed) < 5) speed = 0;
   m.speed = speed;
-  if (fromStop || reversing) {
-    unsigned long now = millis();
-    if (reversing) { pwmWrite(m.ch, m.en, 0); m.offAt = now; }
-    bool turns = (digitalRead(m.dir) == HIGH) != (speed > 0);         // the other way than last time
-    unsigned long rested = now - m.offAt;
-    m.startAt = now + (turns && rested < REST_MS ? REST_MS - rested : 0);
-    m.starting = true;
-  }
-  if (m.starting) stepMotor(m);
-  else pwmWrite(m.ch, m.en, dutyFor(speed));
+  if (speed == 0) { pwmWrite(m.ch, m.en, 0); return; }   // stop = enable off
+  digitalWrite(m.dir, speed > 0 ? HIGH : LOW);
+  pwmWrite(m.ch, m.en, dutyFor(speed));
 }
-void stepMotors() { stepMotor(mL); stepMotor(mR); }
 // ---- test page: real pin levels, stuck pins, why the ESP32 restarted ----
 void sendPins() {
   char b[40]; snprintf(b, sizeof(b), "V,%d,-1,%d,%d,-1,%d\n", digitalRead(IN1), pwmDuty[0], digitalRead(IN3), pwmDuty[1]); notify(b);
@@ -586,7 +561,7 @@ void bleSetup() {
   adv->addServiceUUID(SVC_UUID);
   adv->setScanResponse(true);
   adv->setMinInterval(0x20); adv->setMaxInterval(0x30);   // advertise every 20-30 ms = found quickly
-  adv->setMinPreferred(0x0C); adv->setMaxPreferred(0x18);
+  adv->setMinPreferred(0x18); adv->setMaxPreferred(0x28);
   BLEDevice::startAdvertising();
 }
 
@@ -680,7 +655,7 @@ void loop() {
     tuneAt = 0; advAt = millis() + 300;              // a short pause first, or the vehicle may stay hidden
   }
   if (advAt && millis() >= advAt) { advAt = 0; if (!bleConnected) { BLEDevice::startAdvertising(); advAt = millis() + 10000; } }   // again every 10 s: one failed start must not hide the vehicle
-  if (tuneAt && millis() >= tuneAt) { tuneAt = 0; if (bleConnected) pServer->updateConnParams(peerAddr, 12, 24, 0, 600); }   // 15-30 ms = low delay; 6 s without radio before the link is dropped (the wheels still stop after 0.8 s)
+  if (tuneAt && millis() >= tuneAt) { tuneAt = 0; if (bleConnected) pServer->updateConnParams(peerAddr, 24, 40, 0, 600); }   // 30-50 ms: still quick, and leaves the laptop radio time for Wi-Fi; 6 s without radio before the link is dropped (the wheels still stop after 0.8 s)
 
   // safety: the webpage repeats D every ~200 ms while the robot moves
   if (!fromSerial && (cmdL != 0 || cmdR != 0) && millis() - lastCmd > CMD_TIMEOUT_MS) {
@@ -691,7 +666,6 @@ void loop() {
   checkRules();
   if (cmdL == 0 && cmdR == 0) { ovRule = -1; ovTimed = false; }   // the driver stopped = stop
   driveOutput();
-  stepMotors();
   sendDistances();
   static unsigned long lastSig = 0;                  // signal strength for the website, about 1.5 times a second
   if (bleConnected && millis() - lastSig > 700) {
