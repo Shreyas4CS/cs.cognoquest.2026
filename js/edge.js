@@ -12,6 +12,7 @@
    ===================================================================== */
 const EDGE_TOOLS = [
   {id:'flash', t:'Flash code',     s:'Put a code on the ESP32', icon:'i-upload', view:'flash', hash:'flash'},
+  {id:'prac',  t:'Practice session', s:'Try rules with names only', icon:'i-rules', view:'prac', hash:'practice'},
   {id:'test',  t:'Test vehicle',   s:'Check motors and Bluetooth', icon:'i-motor', view:'test', hash:'test'},
   {id:'tut',   t:'Tutorials',      s:'Videos and manuals', icon:'i-book', view:'tut', hash:'tutorials'},
   {id:'app',   t:'User mode',      s:'Collect, train and drive', icon:'i-robot', view:'app', hash:'app'},

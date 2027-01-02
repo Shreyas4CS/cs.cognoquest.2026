@@ -57,12 +57,14 @@ function renderNext(){
 const View = {
   cur:'home',
   set(v){
+    if (!Device.practice){ if (v === 'prac') PracHost.note(this.cur); else if (this.cur === 'prac') PracHost.leave(); }
     if (!Device.can(v)){ v = 'home'; history.replaceState(null, '', location.pathname + location.search); }   // js/device.js
     this.cur = v;
-    for (const [k, id] of [['home', '#vHome'], ['cam', '#vCam'], ['app', '#vApp'], ['admin', '#vAdmin'], ['tut', '#vTut'], ['test', '#vTest'], ['flash', '#vFlash']]) $(id).hidden = k !== v;
+    for (const [k, id] of [['home', '#vHome'], ['cam', '#vCam'], ['app', '#vApp'], ['admin', '#vAdmin'], ['tut', '#vTut'], ['test', '#vTest'], ['flash', '#vFlash'], ['prac', '#vPrac']]) $(id).hidden = k !== v;
     document.body.style.overflow = v === 'cam' ? 'hidden' : '';
     if (v === 'app'){ AI.init(); if (!Link.peer && Link.code) Link.start(); Page.set(Page.cur, true); }
     if (v === 'admin') Admin.enter();
+    if (v === 'prac') PracHost.enter();
     if (v === 'tut' && typeof Tut !== 'undefined') Tut.render();
     if (typeof MotorTest !== 'undefined'){ if (v === 'test') MotorTest.enter(); else MotorTest.leave(); }
     if (typeof Flash !== 'undefined'){ if (v === 'flash') Flash.enter(); else Flash.leave(); }
@@ -390,6 +392,7 @@ $('#rClear').onclick = async () => { if (await modal({title:'Clear all results o
    START
    ===================================================================== */
 (async function start(){
+  if (Device.practice) Prac.pages();
   if (window.qrcode?.stringToBytesFuncs?.['UTF-8']) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
   await Data.load(); await Brain.load(); await Gest.load();
   if (!selId || !Data.byId(selId)) selId = Data.real()[0]?.id || 'bg';
@@ -405,6 +408,7 @@ function routeHash(){
   else if (h === '#tutorials') View.set('tut');
   else if (h === '#test') View.set('test');
   else if (h === '#flash') View.set('flash');
+  else if (h === '#practice') View.set('prac');
   else if (!h || h === '#' || h === '#home') View.set('home');
 }
 

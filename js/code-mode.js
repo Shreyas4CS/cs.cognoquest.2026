@@ -16,7 +16,7 @@ const csMsPerDeg = () => { const c = csCfg(); return c.msPerDeg > 0 ? c.msPerDeg
    SENSORS for sensor("name"): add a new sensor here, in one place.
    read() returns a number, or null when there is no fresh reading.
    ===================================================================== */
-const usRead = id => { const d = Prog.dist?.[id]; return BLE.connected && performance.now() - (Prog.distAt || 0) < 1500 && d > 0 ? d : null; };
+const usRead = id => { const d = Prog.dist?.[id]; return (Device.practice || BLE.connected) && performance.now() - (Prog.distAt || 0) < 1500 && d > 0 ? d : null; };
 const CS_SENSORS = {
   front:{read:() => usRead('F'), coded:() => !!Prog.sensor('F'), doc:'front ultrasonic, cm'},
   left: {read:() => usRead('L'), coded:() => !!Prog.sensor('L'), doc:'left ultrasonic, cm'},

@@ -26,10 +26,11 @@ const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 const fmtT = s => { s = Math.max(0, Math.ceil(s)); return String(Math.floor(s/60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const icon = (id, st='') => `<svg class="i" ${st ? `style="${st}"` : ''}><use href="#${id}"/></svg>`;
 const clean = s => String(s || '').replace(/[|;~>=]/g, ' ').replace(/\s+/g, ' ').trim();
+const LS_P = Device.practice ? 'cqprac.' : 'cq.';                       // the practice page never touches the real data
 const LS = {
-  get(k, d){ try { const v = localStorage.getItem('cq.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v){ try { localStorage.setItem('cq.' + k, JSON.stringify(v)); } catch {} },
-  del(k){ try { localStorage.removeItem('cq.' + k); } catch {} }
+  get(k, d){ try { const v = localStorage.getItem(LS_P + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(LS_P + k, JSON.stringify(v)); } catch {} },
+  del(k){ try { localStorage.removeItem(LS_P + k); } catch {} }
 };
 function toast(msg, kind=''){
   const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg; $('#toasts').appendChild(t);
@@ -64,7 +65,7 @@ const DB = {
   p:null,
   open(){
     if (!this.p) this.p = new Promise((res, rej) => {
-      const r = indexedDB.open('cogno-ai-vision', 1);
+      const r = indexedDB.open(Device.practice ? 'cogno-ai-vision-practice' : 'cogno-ai-vision', 1);
       r.onupgradeneeded = () => { const d = r.result; for (const s of ['classes', 'images', 'runs']) d.createObjectStore(s, {keyPath:'id'}); d.createObjectStore('kv', {keyPath:'k'}); };
       r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     });

@@ -469,7 +469,7 @@ const ArenaAdmin = {
    ===================================================================== */
 const Gate = {
   need(){ return window.CQ_LOGIN_REQUIRED !== false && !!Cloud.cid() && !Cloud.user; },
-  check(){ Cloud.init().then(() => { $('#gate').hidden = !(['app', 'tut', 'flash'].includes(View.cur) && this.need()); if (View.cur === 'tut' && typeof Tut !== 'undefined') Tut.render(); this.chip(); }); },
+  check(){ Cloud.init().then(() => { $('#gate').hidden = !(['app', 'tut', 'flash', 'prac'].includes(View.cur) && this.need()); if (View.cur === 'tut' && typeof Tut !== 'undefined') Tut.render(); this.chip(); }); },
   chip(){
     const u = Cloud.user, c = $('#userChip'); c.hidden = $('#userOut').hidden = !u; if (!u) return;
     const t = ArenaTeam.team;

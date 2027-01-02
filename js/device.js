@@ -18,3 +18,6 @@ const Device = {
   can(v){ return this.kind === 'phone' ? v === 'home' || v === 'cam' : this.kind === 'laptop' ? v !== 'cam' : true; }
 };
 document.documentElement.classList.add('is-' + Device.kind);
+/* index.html?practice = the practice page (js/practice.js), shown in a frame, with its own storage */
+Device.practice = Device.kind !== 'phone' && new URLSearchParams(location.search).has('practice');
+if (Device.practice) document.documentElement.classList.add('practice');

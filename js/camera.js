@@ -56,7 +56,7 @@ const peerOpts = () => ({debug:1, config:{iceServers:[
 ]}});
 
 /* the rules (Conditions and Text code) only run while a camera is on: without it the vehicle sees nothing */
-const camOn = () => Source.kind !== 'none' || (typeof GCam !== 'undefined' && !!GCam.on);
+const camOn = () => Device.practice || Source.kind !== 'none' || (typeof GCam !== 'undefined' && !!GCam.on);
 const Source = {
   kind:'none', want:LS.get('src', 'laptop'), off:false, local:null, remote:null, devs:[], devIdx:0, zf:1, ef:0, focus:'auto',
   show(kind){

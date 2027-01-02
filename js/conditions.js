@@ -118,7 +118,7 @@ function stepShort(s){
   const A = ACT[s.k]; if (!A) return '';
   const W = canWait(s) && s.w ? (s.w === 'gone' ? ' till gone' : ` till ${s.wt ? trigShort(s.wt) || '…' : '…'}`) : '';
   const t = W || (A.secs ? ' ' + fmtS(s.secs) : '');
-  if (A.zone) return `${A.sh} ${s.speed}%`;
+  if (A.zone) return s.speed ? `${A.sh} ${s.speed}%` : A.sh;
   if (s.k === 'speed') return `Speed ${s.speed}%`;
   if (s.k === 'slow') return `Slow ${s.speed}%${W || ' · ' + fmtS(s.secs)}`;
   if (s.k === 'honk') return `Honk ×${s.beeps}${W}`;
@@ -205,7 +205,7 @@ const Rules = {
     this.fire(r);
   },
   /* ultrasonic readings from the robot (10x a second, only while active) */
-  near(t, now = performance.now()){ const d = Prog.dist[t.s]; return BLE.connected && now - Prog.distAt < 1500 && (t.far ? !(d > 0 && d <= t.cm) : d > 0 && d < t.cm); },
+  near(t, now = performance.now()){ const d = Prog.dist[t.s]; return (Device.practice || BLE.connected) && now - Prog.distAt < 1500 && (t.far ? !(d > 0 && d <= t.cm) : d > 0 && d < t.cm); },
   sensorTick(now){
     const subs = this.zone?.subs || [], us = [...this.on(), ...subs].filter(isUS), ws = this.waits().filter(w => isUS(w.t));
     const ze = this.zone && endSensor(this.zone.st);
@@ -627,6 +627,7 @@ function renderRuleEdit(){
           : F.src === 'timer' ? `<div class="cusrow"><div class="seg3"><button data-every="0" class="${F.every ? '' : 'on'}">once, after</button><button data-every="1" class="${F.every ? 'on' : ''}">every</button></div>${numIn('', 'at', F.at, LIMITS.at, 's')}<small class="hint">of the mission clock. E.g. every 30 s, honk. After 90 s, speed up.</small></div>`
           : isG(F) ? gestPick(F)
           : labels.length ? `<div class="lchips">${labels.map(c => `<button class="lchip ${norm(c.name) === norm(F.label) ? 'on' : ''}" data-lab="${esc(c.name)}" style="--c:${c.color}"><i></i>${esc(c.name)}</button>`).join('')}</div>`
+          : Device.practice ? `<div class="gempty">No objects yet. Type a name under <b>Objects</b> on the left and press <b>Add</b>.</div>`
           : `<div class="gempty">No objects yet. Add some in <b>Step 1 · Collect</b> first, e.g. <b>Red signal</b>, <b>School zone</b>, <b>School zone end</b>.</div>`}
         ${isAI(F) && !isG(F) && labels.length ? `<div class="lnwhen"><span class="lnq">Act</span><div class="seg3"><button data-line="0" class="${F.line ? '' : 'on'}">${icon('i-eye')}as soon as it is seen</button><button data-line="1" class="${F.line ? 'on' : ''}">${icon('i-line')}at the line next to it</button></div>
           <small class="hint">${F.line ? 'The vehicle reads the sign, then acts when it reaches the <b>tape line</b> on the road next to the sign. Set the line colour in <b>Mission → Road line</b>.' : 'Tip: for STOP and signals pick <b>at the line</b>, so the vehicle stops at the right spot, not when it first sees the sign far away.'}</small></div>` : ''}
@@ -664,10 +665,10 @@ function renderRuleList(){
   $('#rList').innerHTML = Rules.list.length ? Rules.list.map(r => {
     const a = r.acts[0] ? {c:ACT[r.acts[0].k].c, ic:stepIc(r.acts[0])} : {c:'#9AA3BF', ic:'i-rules'}, miss = ruleLabels(r).filter(l => !names.includes(l));
     const untrained = !miss.length && M && ruleLabels(r).some(l => !M.cls.some(c => norm(c.name) === l));
-    const warn = !r.acts.length ? `<span style="color:var(--red)">no actions yet</span>` : miss.length ? `<span style="color:var(--red)">no photos for ${miss.length > 1 ? 'some labels' : 'a label'}</span>` : untrained ? `<span style="color:var(--sun-d)">retrain the AI to use it</span>` : '';
+    const warn = !r.acts.length ? `<span style="color:var(--red)">no actions yet</span>` : miss.length ? `<span style="color:var(--red)">${Device.practice ? 'name missing for' : 'no photos for'} ${miss.length > 1 ? 'some labels' : 'a label'}</span>` : untrained ? `<span style="color:var(--sun-d)">retrain the AI to use it</span>` : '';
     const zones = r.acts.filter(s => s.subs?.length).map(s => `<div class="pin">${icon('i-rules')}<span>Inside ${esc(ACT[s.k].sh.toLowerCase())}:</span>${s.subs.map(x => `${pwhen(x)}${chips(x.acts)}`).join('<span class="psep">·</span>')}</div>`).join('');
     const gMiss = ruleGestures(r).filter(l => typeof Gest === 'undefined' || !Gest.byName(l));
-    const warnG = gMiss.length ? `<span style="color:var(--red)">record the gesture ${esc(gMiss.join(', '))} in Step 1</span>` : isG(r) ? `<span style="color:var(--sun-d)">works inside a Gesture zone</span>` : '';
+    const warnG = gMiss.length ? `<span style="color:var(--red)">${Device.practice ? 'add' : 'record'} the gesture ${esc(gMiss.join(', '))}${Device.practice ? '' : ' in Step 1'}</span>` : isG(r) ? `<span style="color:var(--sun-d)">works inside a Gesture zone</span>` : '';
     const lost = ruleSensors(r).filter(x => !Prog.sensor(x));
     const warn2 = lost.length ? `<span style="color:var(--red)">add the ${lost.map(x => SENS[x]).join(' + ')} sensor in Code</span>` : '';
     const endB = r.acts.find(s => ACT[s.k].zone && s.until === 'label' && s.endLabel), endS = r.acts.map(endSensor).find(Boolean);

@@ -1,0 +1,61 @@
+/* PRACTICE SESSION · js/practice.js */
+#vPrac{position:fixed;inset:0;background:var(--bg)}
+#pracFrame{display:block;width:100%;height:100%;border:0}
+.practice{--hh:58px}
+.practice .ahead,.practice #edge,.practice #csRun,.practice #csStop,.practice #csRunSt,.practice #rLivePanel,.practice #oOpen,.practice #pRules .kidsguide,.practice #toTrain2,.practice .gate{display:none!important}
+.prbar{position:sticky;top:0;z-index:40;height:var(--hh);display:flex;align-items:center;gap:.9rem;padding:0 1.1rem;background:#fff;border-bottom:1px solid var(--line)}
+.prbar>div{flex:1;min-width:0}
+.prbar b{display:block;font-family:var(--f-d);font-size:1.1rem;line-height:1.2}
+.prbar small{display:block;color:var(--muted);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prBack .i{transform:rotate(180deg)}
+.practice #vApp .agrid.nocam{grid-template-columns:320px minmax(0,1fr)}
+.prside{display:flex;flex-direction:column;gap:.8rem;min-width:0}
+.prside .panel{padding:.9rem;flex:none}
+.prside h2{display:flex;align-items:center;gap:.45rem;font-size:1rem;margin:0}
+.prside h2 .i{width:17px;height:17px;color:var(--brand-d)}
+.prchips+h2,#prLine+h2{margin-top:1rem}
+.pradd{display:flex;gap:.45rem;margin:.55rem 0}
+.pradd .inp{flex:1;min-width:0;padding:.5rem .7rem}
+.pradd .btn{flex:none}
+.prchips{display:flex;flex-wrap:wrap;gap:.4rem}
+.prchip{display:inline-flex;align-items:center;max-width:100%;border:1.5px solid var(--line);border-radius:12px;background:#fff;transition:.15s}
+.prchip button{display:inline-flex;align-items:center;gap:.4rem;min-width:0;min-height:36px;padding:.3rem .1rem .3rem .65rem;font-weight:800;font-size:.84rem;text-align:left;overflow-wrap:anywhere}
+.prchip i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.prchip .i{flex:none;width:15px;height:15px;color:var(--c)}
+.prchip .x{flex:none;padding:0 .5rem}
+.prchip .x .i{width:12px;height:12px;color:var(--faint)}
+.prchip .x:hover .i{color:var(--red)}
+.prchip:hover{border-color:var(--c)}
+.prchip.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,#fff);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 20%,transparent)}
+#prLine{margin-top:.55rem}
+.prhead{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.prhead .btn{padding:.5rem 1rem}
+@keyframes prRoad{to{background-position:50% 44px}}
+.prcar{--d:0s;--dir:normal;--run:paused;position:relative;height:92px;margin-top:.7rem;border-radius:16px;background:#3A3946;overflow:hidden}
+.prroad{position:absolute;inset:0;background:linear-gradient(#fff 55%,transparent 55%) 50% 0/5px 44px repeat-y;opacity:.55;animation:prRoad var(--d) linear infinite;animation-direction:var(--dir);animation-play-state:var(--run)}
+.prveh{position:absolute;left:50%;top:50%;width:38px;height:58px;margin:-29px 0 0 -19px;border-radius:11px;background:var(--brand);border:3px solid #fff;transition:transform .35s,background .2s}
+.prveh i{position:absolute;width:8px;height:16px;border-radius:3px;background:#15141c}
+.prveh i:nth-child(1){left:-9px;top:5px}.prveh i:nth-child(2){right:-9px;top:5px}.prveh i:nth-child(3){left:-9px;bottom:5px}.prveh i:nth-child(4){right:-9px;bottom:5px}
+.prcar.stop .prveh{background:var(--red)}.prcar.auto .prveh{background:var(--violet)}.prcar.move .prveh{background:var(--mint)}
+.prcar.off{opacity:.55}
+.prcar.tl .prveh{transform:rotate(-38deg)}.prcar.tr .prveh{transform:rotate(38deg)}
+.prst{padding:.6rem .1rem .5rem}
+.prst b{display:block;font-family:var(--f-d);font-size:1.2rem;line-height:1.2}
+.prst small{color:var(--muted);font-size:.84rem}
+#prSens{display:grid;gap:.45rem;padding:.6rem 0}
+#prSens label{display:grid;grid-template-columns:54px minmax(0,1fr) 54px;align-items:center;gap:.5rem;font-size:.82rem;font-weight:700}
+#prSens output{text-align:right;color:var(--muted)}
+.prlog{list-style:none;margin:.5rem 0 0;padding:0;max-height:190px;overflow-y:auto;scrollbar-width:thin}
+.prlog li{display:flex;gap:.5rem;padding:.35rem 0;border-top:1px solid var(--line2);font-size:.82rem;line-height:1.35}
+.prlog time{flex:none;width:38px;color:var(--muted);font-variant-numeric:tabular-nums}
+.prlog span{min-width:0;overflow-wrap:anywhere}
+@media (min-width:1000px) and (min-height:560px){.prside{min-height:0;height:100%;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:4px 4px 1rem;margin:-4px 0 0 -4px}}
+/* no condition open: the list takes the whole width. The vehicle stays in sight while the names scroll */
+.practice #pRules:not(.editing):not(.code):not(.mix)>.rmain{display:none}
+.practice #vApp .agrid #pRules:not(.editing):not(.code):not(.mix)>.rside{grid-column:1/-1}
+.prtry{position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 24px -14px rgba(30,20,60,.28)}
+.prlogp:has(ol:empty){display:none}
+@media (min-width:1000px) and (max-width:1300px){.practice #vApp .agrid.nocam{grid-template-columns:280px minmax(0,1fr)}.practice #vApp .agrid.nocam #pRules{grid-template-columns:minmax(0,1.2fr) minmax(290px,1fr)}}
+@media (max-width:999px){.practice #vApp .agrid.nocam{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.prroad{animation:none}}
+.practice .prside .psz{display:none!important}
