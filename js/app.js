@@ -396,7 +396,7 @@ $('#rClear').onclick = async () => { if (await modal({title:'Clear all results o
   if (window.qrcode?.stringToBytesFuncs?.['UTF-8']) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
   await Data.load(); await Brain.load(); await Gest.load();
   if (!selId || !Data.byId(selId)) selId = Data.real()[0]?.id || 'bg';
-  renderBle(); renderSource(); renderDrive(); renderStepper();
+  renderBle(); renderSource(); renderDrive(); renderStepper(); renderNext();
   requestAnimationFrame(frame); Engine.loop();
   routeHash(); addEventListener('hashchange', routeHash);
 })();

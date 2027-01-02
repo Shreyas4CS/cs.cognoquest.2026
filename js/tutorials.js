@@ -19,12 +19,23 @@ const Tut = {
   watch(){ if (this._w) return; this._w = Cloud.watch('tutorials', r => { this.rows = r.filter(x => x && x.type); this.render(); if (typeof Content !== 'undefined') Content.refresh(); }); },
   locked(){ return typeof Gate !== 'undefined' && Gate.need(); },
   items(all){                                                         // all = also the ones the admin removed
-    const own = this.rows.filter(x => x.type === 'video').sort((a, b) => (a.at || 0) - (b.at || 0)).map(x => ({...x, k:'c:' + x.id}));
+    const own = this.rows.filter(x => x.type === 'video').sort((a, b) => (a.at || 0) - (b.at || 0)).map(x => ({...x, k:'c:' + x.id})), pdf = this.rows.filter(x => x.type === 'pdf').sort((a, b) => (a.at || 0) - (b.at || 0)).map(x => ({...x, file:`db:${x.fid}:${x.parts}`, k:'c:' + x.id}));
     const gone = new Set(this.rows.filter(x => x.type === 'hide').map(x => x.key));
     const v = (window.CQ_VIDEOS || []).map(x => ({...x, type:'video', k:'v:' + x.link})), p = (window.CQ_MANUALS || []).map(x => ({...x, type:'pdf', k:'p:' + x.file}));
-    return [...v, ...p, ...own].filter(x => all || !gone.has(x.k));
+    return [...v, ...p, ...own, ...pdf].filter(x => all || !gone.has(x.k));
   },
   pdfjs(){ return this._pj ||= (async () => { if (!window.pdfjsLib) await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; return pdfjsLib; })().catch(e => { this._pj = null; throw e; }); },
+  /* a manual the admin uploaded: kept in the shared database in parts (tutorialFiles/<fid>_<n>), and after the first time in this browser */
+  async pdfData(file, pct){
+    const m = /^db:([a-z0-9]+):(\d{1,2})$/.exec(file); if (!m) throw new Error('no such manual');
+    const key = '/_manual/' + m[1], n = +m[2]; let box = null;
+    try { box = await caches.open('cq-manuals'); const hit = await box.match(key); if (hit) return new Uint8Array(await hit.arrayBuffer()); } catch {}
+    const out = []; let next = 0, got = 0;
+    const work = async () => { while (next < n){ const i = next++, r = await Cloud.get('tutorialFiles', `${m[1]}_${i}`); if (!r?.d) throw new Error('part missing'); const t = atob(r.d), u = new Uint8Array(t.length); for (let j = 0; j < t.length; j++) u[j] = t.charCodeAt(j); out[i] = u; pct?.(Math.round(++got/n*100)); } };
+    await Promise.all([work(), work(), work()]);
+    const b = new Blob(out); try { await box?.put(key, new Response(b)); } catch {}
+    return new Uint8Array(await b.arrayBuffer());
+  },
   card(x){
     const [cn, ci, cc] = this.catOf(x.cat);
     if (x.type === 'video'){
@@ -74,7 +85,7 @@ const Tut = {
     const wrap = v.firstChild;
     try {
       const lib = await this.pdfjs();
-      const doc = await lib.getDocument({url:file, isEvalSupported:false}).promise;
+      const doc = await lib.getDocument({...(file.startsWith('db:') ? {data:await this.pdfData(file, p => { if (wrap.firstChild && tok === this.pdfTok) wrap.firstChild.textContent = `Opening… ${p}%`; })} : {url:file}), isEvalSupported:false}).promise;
       if (tok !== this.pdfTok){ doc.destroy(); return; }
       this.pdf = doc; wrap.innerHTML = '';
       const dpr = Math.min(2, devicePixelRatio || 1); let W = 0;

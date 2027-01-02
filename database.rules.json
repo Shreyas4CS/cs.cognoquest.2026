@@ -39,7 +39,14 @@
       ".read": true,
       "$id": {
         ".write": true,
-        ".validate": "newData.child('type').isString() && ((newData.child('type').val() === 'hide' && newData.child('key').isString() && newData.child('key').val().length <= 600) || (newData.child('type').val() === 'video' && newData.child('title').isString() && newData.child('title').val().length <= 80 && newData.child('link').isString() && newData.child('link').val().length <= 600 && newData.child('link').val().beginsWith('https://'))) && (!newData.child('about').exists() || newData.child('about').val().length <= 200)"
+        ".validate": "newData.child('type').isString() && ((newData.child('type').val() === 'hide' && newData.child('key').isString() && newData.child('key').val().length <= 600) || (newData.child('type').val() === 'video' && newData.child('title').isString() && newData.child('title').val().length <= 80 && newData.child('link').isString() && newData.child('link').val().length <= 600 && newData.child('link').val().beginsWith('https://')) || (newData.child('type').val() === 'pdf' && newData.child('title').isString() && newData.child('title').val().length <= 80 && newData.child('fid').isString() && newData.child('fid').val().length <= 30 && newData.child('parts').isNumber() && newData.child('parts').val() <= 30)) && (!newData.child('about').exists() || newData.child('about').val().length <= 200)"
+      }
+    },
+    "tutorialFiles": {
+      "$id": {
+        ".read": true,
+        ".write": true,
+        ".validate": "$id.matches(/^[a-z0-9]+_[0-9]+$/) && newData.child('d').isString() && newData.child('d').val().length <= 700000"
       }
     }
   }
