@@ -14,7 +14,59 @@
 .ctic{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--c);color:#fff}
 .ctic .i{width:18px;height:18px}
 .amain>section>.phead .k{display:none}
-.amain>section>.phead .row{flex-wrap:wrap}
+.amain>section>.phead>div:first-child{min-width:0;flex:1}
+.amain>section>.phead .row{flex:none;max-width:100%;flex-wrap:nowrap}
 .aside .who{font-size:.76rem;color:rgba(255,255,255,.55);padding:0 .8rem .3rem;overflow-wrap:anywhere}
 @media (max-width:1180px){.aside .who{display:none}}
 @media (max-width:640px){.ctform .pb{grid-template-columns:1fr}}
+/* Admin → Teams (own class names: .tcard and .tgrid belong to the Tutorials page) */
+.tmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:.75rem;margin-top:1rem}
+.tmcard{display:flex;align-items:center;gap:.7rem;min-width:0;min-height:72px;padding:.7rem .85rem;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh1);animation:arUp .4s both}
+.tmi{flex:1;min-width:0}
+.tmi b,.tmi small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tmi b{font-size:.92rem}
+.tmi small{color:var(--muted);font-size:.78rem;margin-top:.1rem}
+.tmcard .ibtn,.tmcard .tcode{flex:none}
+.tmlock{flex:none;color:var(--faint);display:grid;place-items:center}
+.tmlock .i{width:15px;height:15px}
+/* the admin menu as a bar on top (tablet, phone) */
+@media (max-width:1180px){
+  .adm{display:block}
+  .aside{position:sticky;top:0;z-index:10;height:auto;flex-flow:row nowrap;align-items:center;gap:.25rem;padding:.55rem .8rem;overflow-x:auto;scrollbar-width:none}
+  .aside::-webkit-scrollbar{display:none}
+  .aside button{flex:none;white-space:nowrap;padding:.6rem .8rem;font-size:.86rem}
+  .aside .bot{flex:none;display:flex;flex-direction:row;margin:0 0 0 auto;padding:0;border:0;gap:.25rem}
+  .amain{min-width:0}
+}
+/* Missions */
+.amacts{flex-wrap:nowrap;gap:.4rem}
+.amacts .btn{flex:1 1 auto;min-width:0;padding-left:.5rem;padding-right:.5rem;white-space:nowrap}
+.amacts .ibtn{flex:none}
+.aed>.aedp{position:sticky;top:1rem}
+@media (max-width:1100px){.aed>.aedp{position:static}}
+.aedt{gap:.5rem}
+.aedt .atools button{padding:.5rem .7rem;font-size:.84rem;white-space:nowrap}
+.aedt .asel{width:124px;min-width:0}
+.aedt .asnap{white-space:nowrap}
+#aProps .seg3 button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:.35rem;padding:.45rem .4rem}
+#aProps .seg3 .i{width:15px;height:15px;flex:none}
+#aProps .tgrow b,#aProps .tgrow small{display:block}
+#aProps .tgrow small{font-weight:500;color:var(--muted);margin-top:.1rem}
+#aProps .tgrow .toggle{flex:none}
+#aProps .fgrid{align-items:end}
+/* Live */
+.ldempty{align-content:center}
+.amain{min-width:0}
+/* Leaderboard */
+.ltable th,.ltable td{white-space:nowrap}
+.ltable td:nth-child(2) b,.ltable td:nth-child(2) small{display:block}
+@media (max-width:1000px){.tform{grid-template-columns:1fr 1fr}}
+@media (max-width:760px){
+  .amain>section>.phead>div:first-child{flex:1 1 100%}
+  .amain>section>.phead .row{flex-wrap:wrap}
+  .lgrid{grid-template-columns:minmax(0,1fr)}
+  .ldet{order:-1;min-height:0;padding:.85rem}
+  .ldempty{min-height:150px}
+  .ldhead{flex-wrap:wrap;gap:.6rem}
+  .tform{grid-template-columns:1fr}
+}

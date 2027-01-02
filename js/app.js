@@ -106,7 +106,7 @@ const Admin = {
   async logout(){ await Cloud.signOut(); go('home'); toast('Signed out'); },
   show(t){
     this.tab = t;
-    $$('.aside [data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === t));
+    $$('.aside [data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === t)); { const on = $('.aside [data-a].on'), bar = $('.aside'); if (on) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth)/2; }
     for (const s of ['missions', 'objects', 'results', 'settings', 'arena', 'teams', 'live', 'board', 'content']) $('#a' + s[0].toUpperCase() + s.slice(1)).hidden = s !== t;
     if (['arena', 'teams', 'live', 'board'].includes(t)) ArenaAdmin.show(t);
     if (t === 'content') Content.show();

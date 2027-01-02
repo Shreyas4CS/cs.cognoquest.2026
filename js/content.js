@@ -19,10 +19,10 @@ const Content = {
   },
   renderForm(){
     const el = $('#ctForm'), F = this.form; if (!el) return; if (!F){ el.innerHTML = ''; return; }
-    const cats = [...new Set([...Tut.cats().map(c => c[0]), ...(F.cat ? [F.cat] : [])])];
+    const cats = [...new Set([...Tut.cats().map(c => c[0]), ...Tut.items().map(x => x.cat).filter(Boolean)])];
     el.innerHTML = `<form class="panel ctform" id="ctF" autocomplete="off"><div class="ph"><h2>${icon('i-play')}${F.id ? 'Edit' : 'Add'} video</h2></div><div class="pb">
       <label class="field">Name<input class="inp" id="ctTitle" maxlength="80" value="${esc(F.title || '')}" placeholder="e.g. How to connect the vehicle"></label>
-      <label class="field">Topic<select class="inp" id="ctCat">${cats.map(c => `<option ${c === F.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+      <label class="field">Topic<input class="inp" id="ctCat" list="ctCats" maxlength="40" value="${esc(F.cat || '')}" placeholder="Type a topic or pick one"><datalist id="ctCats">${cats.map(c => `<option value="${esc(c)}"></option>`).join('')}</datalist></label>
       <label class="field ctwide">Video link or embed code<textarea class="inp" id="ctLink" maxlength="2000" rows="2" placeholder="Paste the link or the &lt;iframe …&gt; code from YouTube, Vimeo or Google Drive">${esc(F.link || '')}</textarea><small class="hint" id="ctLinkOk"></small></label>
       <label class="field ctwide">Short description (optional)<input class="inp" id="ctAbout" maxlength="200" value="${esc(F.about || '')}"></label>
       <div class="row ctwide ctacts"><button type="button" class="btn" data-ct="cancel">Cancel</button><button type="submit" class="btn btn--brand" id="ctSave">${icon('i-check')}Save</button></div></div></form>`;
@@ -39,13 +39,14 @@ const Content = {
       + (gone.length ? `<details class="more ctgone"><summary>${icon('i-chev')}Removed items (${gone.length})</summary>${gone.map(x => `<div class="ctrow"><div class="grow"><b>${esc(x.title)}</b></div><button class="btn btn--sm" data-ct="back" data-k="${esc(x.k)}">Put back</button></div>`).join('')}</details>` : '');
   },
 
-  open(x){ this.form = x ? {...x} : {cat:Tut.cats()[0]?.[0] || 'Other'}; this.renderForm(); $('#ctF').scrollIntoView({block:'nearest'}); $('#ctTitle').focus(); },
+  open(x){ this.form = x ? {...x} : {}; this.renderForm(); $('#ctF').scrollIntoView({block:'nearest'}); $('#ctTitle').focus(); },
   close(){ this.form = null; this.renderForm(); },
 
   async save(){
     const F = this.form; if (!F || this.busy) return;
-    const title = clean($('#ctTitle').value).slice(0, 80), d = {type:'video', title, cat:$('#ctCat').value, about:clean($('#ctAbout').value).slice(0, 200), link:ctLink($('#ctLink').value), at:F.at || Date.now(), by:Cloud.user?.email || ''};
+    const title = clean($('#ctTitle').value).slice(0, 80), typed = clean($('#ctCat').value).slice(0, 40), cat = [...Tut.cats().map(c => c[0]), ...Tut.items().map(x => x.cat || '')].find(c => c.toLowerCase() === typed.toLowerCase()) || typed, d = {type:'video', title, cat, about:clean($('#ctAbout').value).slice(0, 200), link:ctLink($('#ctLink').value), at:F.at || Date.now(), by:Cloud.user?.email || ''};
     if (!title){ toast('Type a name', 'warn'); $('#ctTitle').focus(); return; }
+    if (!cat){ toast('Type a topic', 'warn'); $('#ctCat').focus(); return; }
     if (!d.link){ toast('Paste a video link that starts with https://', 'warn'); $('#ctLink').focus(); return; }
     this.busy = true; const els = $$('#ctF input,#ctF select,#ctF textarea,#ctF button'); els.forEach(x => x.disabled = true); $('#ctSave').textContent = 'Saving…';
     try {
