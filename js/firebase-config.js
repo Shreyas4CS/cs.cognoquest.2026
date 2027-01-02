@@ -92,6 +92,8 @@ window.CQ_TEAMS = [
   'cognospaceskanda@gmail.com',
   'rajapreetham18@gmail.com',
   'vandana.som@goldenbeeschool.com',
+  'sfscognospace@gmail.com',
+  'rian.cognos1@gmail.com',
 ];
 window.CQ_FIREBASE = {
   apiKey: "AIzaSyCVf_kvPjRrATqLxSbDhWUZN1-w9pJZNK4",
