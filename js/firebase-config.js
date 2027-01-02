@@ -85,6 +85,13 @@ window.CQ_TEAMS = [
   'chichilireddyrohithreddy@gmail.com',
   'mrrolexreddy17@gmail.com',
   'kalavathammapalagiri3@gmail.com',
+  'vijjigajula143@gmail.com',
+  '20sh0274@hyd.silveroaks.co.in',
+  'suryaannualday@gmail.com',
+  'slokashilpa@gmail.com',
+  'cognospaceskanda@gmail.com',
+  'rajapreetham18@gmail.com',
+  'vandana.som@goldenbeeschool.com',
 ];
 window.CQ_FIREBASE = {
   apiKey: "AIzaSyCVf_kvPjRrATqLxSbDhWUZN1-w9pJZNK4",
