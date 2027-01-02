@@ -132,12 +132,12 @@ const ArenaAdmin = {
   },
   show(t){ this.tab = t; this.start(); if (t === 'arena') this.ed ? this.renderEditor() : this.renderMissions(); if (t === 'teams') this.renderTeams(); if (t === 'live') this.renderLive(); if (t === 'board') this.renderBoard(); },
   refresh(){ if (View.cur !== 'admin') return; const t = this.tab; if (t === 'arena' && !this.ed) this.renderMissions(); if (t === 'teams') this.renderTeams(); if (t === 'live') this.renderLive(); if (t === 'board') this.renderBoard(); },
-  modePill(){ return Cloud.mode === 'firebase' ? `<span class="cpill ok"${Cloud.user ? ` title="${esc(Cloud.user.email)}"` : ''}><i></i>Firebase live${Cloud.user ? ' · ' + esc(Cloud.user.email) : ''}</span>` : `<span class="cpill"><i></i>Local demo · add Firebase in js/firebase-config.js</span>`; },
+  modePill(){ return Cloud.mode === 'firebase' ? '' : `<span class="cpill"><i></i>Local demo · add Firebase in js/firebase-config.js</span>`; },
 
   /* ---------- Arena missions ---------- */
   renderMissions(){
     const el = $('#aArena'); if (!el) return;
-    el.innerHTML = `<div class="phead"><div><span class="k">Arena</span><h1>Arena missions</h1><p>Draw each mission as a map: points joined by lines. Click a line to make it an autonomous zone, a bridge, a maze… Teams get a 4-digit code in <b>Live</b>.</p></div><div class="row">${this.modePill()}<button class="btn btn--grad" data-anew>${icon('i-plus')}New mission</button></div></div>
+    el.innerHTML = `<div class="phead"><div><span class="k">Arena</span><h1>Missions</h1><p>Draw each mission as a map and switch it on. Give teams their code in <b>Live</b>.</p></div><div class="row">${this.modePill()}<button class="btn btn--grad" data-anew>${icon('i-plus')}New mission</button></div></div>
       <div class="amgrid">${this.missions.map((m, i) => { const z = (m.edges || []).filter(e => e.type && e.type !== 'path').length;
         return `<div class="amcard ${m.active ? 'on' : ''}" style="animation-delay:${i*45}ms"><div class="ammap">${arenaMap(m, {k:'l' + i, labels:false, cls:'mini'})}</div>
           <div class="ambody"><div class="amtop"><b>${esc(m.name || 'Untitled')}</b><button class="toggle ${m.active ? 'on' : ''}" data-aact="${m.id}" role="switch" aria-checked="${m.active ? 'true' : 'false'}" title="Active: codes for this mission work"></button></div>
@@ -306,7 +306,7 @@ const ArenaAdmin = {
   teamAsg(email){ return this.asg.filter(a => a.team === email).sort((a, b) => (b.at || 0) - (a.at || 0))[0] || null; },
   async assign(email){
     const act = this.missions.filter(m => m.active);
-    if (!act.length){ toast('No active mission. Switch one on in Arena missions.', 'warn'); return; }
+    if (!act.length){ toast('No active mission. Switch one on in Missions.', 'warn'); return; }
     const t = this.teams.find(x => x.id === email), m = act[Math.floor(Math.random()*act.length)];
     let code; for (let i = 0; i < 60; i++){ code = String(Math.floor(1000 + Math.random()*9000)); if (!this.asg.some(a => a.id === code)) break; }
     await Cloud.set('assignments', code, {code, team:email, teamName:t?.name || email, missionId:m.id, missionName:m.name, status:'assigned', at:Date.now()}, false);
@@ -341,7 +341,7 @@ const ArenaAdmin = {
         ${a.status === 'done' ? `<div class="ldone">${icon('i-trophy')}<span><b>${a.finished ? 'Reached the END' : 'Did not finish'}</b> · ${a.hits || 0} hit${a.hits === 1 ? '' : 's'} × ${a.hitPts || 0} = −${(a.hits || 0)*(a.hitPts || 0)} points</span></div>` : ''}
         <div class="lroute">${(m.edges || []).map(e => { const X = ET[e.type] || ET.path, done = (a.visited || []).includes(e.a) && (a.visited || []).includes(e.b); return `<span class="${done ? 'done' : ''} ${ce?.id === e.id ? 'cur' : ''}" style="--c:${X.c}">${icon(X.ic)}${esc(N[e.a]?.name || '?')}→${esc(N[e.b]?.name || '?')} · ${esc(edgeLabel(e))}</span>`; }).join('')}</div>`;
     }
-    const html = `<div class="phead"><div><span class="k">Admin</span><h1>Live</h1><p>Every team. Give a team a random active mission and its 4-digit code; click a team to follow its car on the map.</p></div><div class="row">${this.modePill()}<span class="tag brand">${this.teams.filter(t => online(P[t.id])).length} online</span></div></div>
+    const html = `<div class="phead"><div><span class="k">Admin</span><h1>Live</h1><p>Give a team a mission and its 4-digit code. Click a team to follow its car.</p></div><div class="row">${this.modePill()}<span class="tag brand">${this.teams.filter(t => online(P[t.id])).length} online</span></div></div>
       <div class="lgrid"><div class="llist">${cards || `<div class="gempty">No teams yet. Add them in <b>Teams</b>.</div>`}</div><div class="panel ldet">${det}</div></div>`;
     if (el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; }
   },
@@ -354,7 +354,7 @@ const ArenaAdmin = {
     for (const k in best){ const t = TM[best[k].team]; if (t) best[k] = {...best[k], teamName:t.name, _t:t}; }
     const rows = Object.values(best).sort((a, b) => b.score - a.score || a.time - b.time), top = rows.slice(0, 3);
     const pod = [top[1], top[0], top[2]].map((r, i) => r ? `<div class="pod p${[2, 1, 3][i]}"><span class="pav" style="--c:${['#FFBE2E', '#9AA3BF', '#F5821F'][[2, 1, 3][i] - 1]}">${r._t?.avatar ? `<img src="${esc(r._t.avatar)}" alt="">` : esc(String(r.teamName || '?').slice(0, 1).toUpperCase())}</span><b>${esc(r.teamName)}</b><span class="psc">${r.score}</span><div class="pbar"><i>${[2, 1, 3][i]}</i></div></div>` : '<div class="pod empty"></div>').join('');
-    el.innerHTML = `<div class="phead"><div><span class="k">Admin</span><h1>Leaderboard</h1><p>Best score of every team. It changes by itself when a team finishes.</p></div><div class="row">${this.modePill()}<button class="btn" data-bcsv>${icon('i-down')}CSV</button><button class="btn btn--danger" data-bclear>${icon('i-trash')}Clear</button></div></div>
+    el.innerHTML = `<div class="phead"><div><span class="k">Admin</span><h1>Leaderboard</h1><p>Best score of every team, live.</p></div><div class="row">${this.modePill()}<button class="btn" data-bcsv>${icon('i-down')}CSV</button><button class="btn btn--danger" data-bclear>${icon('i-trash')}Clear</button></div></div>
       ${rows.length ? `<div class="podium">${pod}</div>` : ''}
       <div class="panel"><div class="pb" style="overflow:auto"><table class="rtable ltable"><thead><tr><th>#</th><th>Team</th><th>Mission</th><th>Score</th><th>Checkpoints</th><th>Hits</th><th>Time</th><th>When</th></tr></thead><tbody>
       ${rows.length ? rows.map((r, i) => `<tr style="animation-delay:${i*30}ms"><td><span class="rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</span></td><td><b>${esc(r.teamName)}</b><small class="hint"> ${esc(r.team || '')}</small></td><td>${esc(r.missionName || '')}</td><td class="sc">${r.score}</td><td>${r.got ?? 0}/${r.of ?? 0}</td><td>${r.hits || 0} <small class="hint">(−${(r.hits || 0)*(r.hitPts || 0)})</small></td><td class="mono">${fmtT(r.time || 0)}${r.finished ? '' : ' <small class="hint">DNF</small>'}</td><td><small class="hint">${new Date(r.at).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}</small></td></tr>`).join('')

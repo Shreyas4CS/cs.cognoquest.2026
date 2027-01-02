@@ -107,8 +107,10 @@ const Admin = {
   show(t){
     this.tab = t;
     $$('.aside [data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === t));
-    for (const s of ['missions', 'objects', 'results', 'settings', 'arena', 'teams', 'live', 'board']) $('#a' + s[0].toUpperCase() + s.slice(1)).hidden = s !== t;
+    for (const s of ['missions', 'objects', 'results', 'settings', 'arena', 'teams', 'live', 'board', 'content']) $('#a' + s[0].toUpperCase() + s.slice(1)).hidden = s !== t;
     if (['arena', 'teams', 'live', 'board'].includes(t)) ArenaAdmin.show(t);
+    if (t === 'content') Content.show();
+    $('#admWho').textContent = Cloud.user?.email || '';
     $('#aEditor').hidden = true;
     if (t === 'missions') this.renderList();
     if (t === 'objects'){ const l = LS.get('adm.objects', []); $('#offTxt').value = l.join('\n'); $('#offCount').textContent = `${l.length} objects`; }

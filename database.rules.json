@@ -34,6 +34,13 @@
         ".write": true,
         ".validate": "newData.child('at').isNumber()"
       }
+    },
+    "tutorials": {
+      ".read": true,
+      "$id": {
+        ".write": true,
+        ".validate": "newData.child('type').isString() && ((newData.child('type').val() === 'hide' && newData.child('key').isString() && newData.child('key').val().length <= 600) || (newData.child('type').val() === 'video' && newData.child('title').isString() && newData.child('title').val().length <= 80 && newData.child('link').isString() && newData.child('link').val().length <= 600 && newData.child('link').val().beginsWith('https://'))) && (!newData.child('about').exists() || newData.child('about').val().length <= 200)"
+      }
     }
   }
 }

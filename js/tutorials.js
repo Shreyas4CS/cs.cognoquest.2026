@@ -1,5 +1,5 @@
 /* Tutorials page (#tutorials): videos and PDF manuals, grouped by category.
-   The list lives in js/tutorials-config.js. Only signed-in people see it (the sign-in gate covers it). */
+   The list = js/tutorials-config.js + what the admin adds in Admin → Content (js/content.js). Only signed-in people see it (the sign-in gate covers it). */
 const Tut = {
   tab: 'all', q: '', cat: '',
   cats(){ return window.CQ_TUTORIAL_CATS || []; },
@@ -7,23 +7,29 @@ const Tut = {
   /* a link → how to play it */
   media(link){
     const u = String(link || '').trim(); let m;
-    if ((m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(u))) return {kind:'frame', src:`https://www.youtube.com/embed/${m[1]}?autoplay=1&rel=0`, thumb:`https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`};
-    if ((m = /vimeo\.com\/(?:video\/)?(\d+)(?:\/([\da-f]+))?/.exec(u))) return {kind:'frame', src:`https://player.vimeo.com/video/${m[1]}?autoplay=1${m[2] ? '&h=' + m[2] : ''}`};
+    if ((m = /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/.exec(u))) return {kind:'frame', src:`https://www.youtube.com/embed/${m[1]}?autoplay=1&rel=0`, thumb:`https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`};
+    if ((m = /vimeo\.com\/(?:video\/)?(\d+)(?:\/([\da-f]+))?/.exec(u))) return {kind:'frame', src:`https://player.vimeo.com/video/${m[1]}?autoplay=1${(m[2] ||= /[?&]h=([\da-f]+)/.exec(u)?.[1]) ? '&h=' + m[2] : ''}`};
     if ((m = /drive\.google\.com\/file\/d\/([\w-]+)/.exec(u))) return {kind:'frame', src:`https://drive.google.com/file/d/${m[1]}/preview`};
     if (/\.(mp4|webm|ogg|mov)(\?|$)/i.test(u)) return {kind:'file', src:u};
-    return {kind:'frame', src:u};
+    return /^(https?:\/\/|docs\/)/i.test(u) ? {kind:'frame', src:u} : {kind:'frame', src:'about:blank'};
   },
+  known(u){ return /youtu\.?be|vimeo\.com|drive\.google\.com\/file/.test(u) || this.media(u).kind === 'file'; },
+  /* what the admin added or removed, live */
+  rows: [],
+  watch(){ if (this._w) return; this._w = Cloud.watch('tutorials', r => { this.rows = r.filter(x => x && x.type); this.render(); if (typeof Content !== 'undefined') Content.refresh(); }); },
   locked(){ return typeof Gate !== 'undefined' && Gate.need(); },
-  items(){
-    const v = (window.CQ_VIDEOS || []).map((x, i) => ({...x, type:'video', i}));
-    const p = (window.CQ_MANUALS || []).map((x, i) => ({...x, type:'pdf', i}));
-    return [...v, ...p];
+  items(all){                                                         // all = also the ones the admin removed
+    const own = this.rows.filter(x => x.type === 'video').sort((a, b) => (a.at || 0) - (b.at || 0)).map(x => ({...x, k:'c:' + x.id}));
+    const gone = new Set(this.rows.filter(x => x.type === 'hide').map(x => x.key));
+    const v = (window.CQ_VIDEOS || []).map(x => ({...x, type:'video', k:'v:' + x.link})), p = (window.CQ_MANUALS || []).map(x => ({...x, type:'pdf', k:'p:' + x.file}));
+    return [...v, ...p, ...own].filter(x => all || !gone.has(x.k));
   },
+  pdfjs(){ return this._pj ||= (async () => { if (!window.pdfjsLib) await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; return pdfjsLib; })().catch(e => { this._pj = null; throw e; }); },
   card(x){
     const [cn, ci, cc] = this.catOf(x.cat);
     if (x.type === 'video'){
       const md = this.media(x.link), th = x.thumb || md.thumb;
-      return `<button class="tcard tvid" data-play="${x.i}" style="--c:${cc}">
+      return `<button class="tcard tvid" data-play="${esc(x.k)}" style="--c:${cc}">
         <span class="tthumb">${th ? `<img src="${esc(th)}" alt="" loading="lazy">` : `<span class="tph">${icon(ci)}</span>`}<span class="tplay">${icon('i-play')}</span>${x.time ? `<span class="ttime">${esc(x.time)}</span>` : ''}</span>
         <span class="tinfo"><small>${icon('i-play')}Video · ${esc(cn)}</small><b>${esc(x.title || 'Video')}</b>${x.about ? `<span>${esc(x.about)}</span>` : ''}</span></button>`;
     }
@@ -35,6 +41,7 @@ const Tut = {
   render(){
     const body = $('#tBody'); if (!body) return;
     if (this.locked()){ body.innerHTML = `<div class="tlock">${icon('i-lock')}<b>Sign in to see the tutorials</b><span>Videos and manuals are only for signed-in teams.</span></div>`; return; }
+    this.watch();
     $$('#tTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === this.tab));
     const q = this.q.toLowerCase(), all = this.items();
     $('#tCount').textContent = `${all.filter(x => x.type === 'video').length} videos · ${all.filter(x => x.type === 'pdf').length} manuals`;
@@ -47,11 +54,11 @@ const Tut = {
       const [, ci, cc] = this.catOf(n);
       h += `<section class="tsec" style="--c:${cc}"><h2><span class="tsi">${icon(ci)}</span>${esc(n)}<small>${l.length}</small></h2>${['video', 'pdf'].map(t => l.some(x => x.type === t) ? `<div class="tgrid ${t === 'pdf' ? 'man' : ''}">${l.filter(x => x.type === t).map(x => this.card(x)).join('')}</div>` : '').join('')}</section>`;
     }
-    if (!(window.CQ_VIDEOS || []).length && this.tab !== 'pdf' && !q) h = `<div class="tsoon"><span class="tplay">${icon('i-play')}</span><div><b>Videos are coming soon</b><span>Your organiser will add step-by-step videos here. The manuals are ready below.</span></div></div>` + h;
+    if (!all.some(x => x.type === 'video') && this.tab !== 'pdf' && !q) h = `<div class="tsoon"><span class="tplay">${icon('i-play')}</span><div><b>Videos are coming soon</b><span>Your organiser will add step-by-step videos here. The manuals are ready below.</span></div></div>` + h;
     body.innerHTML = h || `<div class="tlock">${icon('i-eye')}<b>Nothing found</b><span>Try another word or topic.</span></div>`;
   },
-  play(i){
-    const x = (window.CQ_VIDEOS || [])[i]; if (!x) return;
+  play(k){
+    const x = this.items(true).find(y => y.k === k); if (!x) return;
     const md = this.media(x.link), box = $('#tPlayer');
     box.querySelector('.tpv').innerHTML = md.kind === 'file' ? `<video src="${esc(md.src)}"${x.thumb ? ` poster="${esc(x.thumb)}"` : ''} controls autoplay playsinline controlslist="nodownload" disablepictureinpicture oncontextmenu="return false">${x.subs ? `<track kind="subtitles" src="${esc(x.subs)}" srclang="en" label="English" default>` : ''}</video>` : `<iframe src="${esc(md.src)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
     box.querySelector('.tpt').innerHTML = `<b>${esc(x.title || '')}</b>${x.about ? `<span>${esc(x.about)}</span>` : ''}`;
@@ -66,9 +73,8 @@ const Tut = {
     v.innerHTML = '<div class="tpdf"><div class="tpload">Opening…</div></div>';
     const wrap = v.firstChild;
     try {
-      if (!window.pdfjsLib) await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
-      const doc = await pdfjsLib.getDocument({url:file}).promise;
+      const lib = await this.pdfjs();
+      const doc = await lib.getDocument({url:file, isEvalSupported:false}).promise;
       if (tok !== this.pdfTok){ doc.destroy(); return; }
       this.pdf = doc; wrap.innerHTML = '';
       const dpr = Math.min(2, devicePixelRatio || 1); let W = 0;
@@ -94,7 +100,7 @@ const Tut = {
     $('#tTabs').onclick = e => { const b = e.target.closest('button'); if (b){ this.tab = b.dataset.t; this.render(); } };
     $('#tCats').onclick = e => { const b = e.target.closest('button'); if (b){ this.cat = b.dataset.cat; this.render(); } };
     $('#tSearch').oninput = e => { this.q = e.target.value.trim(); this.render(); };
-    $('#tBody').onclick = e => { const b = e.target.closest('[data-play]'); if (b) this.play(+b.dataset.play); };
+    $('#tBody').onclick = e => { const b = e.target.closest('[data-play]'); if (b) this.play(b.dataset.play); };
     document.body.appendChild($('#tPlayer'));                               // the viewer works on every page (the Rule builder has manual buttons too)
     document.addEventListener('click', e => { const p = e.target.closest('[data-pdf]'); if (p){ e.preventDefault(); this.view(p.dataset.pdf, p.dataset.pdft); } });
     $('#tPlayer').addEventListener('click', e => { if (e.target.closest('.tpfs')) this.full(); });

@@ -1,0 +1,20 @@
+/* Admin → Content, and a calmer admin */
+.ctform{margin-bottom:1rem}
+.ctform .pb{display:grid;grid-template-columns:2fr 1fr;gap:.9rem}
+.ctwide{grid-column:1/-1}
+.ctacts{justify-content:flex-end}
+.ctform textarea.inp{min-height:64px;resize:vertical}
+.ctsec{margin-bottom:1rem}
+.ctsec .ph{display:flex;align-items:center;justify-content:space-between}
+.ctrow{display:flex;align-items:center;gap:.7rem;padding:.65rem 0;border-top:1px solid var(--line2)}
+.ctsec .ctrow:first-child{border-top:0}
+.ctrow .grow{min-width:0}
+.ctrow b{display:block;overflow-wrap:anywhere}
+.ctrow small{color:var(--muted);font-size:.8rem}
+.ctic{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--c);color:#fff}
+.ctic .i{width:18px;height:18px}
+.amain>section>.phead .k{display:none}
+.amain>section>.phead .row{flex-wrap:wrap}
+.aside .who{font-size:.76rem;color:rgba(255,255,255,.55);padding:0 .8rem .3rem;overflow-wrap:anywhere}
+@media (max-width:1180px){.aside .who{display:none}}
+@media (max-width:640px){.ctform .pb{grid-template-columns:1fr}}

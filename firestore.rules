@@ -42,6 +42,12 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if true;
     }
+    // Tutorials page (Admin → Content): videos
+    match /tutorials/{id} {
+      allow read: if true;
+      allow create, update: if d().type in ['video', 'hide'] && str('title', 80) && str('link', 600) && str('about', 200) && str('key', 600) && small(14);
+      allow delete: if true;
+    }
     // who is online
     match /presence/{mail} {
       allow read: if true;

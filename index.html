@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="css/arena.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/tutorials.css">
+<link rel="stylesheet" href="css/content.css">
 <link rel="stylesheet" href="css/motor-test.css">
 <link rel="stylesheet" href="css/flash.css">
 <link rel="stylesheet" href="css/edge.css">
@@ -671,24 +672,21 @@
   <div class="adm" id="admApp" hidden>
     <aside class="aside">
       <div class="alogo"><img data-logo alt="CognoSpace"></div>
-      <small class="cap">COGNOQUEST STUDIO · ADMIN</small>
-      <small class="cap sub">ARENA LEAGUE</small>
-      <button data-a="arena" class="on"><svg class="i"><use href="#i-compass"/></svg>Arena missions</button>
+      <small class="cap">ADMIN</small>
+      <button data-a="arena" class="on"><svg class="i"><use href="#i-compass"/></svg>Missions</button>
       <button data-a="teams"><svg class="i"><use href="#i-shield"/></svg>Teams</button>
       <button data-a="live"><svg class="i"><use href="#i-eye"/></svg>Live</button>
       <button data-a="board"><svg class="i"><use href="#i-trophy"/></svg>Leaderboard</button>
-      <small class="cap sub">CLASSIC</small>
-      <button data-a="missions"><svg class="i"><use href="#i-flag"/></svg>Missions</button>
-      <button data-a="objects"><svg class="i"><use href="#i-list"/></svg>Official objects</button>
-      <button data-a="results"><svg class="i"><use href="#i-trophy"/></svg>Results</button>
-      <button data-a="settings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
-      <div class="bot"><button data-tut><svg class="i"><use href="#i-book"/></svg>Tutorials</button><button id="admHome"><svg class="i"><use href="#i-home"/></svg>Home</button><button id="admOut"><svg class="i"><use href="#i-logout"/></svg>Sign out</button></div>
+      <button data-a="content"><svg class="i"><use href="#i-book"/></svg>Content</button>
+      <div class="bot"><span class="who" id="admWho"></span><button id="admHome"><svg class="i"><use href="#i-home"/></svg>Home</button><button id="admOut"><svg class="i"><use href="#i-logout"/></svg>Sign out</button></div>
     </aside>
     <main class="amain">
       <section id="aArena"></section>
       <section id="aTeams" hidden></section>
       <section id="aLive" hidden></section>
       <section id="aBoard" hidden></section>
+      <section id="aContent" hidden></section>
+      <!-- older pages (START QR missions, objects, results, settings): no longer in the menu. To show one again add <button data-a="missions">…</button> above -->
       <section id="aMissions" hidden>
         <div class="phead"><div><span class="k">Admin</span><h1>Missions</h1><p>Each mission becomes a START QR card. Teams find it on the track to unlock the rules.</p></div><button class="btn btn--grad" id="newMission"><svg class="i"><use href="#i-plus"/></svg>New mission</button></div>
         <div class="mgrid" id="mList"></div>
@@ -789,6 +787,7 @@
 <script defer src="js/motor-test.js"></script>
 <script defer src="js/flash-config.js"></script>
 <script defer src="js/flash.js"></script>
+<script defer src="js/content.js"></script>
 <script defer src="js/app.js"></script>
 <script defer src="js/edge.js"></script>
 </body>
